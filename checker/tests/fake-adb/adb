@@ -2,7 +2,9 @@
 # Fake adb used only by checker/tests/FakeDevice.Tests.ps1 (Linux CI). Prints realistic output so the
 # checker's parsing, regression and report logic can be tested without a phone.
 # Env: FAKE_FAIL=<test method to fail>, FAKE_PSS_KB=<total pss>, FAKE_CRASH=1, FAKE_KEY_IN_LOG=1,
-#      FAKE_NO_DEVICE=1 (adb devices lists nothing), FAKE_STRICT_APP=1 (a StrictMode violation from app code)
+#      FAKE_NO_DEVICE=1 (adb devices lists nothing), FAKE_STRICT_APP=1 (a StrictMode violation from app code),
+#      FAKE_TEST_SIG=<dir> (the installed test package has an old signature until "uninstall <pkg>.test" runs;
+#      the state file lives in <dir>)
 if [ "$1" = "-s" ]; then shift 2; fi
 cmd="$1"; shift
 case "$cmd" in
@@ -13,8 +15,17 @@ case "$cmd" in
     if [ "$FAKE_STRICT_APP" = "1" ]; then
       printf '12-20 10:00:02.000 D StrictMode: StrictMode policy violation; ~duration=9 ms: android.os.strictmode.DiskWriteViolation\n12-20 10:00:02.000 D StrictMode: \tat java.io.File.mkdirs(File.java:1300)\n12-20 10:00:02.000 D StrictMode: \tat dev.rrachitp.mtl.logging.AppLogging.<init>(AppLogging.kt:33)\n'
     fi ;;
-  install) echo "Performing Streamed Install"; echo "Success" ;;
-  uninstall) echo "Success" ;;
+  install)
+    echo "Performing Streamed Install"
+    apk="${@: -1}"
+    if [ -n "$FAKE_TEST_SIG" ] && [[ "$apk" == *androidTest* ]] && [ ! -f "$FAKE_TEST_SIG/test-uninstalled" ]; then
+      echo "adb: failed to install $apk: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package dev.rrachitp.clarent.test signatures do not match newer version; ignoring!]"
+      exit 1
+    fi
+    echo "Success" ;;
+  uninstall)
+    if [ -n "$FAKE_TEST_SIG" ] && [[ "$1" == *.test ]]; then touch "$FAKE_TEST_SIG/test-uninstalled"; fi
+    echo "Success" ;;
   pull) printf 'PNG' > "$2"; echo "1 file pulled" ;;
   shell)
     s="$*"

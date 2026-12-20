@@ -13,6 +13,8 @@ $baselines = Join-Path $here '..\baselines'
 $backup = $null
 if (Test-Path $baselines) { $backup = "$baselines.bak-test"; Move-Item $baselines $backup }
 $failures = @()
+. (Join-Path $here '..\lib\Common.ps1')
+function Protect-TextForTest([string]$t) { return Protect-Text $t }
 function Assert([bool]$cond, [string]$msg) { if (-not $cond) { $script:failures += $msg; Write-Host "ASSERT FAILED: $msg" -ForegroundColor Red } else { Write-Host "ok: $msg" -ForegroundColor Green } }
 function Run-Check([string]$sub, [switch]$Install) {
     $dir = Join-Path $out $sub; New-Item -ItemType Directory -Path $dir | Out-Null
@@ -59,6 +61,21 @@ try {
     $env:FAKE_NO_DEVICE = ''
     Assert ($r1c.Text -match 'RESULT: NOT VERIFIED') 'no phone says NOT VERIFIED'
     Assert ($r1c.Code -eq 2) 'no phone exits 2'
+
+    # 1d) M02.fix.test-apk-signature (checker run 2026-12-20 15:54): the test package on the phone has an old
+    #     signature. The checker must reinstall it by itself and still verify everything.
+    $apks = Join-Path $out 'apks'; New-Item -ItemType Directory -Path $apks | Out-Null
+    Set-Content (Join-Path $apks 'app-debug.apk') 'APK'; Set-Content (Join-Path $apks 'app-debug-androidTest.apk') 'APK'
+    $state = Join-Path $out 'sig'; New-Item -ItemType Directory -Path $state | Out-Null
+    $env:FAKE_TEST_SIG = $state
+    $d1d = Join-Path $out 'run1d'; New-Item -ItemType Directory -Path $d1d | Out-Null
+    & pwsh -NoProfile -File $check -ApkDir $apks -NoOpen -OutDir $d1d | Out-Host
+    $env:FAKE_TEST_SIG = ''
+    $t1d = Get-Content -Raw -Encoding UTF8 (Get-ChildItem $d1d -Filter '*-response-*.txt' | Select-Object -First 1).FullName
+    Assert ($t1d -match '\[PASS\] CORE\.install') 'old test-package signature is fixed by reinstalling it'
+    Assert ($t1d -match 'had an old signature; it was uninstalled and installed again') 'the reinstall is reported under WARNINGS'
+    Assert ($t1d -match 'RESULT: ALL GOOD') 'run with a reinstalled test package is ALL GOOD'
+    Assert ((Protect-TextForTest 'C:\Users\Jane Doe\AppData\x.apk') -eq 'C:\Users\<you>\AppData\x.apk') 'user folder names with spaces are fully redacted'
 
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'

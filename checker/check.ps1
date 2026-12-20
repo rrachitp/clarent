@@ -22,7 +22,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$checkerVersion = '1.0.0'
+$checkerVersion = '1.1.0'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 . (Join-Path $PSScriptRoot 'lib\Common.ps1')
 
@@ -132,9 +132,19 @@ function Install-App {
     $app = Get-ChildItem -Path $dir -Recurse -Filter '*debug.apk' | Where-Object { $_.Name -notmatch 'androidTest' } | Select-Object -First 1
     $test = Get-ChildItem -Path $dir -Recurse -Filter '*androidTest.apk' | Select-Object -First 1
     if (-not $app -or -not $test) { Add-EnvProblem $ctx "APKs not found in $dir"; return $false }
-    if ($CleanInstall) { [void](Invoke-Adb $ctx 'uninstall' $ctx.Package) }
+    if ($CleanInstall) {
+        [void](Invoke-Adb $ctx 'uninstall' $ctx.Package)
+        [void](Invoke-Adb $ctx 'uninstall' $ctx.TestPackage)
+    }
     $r1 = Invoke-Adb $ctx 'install' '-r' '-t' $app.FullName
     $r2 = Invoke-Adb $ctx 'install' '-r' '-t' $test.FullName
+    # The test package only runs the device tests and holds no user data, so an old signature on it (left by an
+    # earlier build or by -CleanInstall in checker 1.0.0) is fixed here by reinstalling it (M02.fix.test-apk-signature).
+    if ($r2.Output -match 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') {
+        Add-Warning $ctx ("test package {0} had an old signature; it was uninstalled and installed again" -f $ctx.TestPackage)
+        [void](Invoke-Adb $ctx 'uninstall' $ctx.TestPackage)
+        $r2 = Invoke-Adb $ctx 'install' '-r' '-t' $test.FullName
+    }
     if ($r1.ExitCode -ne 0 -or $r1.Output -notmatch 'Success') {
         if ($r1.Output -match 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') { Add-EnvProblem $ctx 'Installed app has a different signature; rerun with -CleanInstall (wipes app data).' }
         Add-Result $ctx 'CORE.install' 'FAIL' 'app install failed' @($r1.Output); return $false

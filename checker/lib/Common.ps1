@@ -33,7 +33,8 @@ function Protect-Text {
     $t = [regex]::Replace($t, '\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}', '[REDACTED]')
     $t = [regex]::Replace($t, '[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}', '[email]')
     $t = [regex]::Replace($t, '/storage/emulated/\d+/', '<storage>/')
-    $t = [regex]::Replace($t, '(?i)C:\\Users\\[^\\\s]+', 'C:\Users\<you>')
+    # The whole user folder name, spaces included (checker 1.0.0 let the part after a space through).
+    $t = [regex]::Replace($t, '(?i)C:\\Users\\[^\\\r\n]+', 'C:\Users\<you>')
     return $t
 }
 

@@ -15,7 +15,8 @@ function Invoke-MilestoneM02 {
         'M02.fix.checker-strictmode-detail' = 'FakeDevice.Tests.ps1 runs 1 + 2'
         'M02.fix.datastore-windows'        = 'Build + unit tests (windows-latest)'
         'M02.fix.font-test-scroll'         = 'Emulator tests API 31 + 36'
-        'M02.fix.stable-debug-key'         = 'CI step Check debug signing key'
+        'M02.fix.stable-debug-key'         = 'CI step that checks the APK certificate'
+        'M02.fix.test-apk-signature'       = 'FakeDevice.Tests.ps1 run 1d'
     }
     foreach ($id in $ciProven.Keys) {
         if ($Ctx.DryRun) { Add-Result $Ctx $id 'SKIP' 'dry run' }

@@ -30,6 +30,20 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-20 16:05] Note: checker run clarent-response-M02-2026-12-20_1554.txt (commit 3b9e168, CI run 50611008309)
+  - CI green; all 10 CI-proven M02 claims + 5 M01 claims PASS (incl. M02.fix.stable-debug-key). The app itself
+    installed with the fixed key, but CORE.install failed on the test APK: dev.rrachitp.clarent.test still had
+    the old signature, because -CleanInstall (checker 1.0.0) uninstalled only the app. All phone claims SKIP.
+  - Also seen: "[REDACTED]" in the M02.fix.stable-debug-key line ("signing key: passed" matched the secret
+    pattern) and the user-path redaction let the part after a space through (C:\Users\<you> + surname).
+  - Fix delivered as apply_M02fix4.ps1 (checker 1.1.0): Install-App reinstalls the test package by itself when
+    its signature is old (it holds no data; reported under WARNINGS); -CleanInstall removes both packages; claim
+    detail reworded; user folder redaction covers names with spaces. FakeDevice.Tests.ps1 run 1d (fake adb
+    FAKE_TEST_SIG) + redaction assert. New claim M02.fix.test-apk-signature; M02 manifest now has 18 claims.
+  - Next run: plain check.ps1 (no -CleanInstall needed; the app already has the fixed key).
+
+------------------------------------------------------------
+
 [2026-12-20 15:35] Note: checker run clarent-response-M02-2026-12-20_1525.txt (commit e5268c4, CI run 50609095267)
   - CI fully green: all 9 CI-proven M02 claims and all 5 CI-proven M01 claims PASS (Windows build, both
     emulators, screenshot matrix, contrast, checker tests).

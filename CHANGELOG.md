@@ -27,6 +27,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   evidence zip.
 
 ### Fixed
+- Checker 1.1.0 (run 2026-12-20 15:54): an old-signed test package blocked the install because `-CleanInstall`
+  removed only the app. The checker now reinstalls the test package by itself (it holds no data), `-CleanInstall`
+  removes both packages, and user folder names with spaces are fully redacted in the response file.
 - Checker run 2026-12-20 15:25: every CI run signed the debug APK with a new random key, so the checker could not
   install a new build over the previous one (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Debug builds now use a fixed key
   in `config/debug.keystore` (public debug password), and CI checks the APK's certificate.
