@@ -60,6 +60,12 @@ function Invoke-MilestoneM01 {
     if ($null -ne $mem.PssMb) {
         Add-Number $Ctx 'pssIdleMb' $mem.PssMb 'MB'
         if ($null -ne $mem.NativeMb) { Add-Number $Ctx 'nativeHeapIdleMb' $mem.NativeMb 'MB' }
+        # Breakdown (M03.fix.memory-breakdown): the regression check follows pssAppIdleMb (total minus window buffers).
+        if ($null -ne $mem.AppMb) { Add-Number $Ctx 'pssAppIdleMb' $mem.AppMb 'MB' }
+        if ($null -ne $mem.EglMb) { Add-Number $Ctx 'windowBuffersIdleMb' $mem.EglMb 'MB' }
+        if ($null -ne $mem.JavaMb) { Add-Number $Ctx 'javaHeapIdleMb' $mem.JavaMb 'MB' }
+        if ($null -ne $mem.CodeMb) { Add-Number $Ctx 'codeIdleMb' $mem.CodeMb 'MB' }
+        if ($null -ne $mem.GraphicsMb) { Add-Number $Ctx 'graphicsIdleMb' $mem.GraphicsMb 'MB' }
         if ($mem.PssMb -le [double]$exp.pssIdleMb.max) { Add-Result $Ctx 'M01.memory.idle' 'PASS' ("PSS {0:N0} MB" -f $mem.PssMb) }
         else { Add-Result $Ctx 'M01.memory.idle' 'FAIL' ("PSS {0:N0} MB > {1} MB" -f $mem.PssMb, $exp.pssIdleMb.max) }
     } else { Add-Result $Ctx 'M01.memory.idle' 'FAIL' 'could not read meminfo' }

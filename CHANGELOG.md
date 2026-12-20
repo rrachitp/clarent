@@ -50,6 +50,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   evidence zip.
 
 ### Fixed
+- Checker 1.3.1 (run 2026-12-20 22:51): idle memory 108 -> 139 MB was flagged, but the rise was the window's frame
+  buffers (EGL mtrack 20 -> 41 MB, kept after the startup scan animation), not app memory. The response file now shows
+  the memory breakdown, and the regression check follows the app's own memory (total minus frame buffers).
 - Checker run 2026-12-20 21:26 (S25): the folder-picker device test pressed Back once, but on a real phone the picker
   opens inside Mihon's folder, where Back goes up a folder; it now presses Back until the app is in front.
 - Tapping a chapter in the Series screen now explains that opening and translating come later and that long-press

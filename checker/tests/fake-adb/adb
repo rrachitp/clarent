@@ -4,7 +4,7 @@
 # Env: FAKE_FAIL=<test method to fail>, FAKE_PSS_KB=<total pss>, FAKE_CRASH=1, FAKE_KEY_IN_LOG=1,
 #      FAKE_NO_DEVICE=1 (adb devices lists nothing), FAKE_STRICT_APP=1 (a StrictMode violation from app code),
 #      FAKE_TEST_SIG=<dir> (the installed test package has an old signature until "uninstall <pkg>.test" runs;
-#      the state file lives in <dir>), FAKE_NO_MIHON=1 (no Mihon folder picked in the app: the real-folder test is
+#      the state file lives in <dir>), FAKE_EGL_KB (EGL mtrack = window buffers, default 20480), FAKE_NO_MIHON=1 (no Mihon folder picked in the app: the real-folder test is
 #      skipped by its assumption), FAKE_MIHON_CHANGES=1 (the Mihon folder listing differs between two reads)
 if [ "$1" = "-s" ]; then shift 2; fi
 cmd="$1"; shift
@@ -44,7 +44,7 @@ case "$cmd" in
       "am force-stop"*) ;;
       "am start -W"*) printf 'Status: ok\nLaunchState: COLD\nActivity: x\nTotalTime: 612\nWaitTime: 620\nComplete\n' ;;
       "am start"*) echo "Starting: Intent" ;;
-      "dumpsys meminfo"*) printf '** MEMINFO in pid 123 [x] **\n                   Pss  Private\n  Native Heap    24576    24000\n        TOTAL   %s   90000\n TOTAL PSS:   %s            TOTAL RSS:   200000\n' "${FAKE_PSS_KB:-102400}" "${FAKE_PSS_KB:-102400}" ;;
+      "dumpsys meminfo"*) printf '** MEMINFO in pid 123 [x] **\n                   Pss  Private\n  Native Heap    24576    24000\n   EGL mtrack    %s    %s\n        TOTAL   %s   90000\n App Summary\n           Java Heap:    16384\n                Code:    44032\n            Graphics:    %s\n TOTAL PSS:   %s            TOTAL RSS:   200000\n' "${FAKE_EGL_KB:-20480}" "${FAKE_EGL_KB:-20480}" "${FAKE_PSS_KB:-102400}" "${FAKE_EGL_KB:-20480}" "${FAKE_PSS_KB:-102400}" ;;
       "dumpsys package"*) echo "    versionName=0.0.1" ;;
       "cmd uimode night") echo "Night mode: auto" ;;
       "cmd uimode night"*) echo "Night mode: ${s##* }" ;;

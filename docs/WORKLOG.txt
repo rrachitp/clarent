@@ -30,6 +30,28 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-20 23:10] Note: checker run clarent-response-M03-2026-12-20_2251.txt (checker 1.3.0, commit 91f73fb,
+  CI run 50654474794 green): PASS 62 | FAIL 0 | SKIP 0 | REGRESSIONS 1 -> NEEDS FIXES (number only).
+  - Every one of the 27 M03 claims PASS (incl. M03.fix.picker-back and M03.ui.chapter-tap); all M01 + M02 claims PASS.
+  - Numbers (S25): scan500 516 ms, rescan500 32 ms; real Mihon folder scan 25 ms, rescan 8 ms; cold start 241 ms
+    (271, 241, 242); idle PSS 139.4 MB (prev 107.9) flagged REGRESSED (> 25%).
+  - Diagnosis from the two evidence zips (meminfo-idle.txt, uploaded to the Project): Graphics 25.0 -> 50.1 MB, of which
+    EGL mtrack (the window's frame buffers, owned by the graphics driver) 20.1 -> 41.3 MB = 2 -> 4 full-screen buffers.
+    App memory otherwise: Java heap 15.1 -> 17.5, native 9.6 -> 11.1, code 43.8 -> 43.5, GL mtrack 4.5 -> 7.3, and
+    library.db open (it was not at 21:26: the folder was picked later in that run). Cause: with the folder already
+    picked, the app scans at startup and the animated progress bar ran inside the 5 s before the reading, so the
+    window kept 4 buffers. Not a leak; background music/apps are not the cause (PSS is per process).
+  - Fix delivered as apply_M03fix3.ps1 (+ M03fix3.patch), checker 1.3.1: Get-MemInfoMb parses the App Summary and
+    EGL mtrack; new numbers pssAppIdleMb (total minus EGL mtrack; this now carries the 25% regression check),
+    windowBuffersIdleMb, javaHeapIdleMb, codeIdleMb, graphicsIdleMb; pssIdleMb keeps only its 350 MB limit;
+    check.ps1 accepts expectation entries without regressPct (strict mode threw on the missing key; caught by the
+    fake-phone suite). Fake adb FAKE_EGL_KB + run 1g replays the 22:51 numbers (no regression) and run 2 still flags a
+    real app-memory rise. New claim M03.fix.memory-breakdown; M03 manifest now has 28 claims.
+  - M03 is verified on the phone except this checker number; the next run (1.3.1) should say ALL GOOD, then M04.
+  - User action: run apply_M03fix3.ps1, wait for CI, then checker\check.ps1, upload the response file.
+
+------------------------------------------------------------
+
 [2026-12-20 22:35] Note: checker run clarent-response-M03-2026-12-20_2126.txt (checker 1.3.0, commit d91c3aa,
   CI run 50633878415 green): PASS 59 | FAIL 1 | SKIP 0 | REGRESSIONS 0 -> NEEDS FIXES (1 claim).
   - All 16 CI-proven M03 claims PASS; all M01 + M02 claims PASS (regression). Phone claims PASS: onboarding, access

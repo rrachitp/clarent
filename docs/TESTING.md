@@ -46,6 +46,10 @@ then builds the next milestone and delivers its own manifest. Repeat.
   `downloads/` and `local/` with `ls -lRa | md5sum` before and after (including one more real scan) to prove
   nothing was changed. Device tests that need a library use a fixture folder in the app's own storage
   (`file://`, debug builds only) and restore your folder settings afterwards.
+- **Memory (checker 1.3.1):** idle memory is read 5 s after a cold start. The response file lists the total PSS (limit
+  350 MB) and its breakdown: `pssAppIdleMb` (total minus EGL mtrack), `windowBuffersIdleMb` (EGL mtrack: the window's
+  frame buffers, 2 on a still screen and up to 4 after animation), `javaHeapIdleMb`, `codeIdleMb`, `graphicsIdleMb`.
+  The regression check follows `pssAppIdleMb`, so extra frame buffers alone are not reported as a regression.
 - **Baselines:** each run saves its numbers to `checker/baselines/` on your PC. The next run compares memory,
   speed and accuracy, and flags regressions beyond the tolerance in `expectations.json`.
 

@@ -59,6 +59,7 @@ function Invoke-MilestoneM03 {
         'M03.fix.checker-m02-shots' = 'FakeDevice.Tests.ps1 run 1 (M02 counts only its own screenshots)'
         'M03.fix.nav-test-category' = 'Emulator tests API 31 + 36 (NavigationDeviceTest)'
         'M03.ui.chapter-tap'        = 'LibraryScreenTest#seriesScreenSelectionBar (tap message)'
+        'M03.fix.memory-breakdown'  = 'FakeDevice.Tests.ps1 runs 1 + 1g + 2 (app memory vs window buffers)'
     }
     foreach ($id in $ciProven.Keys) {
         if ($Ctx.DryRun) { Add-Result $Ctx $id 'SKIP' 'dry run' }

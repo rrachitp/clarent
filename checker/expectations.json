@@ -8,7 +8,6 @@
     },
     "pssIdleMb": {
       "max": 350,
-      "regressPct": 25,
       "higherIsBetter": false
     },
     "nativeHeapIdleMb": {
@@ -24,6 +23,10 @@
     "rescan500Ms": {
       "max": 1500,
       "regressPct": 60,
+      "higherIsBetter": false
+    },
+    "pssAppIdleMb": {
+      "regressPct": 25,
       "higherIsBetter": false
     }
   }

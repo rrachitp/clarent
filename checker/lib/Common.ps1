@@ -242,14 +242,25 @@ function Get-RunAsList {
     return @($r.Output -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
 }
 
+# Reads "dumpsys meminfo <pkg>": total PSS plus the App Summary rows. EGL mtrack is the window's frame buffers,
+# allocated by the graphics driver: 2 full-screen buffers on a still screen, up to 4 after animation (S25 2026-12-20
+# 22:51: 20 -> 41 MB while the startup scan's progress bar ran). AppMb = total minus EGL mtrack is the app's own
+# memory and is what the regression check follows (M03.fix.memory-breakdown).
 function Get-MemInfoMb {
     param($Ctx)
     $r = Invoke-AdbShell $Ctx ("dumpsys meminfo {0}" -f $Ctx.Package)
-    $pss = $null; $native = $null
-    if ($r.Output -match 'TOTAL PSS:\s+(\d+)') { $pss = [double]$Matches[1] / 1024 }
-    elseif ($r.Output -match '(?m)^\s*TOTAL\s+(\d+)') { $pss = [double]$Matches[1] / 1024 }
-    if ($r.Output -match '(?m)^\s*Native Heap\s+(\d+)') { $native = [double]$Matches[1] / 1024 }
-    return [pscustomobject]@{ PssMb = $pss; NativeMb = $native; Raw = $r.Output }
+    $o = $r.Output
+    $kb = { param([string]$pattern) if ($o -match $pattern) { return [double]$Matches[1] / 1024 } else { return $null } }
+    $pss = & $kb 'TOTAL PSS:\s+(\d+)'
+    if ($null -eq $pss) { $pss = & $kb '(?m)^\s*TOTAL\s+(\d+)' }
+    $egl = & $kb '(?m)^\s*EGL mtrack\s+(\d+)'
+    $app = $null
+    if ($null -ne $pss) { if ($null -ne $egl) { $app = $pss - $egl } else { $app = $pss } }
+    return [pscustomobject]@{
+        PssMb = $pss; NativeMb = (& $kb '(?m)^\s*Native Heap\s+(\d+)'); EglMb = $egl; AppMb = $app
+        JavaMb = (& $kb '(?m)^\s*Java Heap:\s+(\d+)'); CodeMb = (& $kb '(?m)^\s*Code:\s+(\d+)')
+        GraphicsMb = (& $kb '(?m)^\s*Graphics:\s+(\d+)'); Raw = $o
+    }
 }
 
 function Save-Screenshot {

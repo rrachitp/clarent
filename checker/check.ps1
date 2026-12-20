@@ -23,7 +23,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$checkerVersion = '1.3.0'
+$checkerVersion = '1.3.1'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 . (Join-Path $PSScriptRoot 'lib\Common.ps1')
 
@@ -237,9 +237,13 @@ foreach ($name in $ctx.Numbers.Keys) {
         $line += (" (prev {0:N1})" -f $prev)
         $exp = $null
         if ($expectations.numbers.PSObject.Properties.Name -contains $name) { $exp = $expectations.numbers.$name }
-        if ($exp -and $exp.regressPct -and $prev -gt 0) {
+        # Entries may have only a limit (no regressPct, e.g. pssIdleMb since checker 1.3.1); strict mode throws on a
+        # missing property, so look the keys up instead of reading them.
+        $keys = @()
+        if ($exp) { $keys = @($exp.PSObject.Properties.Name) }
+        if (($keys -contains 'regressPct') -and $prev -gt 0) {
             $pct = (($n.Value - $prev) / $prev) * 100
-            if ($exp.higherIsBetter) { $pct = -$pct }
+            if (($keys -contains 'higherIsBetter') -and $exp.higherIsBetter) { $pct = -$pct }
             if ($pct -gt [double]$exp.regressPct) { $line += ' REGRESSED'; $regressions += "number:$name" }
         }
     }

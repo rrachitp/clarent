@@ -33,6 +33,8 @@ try {
     Assert ($r1.Text -match '\[PASS\] M01\.app\.tabs') 'tabs claim passes'
     Assert ($r1.Text -match 'coldStartMs = 612') 'cold start parsed'
     Assert ($r1.Text -match 'pssIdleMb = 100') 'PSS parsed'
+    Assert ($r1.Text -match 'pssAppIdleMb = 80') 'app memory = total minus window buffers (EGL mtrack)'
+    Assert ($r1.Text -match 'windowBuffersIdleMb = 20' -and $r1.Text -match 'javaHeapIdleMb = 16' -and $r1.Text -match 'codeIdleMb = 43') 'meminfo breakdown recorded'
     Assert ($r1.Text -match 'StrictMode violation') 'StrictMode warning reported'
     Assert ($r1.Text -match 'DiskReadViolation \(no app frame; first frame androidx\.profileinstaller') 'StrictMode warning names the violation and its first non-platform frame'
     Assert ($r1.Text -match '\[PASS\] M02\.app\.tabs-themes') 'M02 tabs in light + dark pass'
@@ -102,6 +104,14 @@ try {
     $env:FAKE_MIHON_CHANGES = ''
     Assert ($r1f.Text -match '\[(FAIL|REGRESSION)\] M03\.device\.mihon-read-only') 'a changed Mihon folder fails the read-only claim'
 
+    # 1g) S25 2026-12-20 22:51: total PSS +30% only because the window kept 4 frame buffers instead of 2 (EGL mtrack
+    #     20 -> 41 MB); the app's own memory was flat. That must not be a regression.
+    $env:FAKE_PSS_KB = '133120'; $env:FAKE_EGL_KB = '51200'
+    $r1g = Run-Check 'run1g'
+    $env:FAKE_PSS_KB = ''; $env:FAKE_EGL_KB = ''
+    Assert ($r1g.Text -match 'pssIdleMb = 130' -and $r1g.Text -notmatch 'pssIdleMb = 130[^\r\n]*REGRESSED') 'window buffers alone do not flag a regression'
+    Assert ($r1g.Text -match 'pssAppIdleMb = 80[^\r\n]*\(prev 80') 'app memory compared with the previous run'
+
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'
     $env:FAKE_STRICT_APP = '1'
@@ -113,7 +123,7 @@ try {
     Assert ($r2.Code -eq 1) 'failing run exits 1'
     Assert ($r2.Text -match '\[REGRESSION\] M01\.app\.rotation') 'rotation marked as REGRESSION (baseline kept through NOT VERIFIED runs)'
     Assert ($r2.Text -match 'AssertionError: node screen_queue not displayed') 'failure stack included'
-    Assert ($r2.Text -match 'pssIdleMb = 160.*REGRESSED') 'memory regression flagged'
+    Assert ($r2.Text -match 'pssAppIdleMb = 140.*REGRESSED') 'app memory regression flagged'
     Assert ($r2.Text -match '\[REGRESSION\] M01\.logging\.pulled') 'API key in logs is a failure'
     Assert ($r2.Text -match '\[REGRESSION\] M01\.app\.no-crashes') 'crash file is a failure (was PASS, so REGRESSION)'
     Assert ($r2.Text -match 'crash-20261220') 'crash contents included'
