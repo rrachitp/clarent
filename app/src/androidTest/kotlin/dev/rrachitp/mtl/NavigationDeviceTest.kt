@@ -33,7 +33,9 @@ class NavigationDeviceTest {
     @Test
     fun backWalksUpThenToLibrary() {
         compose.openSettings()
-        compose.openCategory("library")
+        // Appearance always has its own screen. (Until M02 this opened "library", a placeholder; since M03 that
+        // category is the Mihon folder screen, so the wait for screen_settings_library timed out: CI run 50630932194.)
+        compose.openCategory("appearance")
         systemBack("screen_settings")
         systemBack("screen_more")
         systemBack("screen_library")

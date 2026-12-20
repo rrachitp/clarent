@@ -30,6 +30,19 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-20 19:25] Note: M03 CI run 50630932194 (commit 2492391): build, unit, screenshot and checker jobs green;
+  both emulator jobs failed on ONE test, NavigationDeviceTest#backWalksUpThenToLibrary (ComposeTimeoutException in
+  openCategory). Read from the emulator-reports artifacts: every other device test passed on API 31 and 36, including
+  all new M03 ones (onboarding, system picker, access lost, library fixture, 22 hostile archives on the device,
+  500-chapter budget); MihonFolderDeviceTest skipped as designed (no folder on an emulator).
+  - Cause (my bug): the test opened Settings > Library, a placeholder in M02; M03 made that category the Mihon folder
+    screen, so it waited for screen_settings_library forever. Not caught in the sandbox (device tests can't run here).
+  - Fix delivered as apply_M03fix.ps1 (+ M03fix.patch): the test opens Appearance (always a real screen). New claim
+    M03.fix.nav-test-category (CI-proven); M03 manifest now has 25 claims.
+  - User action: run apply_M03fix.ps1, wait for CI, then checker\check.ps1, upload the response file.
+
+------------------------------------------------------------
+
 [2026-12-20 18:05] Chat: M03 Mihon storage integration and library (continue Clarent)
 Milestone: M03 (built and delivered; waiting for CI green + checker 1.3.0 ALL GOOD on the S25)
 Verified previous chat: yes (clarent-response-M02-2026-12-20_1628.txt, commit 5a3b3e3, CI run 50615586664,

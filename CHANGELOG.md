@@ -50,6 +50,8 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   evidence zip.
 
 ### Fixed
+- CI run 50630932194 (M03, both emulators): `NavigationDeviceTest` opened Settings > Library, which M03 turned into
+  the Mihon folder screen, and timed out waiting for the old placeholder. It now opens Appearance.
 - Checker 1.2.0 (run 2026-12-20 16:11): disk reads inside Android's own `Application.onCreate` (reached through
   Hilt's generated `super.onCreate()`) were counted as app StrictMode violations. They are now listed under WARNINGS
   as Android's; each violation names the frame that read the disk, a real app violation shows its stack in the

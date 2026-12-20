@@ -57,6 +57,7 @@ function Invoke-MilestoneM03 {
         'M03.ui.onboarding'      = 'FolderScreensTest'
         'M03.screens.matrix'     = 'ScreenshotMatrixTest (10 new M03 screens x 18 = 180 renders, no clipped text)'
         'M03.fix.checker-m02-shots' = 'FakeDevice.Tests.ps1 run 1 (M02 counts only its own screenshots)'
+        'M03.fix.nav-test-category' = 'Emulator tests API 31 + 36 (NavigationDeviceTest)'
     }
     foreach ($id in $ciProven.Keys) {
         if ($Ctx.DryRun) { Add-Result $Ctx $id 'SKIP' 'dry run' }
