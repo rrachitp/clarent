@@ -17,6 +17,7 @@ function Invoke-MilestoneM02 {
         'M02.fix.font-test-scroll'         = 'Emulator tests API 31 + 36'
         'M02.fix.stable-debug-key'         = 'CI step that checks the APK certificate'
         'M02.fix.test-apk-signature'       = 'FakeDevice.Tests.ps1 run 1d'
+        'M02.fix.strictmode-attribution'   = 'FakeDevice.Tests.ps1 runs 1 + 2'
     }
     foreach ($id in $ciProven.Keys) {
         if ($Ctx.DryRun) { Add-Result $Ctx $id 'SKIP' 'dry run' }
@@ -56,14 +57,16 @@ function Invoke-MilestoneM02 {
     if ($pulled -ge 12) { Add-Result $Ctx 'M02.app.theme-screens' 'PASS' ("{0} screenshots in evidence zip (light, dark, pure black, 200% font)" -f $pulled) }
     else { Add-Result $Ctx 'M02.app.theme-screens' 'FAIL' ("only {0} screenshot(s) saved by the device tests (expected >= 12)" -f $pulled) }
 
-    # --- StrictMode: any violation with one of our frames on the stack fails ---
+    # --- StrictMode: violations caused by app code fail; full stacks go to the evidence zip (strictmode.txt) ---
     $log = Invoke-Adb $Ctx 'logcat' '-d' '-s' 'StrictMode:*'
+    Write-Utf8File (Join-Path $Ctx.EvidenceDir 'strictmode.txt') (Protect-Text $log.Output)
     $violations = @(Get-StrictModeViolations -Lines @($log.Output -split "`n"))
     $ours = @($violations | Where-Object { $_.FromApp })
-    $kinds = @($ours | Group-Object Summary | ForEach-Object { "{0}x {1}" -f $_.Count, $_.Name })
     if ($ours.Count -eq 0) {
-        Add-Result $Ctx 'M02.fix.strictmode' 'PASS' ("no violation from app code ({0} from the system or libraries, listed under WARNINGS)" -f $violations.Count)
+        Add-Result $Ctx 'M02.fix.strictmode' 'PASS' ("no violation from app code ({0} from Android or libraries, listed under WARNINGS)" -f $violations.Count)
     } else {
-        Add-Result $Ctx 'M02.fix.strictmode' 'FAIL' ("{0} StrictMode violation(s) from app code" -f $ours.Count) $kinds
+        $kinds = @($ours | Group-Object Summary | ForEach-Object { "{0}x {1}" -f $_.Count, $_.Name })
+        $stack = @('first one, innermost frames first:') + @($ours[0].Frames | Select-Object -First 12 | ForEach-Object { "  at $_" })
+        Add-Result $Ctx 'M02.fix.strictmode' 'FAIL' ("{0} StrictMode violation(s) from app code" -f $ours.Count) ($kinds + $stack)
     }
 }

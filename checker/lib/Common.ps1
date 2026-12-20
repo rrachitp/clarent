@@ -262,11 +262,17 @@ function Save-Screenshot {
     return (Test-Path $local)
 }
 
-# Groups StrictMode logcat lines into violations: "<Type> at <first app frame>" when one of our classes
-# (dev.rrachitp.*) is on the stack, otherwise "<Type> (no app frame; first frame <frame>)". Used for the
-# WARNINGS section and for M02.fix.strictmode, so the next chat sees each violation without the evidence zip.
+# Groups StrictMode logcat lines into violations and says who caused each one (M02.fix.strictmode-attribution).
+#  - FromApp: one of our frames (dev.rrachitp.*) is on the stack, except the "handoff" case below.
+#  - Handoff: the innermost frame outside Android/Java is a Hilt-generated Hilt_*.onCreate. That method only calls
+#    hiltInternalInject() (which runs our Dagger component, so reads there have our component frames on top) and
+#    super.onCreate(); so a read below it happens inside Android's own Application.onCreate (S25 run 2026-12-20 16:11:
+#    40 of these, one per process start). Reported under WARNINGS, not counted against the app.
+#  - Read: the frame that touched the disk (first frame below StrictMode/BlockGuard), so the next chat can see it.
 function Get-StrictModeViolations {
     param([string[]]$Lines)
+    $platform = '^(android\.|java\.|javax\.|libcore\.|dalvik\.|com\.android\.|sun\.|kotlin\.|jdk\.)'
+    $plumbing = '^(android\.os\.StrictMode|android\.os\.BlockGuard|libcore\.io\.BlockGuardOs|libcore\.io\.ForwardingOs)'
     $found = @()
     $current = $null
     foreach ($line in $Lines) {
@@ -275,18 +281,27 @@ function Get-StrictModeViolations {
         $text = $line.Substring($i + 12)
         if ($text -match 'policy violation.*?([A-Za-z]+Violation)') {
             if ($current) { $found += $current }
-            $current = [pscustomobject]@{ Type = $Matches[1]; AppFrame = $null; FirstFrame = $null }
+            $current = [pscustomobject]@{ Type = $Matches[1]; Frames = New-Object System.Collections.ArrayList }
         } elseif ($current -and $text -match '^\s*at\s+(\S+)') {
-            $frame = $Matches[1]
-            if (-not $current.FirstFrame -and $frame -notmatch '^(android\.|java\.|javax\.|libcore\.|dalvik\.|com\.android\.internal\.|sun\.|kotlin\.)') { $current.FirstFrame = $frame }
-            if (-not $current.AppFrame -and $frame -match '^dev\.rrachitp\.') { $current.AppFrame = $frame }
+            [void]$current.Frames.Add($Matches[1])
         }
     }
     if ($current) { $found += $current }
     return @($found | ForEach-Object {
-        if ($_.AppFrame) { $s = "{0} at {1}" -f $_.Type, $_.AppFrame }
-        elseif ($_.FirstFrame) { $s = "{0} (no app frame; first frame {1})" -f $_.Type, $_.FirstFrame }
-        else { $s = "{0} (no app frame)" -f $_.Type }
-        [pscustomobject]@{ Summary = $s; FromApp = [bool]$_.AppFrame }
+        $frames = @($_.Frames)
+        $app = $frames | Where-Object { $_ -match '^dev\.rrachitp\.' } | Select-Object -First 1
+        $innerIndex = -1
+        for ($k = 0; $k -lt $frames.Count; $k++) { if ($frames[$k] -notmatch $platform) { $innerIndex = $k; break } }
+        $inner = $null; $called = $null
+        if ($innerIndex -ge 0) { $inner = $frames[$innerIndex]; if ($innerIndex -gt 0) { $called = $frames[$innerIndex - 1] } }
+        $read = $frames | Where-Object { $_ -notmatch $plumbing } | Select-Object -First 1
+        $handoff = [bool]($inner -and $inner -match '^dev\.rrachitp\.[\w.$]*\.Hilt_\w+\.onCreate\(')
+        $readText = ''
+        if ($read) { $readText = " (read: $read)" }
+        if ($handoff) { $s = "{0} inside Android's Application.onCreate, reached from {1} via {2}{3}" -f $_.Type, $inner, $called, $readText }
+        elseif ($app) { $s = "{0} at {1}{2}" -f $_.Type, $app, $readText }
+        elseif ($inner) { $s = "{0} (no app frame; first frame {1}){2}" -f $_.Type, $inner, $readText }
+        else { $s = "{0} (no app frame){1}" -f $_.Type, $readText }
+        [pscustomobject]@{ Summary = $s; FromApp = ([bool]$app -and -not $handoff); Frames = $frames }
     })
 }

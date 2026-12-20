@@ -27,6 +27,10 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   evidence zip.
 
 ### Fixed
+- Checker 1.2.0 (run 2026-12-20 16:11): disk reads inside Android's own `Application.onCreate` (reached through
+  Hilt's generated `super.onCreate()`) were counted as app StrictMode violations. They are now listed under WARNINGS
+  as Android's; each violation names the frame that read the disk, a real app violation shows its stack in the
+  response file, and all StrictMode stacks are saved as `strictmode.txt` in the evidence zip.
 - Checker 1.1.0 (run 2026-12-20 15:54): an old-signed test package blocked the install because `-CleanInstall`
   removed only the app. The checker now reinstalls the test package by itself (it holds no data), `-CleanInstall`
   removes both packages, and user folder names with spaces are fully redacted in the response file.

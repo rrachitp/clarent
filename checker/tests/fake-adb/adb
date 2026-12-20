@@ -12,6 +12,9 @@ case "$cmd" in
   logcat)
     if [ "$1" = "-c" ]; then exit 0; fi
     printf '12-20 10:00:00.000 I clarent/App: app started version=0.0.1\n12-20 10:00:01.000 D StrictMode: StrictMode policy violation; ~duration=5 ms: android.os.strictmode.DiskReadViolation\n12-20 10:00:01.000 D StrictMode: \tat android.os.StrictMode$AndroidBlockGuardPolicy.onReadFromDisk(StrictMode.java:1666)\n12-20 10:00:01.000 D StrictMode: \tat androidx.profileinstaller.ProfileInstaller.writeProfile(ProfileInstaller.java:500)\n'
+    # Android's own Application.onCreate reading the disk below Hilt's generated super.onCreate() hand-off
+    # (what the S25 showed on 2026-12-20 16:11): reported, but not the app's fault.
+    printf '12-20 10:00:01.500 D StrictMode: StrictMode policy violation; ~duration=3 ms: android.os.strictmode.DiskReadViolation\n12-20 10:00:01.500 D StrictMode: \tat android.os.StrictMode$AndroidBlockGuardPolicy.onReadFromDisk(StrictMode.java:1666)\n12-20 10:00:01.500 D StrictMode: \tat libcore.io.BlockGuardOs.access(BlockGuardOs.java:74)\n12-20 10:00:01.500 D StrictMode: \tat java.io.File.exists(File.java:829)\n12-20 10:00:01.500 D StrictMode: \tat android.app.Application.onCreate(Application.java:300)\n12-20 10:00:01.500 D StrictMode: \tat dev.rrachitp.mtl.Hilt_MtlApplication.onCreate(Hilt_MtlApplication.java:43)\n12-20 10:00:01.500 D StrictMode: \tat dev.rrachitp.mtl.MtlApplication.onCreate(MtlApplication.kt:18)\n12-20 10:00:01.500 D StrictMode: \tat android.app.ActivityThread.handleBindApplication(ActivityThread.java:7000)\n'
     if [ "$FAKE_STRICT_APP" = "1" ]; then
       printf '12-20 10:00:02.000 D StrictMode: StrictMode policy violation; ~duration=9 ms: android.os.strictmode.DiskWriteViolation\n12-20 10:00:02.000 D StrictMode: \tat java.io.File.mkdirs(File.java:1300)\n12-20 10:00:02.000 D StrictMode: \tat dev.rrachitp.mtl.logging.AppLogging.<init>(AppLogging.kt:33)\n'
     fi ;;

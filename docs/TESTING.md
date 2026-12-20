@@ -36,7 +36,9 @@ then builds the next milestone and delivers its own manifest. Repeat.
   folder (`Android/data/<app>/files/checker/`); the checker pulls them into the evidence zip and deletes them.
 - **StrictMode:** the WARNINGS section lists each StrictMode violation as `<type> at <app frame>` or
   `<type> (no app frame; first frame <library frame>)`, so a chat never needs the evidence zip for them. From M02 a
-  violation caused by app code fails `M02.fix.strictmode`.
+  violation caused by app code fails `M02.fix.strictmode` (with its stack in the response file). A read inside
+  Android's own `Application.onCreate`, reached through Hilt's generated `super.onCreate()` hand-off, is listed
+  under WARNINGS but is not the app's (checker 1.2.0). All StrictMode stacks are saved as `strictmode.txt`.
 - **Baselines:** each run saves its numbers to `checker/baselines/` on your PC. The next run compares memory,
   speed and accuracy, and flags regressions beyond the tolerance in `expectations.json`.
 

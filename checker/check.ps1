@@ -22,7 +22,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$checkerVersion = '1.1.0'
+$checkerVersion = '1.2.0'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 . (Join-Path $PSScriptRoot 'lib\Common.ps1')
 
@@ -178,10 +178,12 @@ if ($installed -and -not $ctx.DryRun) {
     $lc = (Invoke-Adb $ctx 'logcat' '-d' '-t' '4000').Output
     $mine = @($lc -split "`n" | Where-Object { $_ -match [regex]::Escape($brand['logFilePrefix']) -or $_ -match 'AndroidRuntime|StrictMode|LeakCanary|ANR in' })
     Write-Utf8File (Join-Path $ctx.EvidenceDir 'logcat.txt') (Protect-Text ($mine -join "`n"))
-    $strict = @(Get-StrictModeViolations -Lines $mine)
+    # StrictMode stacks are read from their own buffer: the last 4000 lines above often no longer hold them.
+    $strictLog = (Invoke-Adb $ctx 'logcat' '-d' '-s' 'StrictMode:*').Output
+    $strict = @(Get-StrictModeViolations -Lines @($strictLog -split "`n"))
     if ($strict.Count -gt 0) {
         $kinds = @($strict | Group-Object Summary | Sort-Object Count -Descending | Select-Object -First 6 | ForEach-Object { "{0}x {1}" -f $_.Count, $_.Name })
-        Add-Warning $ctx ("{0} StrictMode violation(s) in logcat: {1} (stacks in evidence logcat.txt)" -f $strict.Count, ($kinds -join '; '))
+        Add-Warning $ctx ("{0} StrictMode violation(s) in logcat: {1} (stacks in evidence strictmode.txt)" -f $strict.Count, ($kinds -join '; '))
     }
     $leaks = @($mine | Where-Object { $_ -match 'LeakCanary.*(\d+) (APPLICATION|retained)' })
     if ($leaks.Count -gt 0) { Add-Warning $ctx ('LeakCanary: ' + $leaks[-1]) }

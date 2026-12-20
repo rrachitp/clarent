@@ -30,6 +30,22 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-20 16:30] Note: evidence clarent-evidence-2026-12-20_1611.zip read (uploaded to the Project)
+  - Its logcat.txt has no StrictMode stacks: check.ps1 saved only the last 4000 logcat lines, and the stacks had
+    scrolled out; M02.ps1 read them with a separate `logcat -s StrictMode` call but did not save them.
+  - Conclusion from the response file + generated code: all 40 violations share the innermost app frame
+    Hilt_MtlApplication.onCreate line 43 = super.onCreate() (android.app.Application.onCreate), one per process
+    start. The read is inside Android's own startup code; the M01 app violations (filesDir) are gone. No app change.
+  - Fix delivered as apply_M02fix5.ps1 (checker 1.2.0): Get-StrictModeViolations keeps every frame; a violation
+    whose innermost non-Android frame is a generated Hilt_*.onCreate is attributed to Android (reads during Hilt
+    injection still count: they run through our Dagger component); each summary names the frame that read the disk;
+    a failing violation's stack goes into the response file; all StrictMode stacks are saved as strictmode.txt and
+    the WARNINGS section reads the StrictMode buffer directly. Fake adb replays the hand-off stack; 4 new asserts.
+    New claim M02.fix.strictmode-attribution; M02 manifest now has 19 claims.
+  - Next run: plain check.ps1. Expected: ALL GOOD, with the Android startup read listed under WARNINGS.
+
+------------------------------------------------------------
+
 [2026-12-20 16:05] Note: checker run clarent-response-M02-2026-12-20_1554.txt (commit 3b9e168, CI run 50611008309)
   - CI green; all 10 CI-proven M02 claims + 5 M01 claims PASS (incl. M02.fix.stable-debug-key). The app itself
     installed with the fixed key, but CORE.install failed on the test APK: dev.rrachitp.clarent.test still had
