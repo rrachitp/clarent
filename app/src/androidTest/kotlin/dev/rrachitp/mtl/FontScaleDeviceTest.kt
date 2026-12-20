@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertWithMessage
 import dev.rrachitp.mtl.DeviceTestSupport.backToTabs
 import dev.rrachitp.mtl.DeviceTestSupport.openAppearance
+import dev.rrachitp.mtl.DeviceTestSupport.openSettings
 import dev.rrachitp.mtl.DeviceTestSupport.saveScreenshot
 import dev.rrachitp.mtl.DeviceTestSupport.waitForTag
 import dev.rrachitp.mtl.core.testing.assertNoClippedText
@@ -51,8 +52,7 @@ class FontScaleDeviceTest {
                     compose.waitForTag("screen_$tab")
                     compose.assertNoClippedText("$tab tab at 200%")
                 }
-                compose.onNodeWithTag("more_settings").performClick()
-                compose.waitForTag("screen_settings")
+                compose.openSettings()
                 compose.assertNoClippedText("Settings at 200%")
                 compose.saveScreenshot("M02-settings-font200")
                 compose.backToTabs()

@@ -61,7 +61,7 @@ fun SettingsScreen(
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection).testTag("screen_settings"),
         topBar = { MtlTopAppBar(stringResource(R.string.settings_title), onBack = onBack, scrollBehavior = scroll) },
     ) { padding ->
-        LazyColumn(Modifier.padding(padding)) {
+        LazyColumn(Modifier.padding(padding).testTag("settings_list")) {
             items(CategoryInfo.entries, key = { it.name }) { info ->
                 val isSelected = info.category == selected
                 val highlight =

@@ -30,6 +30,19 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-20 15:10] Note: M02 CI run 50606717128 (commit 6433c6c): Windows build now green; Emulator API 31 green;
+  API 36 had one failure. From the emulator-reports-api36 artifact: every other device test passed
+  (ThemeDeviceTest x3, NavigationDeviceTest, SmokeTest x2, LoggingDeviceTest x2), and FontScaleDeviceTest's
+  clipping checks passed on all four tabs at 200%. It then failed with "could not find any node TestTag =
+  'more_settings'": at 200% the More header pushes the Settings row below the fold, and the lazy list does not
+  compose it. Test bug, not an app bug.
+  - Fix delivered as apply_M02fix2.ps1: lists tagged more_list / settings_list; DeviceTestSupport.openSettings()
+    and openCategory() scroll to the row (performScrollToNode) before tapping; used by all device tests.
+    New claim M02.fix.font-test-scroll (CI-proven); M02 manifest now has 16 claims.
+  - User action: run apply_M02fix2.ps1, wait for CI, then checker\check.ps1, upload the response file.
+
+------------------------------------------------------------
+
 [2026-12-20 14:50] Note: M02 CI run 50605672238 (commit db6258e) failed on one job
   - Build + unit tests (windows-latest): AppearanceRepositoryTest > updateTransformsTheCurrentValue threw
     java.io.IOException at FileStorage.kt:118 on its second write. DataStore writes a temp file and renames it

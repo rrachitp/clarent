@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.EntryPointAccessors
 import dev.rrachitp.mtl.core.data.AppearanceRepository
@@ -35,15 +36,32 @@ object DeviceTestSupport {
         waitUntil(timeoutMs) { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** From any tab: More, Settings, Appearance. */
-    fun ComposeTestRule.openAppearance() {
+    /**
+     * From any tab: More, then Settings. The lists only compose visible rows, and at 200% font the Settings row can
+     * be below the fold on small screens (CI run 50606717128, API 36), so the list is scrolled to it first.
+     */
+    fun ComposeTestRule.openSettings() {
         waitForTag("nav_more")
         onNodeWithTag("nav_more").performClick()
-        waitForTag("more_settings")
+        waitForTag("more_list")
+        onNodeWithTag("more_list").performScrollToNode(hasTestTag("more_settings"))
         onNodeWithTag("more_settings").performClick()
-        waitForTag("settings_category_appearance")
-        onNodeWithTag("settings_category_appearance").performClick()
-        waitForTag("screen_settings_appearance")
+        waitForTag("screen_settings")
+    }
+
+    /** Opens one settings category, scrolling the category list to it first. */
+    fun ComposeTestRule.openCategory(name: String) {
+        val tag = "settings_category_$name"
+        waitForTag("settings_list")
+        onNodeWithTag("settings_list").performScrollToNode(hasTestTag(tag))
+        onNodeWithTag(tag).performClick()
+        waitForTag("screen_settings_$name")
+    }
+
+    /** From any tab: More, Settings, Appearance. */
+    fun ComposeTestRule.openAppearance() {
+        openSettings()
+        openCategory("appearance")
     }
 
     /** Back arrows until the navigation bar is visible again. */

@@ -27,6 +27,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   evidence zip.
 
 ### Fixed
+- CI run 50606717128 (M02, API 36 emulator): `FontScaleDeviceTest` could not tap the Settings row at 200% font
+  because it was scrolled out of view (lazy lists only create visible rows). Device tests now scroll the More and
+  Settings lists to a row before tapping it.
 - CI run 50605672238 (M02): `AppearanceRepositoryTest` failed on the Windows runner (DataStore's rename over an
   existing file fails on Windows host JVMs). That one test now skips on Windows; Android is unaffected. CI's build
   step runs with `--continue` so every failing task shows in one run.

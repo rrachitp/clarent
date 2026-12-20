@@ -45,7 +45,7 @@ fun MoreScreen(
 ) {
     val later = stringResource(R.string.more_coming_later)
     Scaffold(modifier.testTag("screen_more")) { padding ->
-        LazyColumn(Modifier.padding(padding)) {
+        LazyColumn(Modifier.padding(padding).testTag("more_list")) {
             item {
                 MoreHeader(
                     icon = painterResource(identity.icon),

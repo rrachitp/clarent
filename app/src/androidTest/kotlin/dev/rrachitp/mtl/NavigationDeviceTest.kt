@@ -3,10 +3,11 @@ package dev.rrachitp.mtl
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import dev.rrachitp.mtl.DeviceTestSupport.openCategory
+import dev.rrachitp.mtl.DeviceTestSupport.openSettings
 import dev.rrachitp.mtl.DeviceTestSupport.waitForTag
 import dev.rrachitp.mtl.ui.MainActivity
 import org.junit.Rule
@@ -27,13 +28,8 @@ class NavigationDeviceTest {
 
     @Test
     fun backWalksUpThenToLibrary() {
-        compose.waitForTag("nav_more")
-        compose.onNodeWithTag("nav_more").performClick()
-        compose.waitForTag("more_settings")
-        compose.onNodeWithTag("more_settings").performClick()
-        compose.waitForTag("settings_category_library")
-        compose.onNodeWithTag("settings_category_library").performClick()
-        compose.waitForTag("screen_settings_library")
+        compose.openSettings()
+        compose.openCategory("library")
         systemBack("screen_settings")
         systemBack("screen_more")
         systemBack("screen_library")
