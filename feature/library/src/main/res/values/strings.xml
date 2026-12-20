@@ -75,6 +75,7 @@
     <string name="series_clear_selection">Clear selection</string>
     <string name="series_translate">Translate</string>
     <string name="series_translate_later">Translating chapters arrives in a later update. Selected: %1$d.</string>
+    <string name="series_open_later">Opening and translating a chapter arrives in a later update. Long-press to select chapters.</string>
     <string name="series_gone">This series is no longer in the Mihon folder.</string>
     <string name="series_header">%1$s · %2$s</string>
     <string name="series_counts">%1$d translated · %2$d not translated</string>

@@ -58,6 +58,7 @@ function Invoke-MilestoneM03 {
         'M03.screens.matrix'     = 'ScreenshotMatrixTest (10 new M03 screens x 18 = 180 renders, no clipped text)'
         'M03.fix.checker-m02-shots' = 'FakeDevice.Tests.ps1 run 1 (M02 counts only its own screenshots)'
         'M03.fix.nav-test-category' = 'Emulator tests API 31 + 36 (NavigationDeviceTest)'
+        'M03.ui.chapter-tap'        = 'LibraryScreenTest#seriesScreenSelectionBar (tap message)'
     }
     foreach ($id in $ciProven.Keys) {
         if ($Ctx.DryRun) { Add-Result $Ctx $id 'SKIP' 'dry run' }
@@ -66,7 +67,7 @@ function Invoke-MilestoneM03 {
         else { Add-Result $Ctx $id 'FAIL' ('{0}: CI run not green (see CI section)' -f $ciProven[$id]) }
     }
 
-    $deviceClaims = @('M03.device.onboarding', 'M03.device.picker', 'M03.device.access-lost', 'M03.device.library-fixture',
+    $deviceClaims = @('M03.device.onboarding', 'M03.device.picker', 'M03.fix.picker-back', 'M03.device.access-lost', 'M03.device.library-fixture',
         'M03.device.malicious', 'M03.device.scan-500', 'M03.device.mihon-real', 'M03.device.mihon-read-only', 'M03.app.screens')
     if ($Ctx.DryRun) { foreach ($id in $deviceClaims) { Add-Result $Ctx $id 'SKIP' 'dry run' }; return }
     if (-not $DeviceReady) { foreach ($id in $deviceClaims) { Add-Result $Ctx $id 'SKIP' 'phone not ready (see environment problems)' }; return }
@@ -123,6 +124,7 @@ function Invoke-MilestoneM03 {
     # --- the rest of the device tests (they set their own folder settings and restore the user's afterwards) ---
     Add-InstrumentedResult $Ctx 'M03.device.onboarding' 'dev.rrachitp.mtl.OnboardingDeviceTest' 'firstRunShowsOnboardingAndLaterOpensTheLibrary' 'first run shows onboarding; Later opens the Library'
     Add-InstrumentedResult $Ctx 'M03.device.picker' 'dev.rrachitp.mtl.OnboardingDeviceTest' 'chooseOpensTheSystemFolderPicker' 'system folder picker (DocumentsUI) opened'
+    Add-InstrumentedResult $Ctx 'M03.fix.picker-back' 'dev.rrachitp.mtl.OnboardingDeviceTest' 'chooseOpensTheSystemFolderPicker' 'back out of the picker from inside the Mihon folder'
     Add-InstrumentedResult $Ctx 'M03.device.access-lost' 'dev.rrachitp.mtl.AccessLostDeviceTest' 'lostAccessAsksForTheFolderAgain' 'lost access shows the re-ask screen'
     $lib = Invoke-InstrumentedClass $Ctx 'dev.rrachitp.mtl.LibraryDeviceTest'
     $libFailed = @('fixtureLibraryShowsSearchesOpensAndSelects', 'translatedChapterIsMarked' | Where-Object { -not $lib.ContainsKey($_) -or $lib[$_].Status -ne 'PASS' })

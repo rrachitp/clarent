@@ -98,6 +98,10 @@ class LibraryScreenTest {
         val toggled = mutableListOf<Long>()
         compose.setContent { MtlTheme { SeriesScreen(state, {}, { toggled += it.id }, {}, {}, {}) } }
         compose.onNodeWithText("Chapter 2").assertIsDisplayed()
+        // Not selecting: a tap explains that opening comes later (and toggles nothing).
+        compose.onNodeWithTag("chapter_2").performClick()
+        compose.onNodeWithText("Opening and translating a chapter arrives in a later update. Long-press to select chapters.").assertIsDisplayed()
+        assertThat(toggled).isEmpty()
         state = state.copy(selected = setOf(2L, 3L))
         compose.onNodeWithTag("series_selected_count").assertIsDisplayed()
         compose.onNodeWithText("2 selected").assertIsDisplayed()

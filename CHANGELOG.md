@@ -50,6 +50,10 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   evidence zip.
 
 ### Fixed
+- Checker run 2026-12-20 21:26 (S25): the folder-picker device test pressed Back once, but on a real phone the picker
+  opens inside Mihon's folder, where Back goes up a folder; it now presses Back until the app is in front.
+- Tapping a chapter in the Series screen now explains that opening and translating come later and that long-press
+  selects (it did nothing).
 - CI run 50630932194 (M03, both emulators): `NavigationDeviceTest` opened Settings > Library, which M03 turned into
   the Mihon folder screen, and timed out waiting for the old placeholder. It now opens Appearance.
 - Checker 1.2.0 (run 2026-12-20 16:11): disk reads inside Android's own `Application.onCreate` (reached through

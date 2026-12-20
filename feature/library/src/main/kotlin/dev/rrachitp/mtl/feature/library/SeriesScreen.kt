@@ -88,6 +88,7 @@ fun SeriesScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val laterMessage = stringResource(R.string.series_translate_later, state.selected.size)
+    val openLater = stringResource(R.string.series_open_later)
     BackHandler(enabled = state.selecting) { onClear() }
     Scaffold(
         modifier = modifier.testTag("screen_series"),
@@ -149,7 +150,7 @@ fun SeriesScreen(
                 }
             }
             items(state.chapters, key = { it.id }) { c ->
-                ChapterRow(c, state.selecting, c.id in state.selected, onToggle)
+                ChapterRow(c, state.selecting, c.id in state.selected, onToggle, onOpen = { scope.launch { snackbar.showSnackbar(openLater) } })
             }
         }
     }
@@ -162,6 +163,7 @@ private fun ChapterRow(
     selecting: Boolean,
     selected: Boolean,
     onToggle: (LibraryChapter) -> Unit,
+    onOpen: () -> Unit,
 ) {
     val canSelect = chapter.rejection == null
     Row(
@@ -170,7 +172,8 @@ private fun ChapterRow(
             .heightIn(min = 56.dp)
             .combinedClickable(
                 enabled = canSelect,
-                onClick = { if (selecting) onToggle(chapter) },
+                // Opening a chapter (review screen) arrives in M12; until then a tap explains that and how to select.
+                onClick = { if (selecting) onToggle(chapter) else onOpen() },
                 onLongClick = { onToggle(chapter) },
             ).semantics {
                 if (selecting) {

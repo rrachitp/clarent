@@ -30,6 +30,29 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-20 22:35] Note: checker run clarent-response-M03-2026-12-20_2126.txt (checker 1.3.0, commit d91c3aa,
+  CI run 50633878415 green): PASS 59 | FAIL 1 | SKIP 0 | REGRESSIONS 0 -> NEEDS FIXES (1 claim).
+  - All 16 CI-proven M03 claims PASS; all M01 + M02 claims PASS (regression). Phone claims PASS: onboarding, access
+    lost, library fixture, 22 hostile archives on the device, 500-chapter budget, real Mihon folder (count agrees with
+    adb), Mihon folder unchanged (read-only), 5 screenshots.
+  - Numbers on the S25 (SM-S931B, Android 17 / API 37): 500-chapter fake library scan 243 ms + save 272 ms = 515 ms
+    (budget 6000), rescan 33 ms (budget 1500). Real Mihon folder (1 source, 1 series, 1 CBZ, 23 pages): scan 29 ms,
+    rescan 11 ms. Cold start best of 3 = 239 ms (366, 243, 239; was 225); idle PSS 107.9 MB (was 104.6); native heap
+    9.4 MB (was 8.0). StrictMode: 114 reads, all inside Android's Application.onCreate or without an app frame.
+  - User check by hand: a CBZ copied into Mihon's downloads showed up with its source, "0 translated, 1 not
+    translated" and 23 pages; tapping the chapter did nothing (no reader until M12).
+  - FAIL M03.device.picker: the picker DID open (that assertion passed), but on a real phone it opens inside Mihon's
+    folder, where Back walks up the folder tree; one Back press left the app behind the picker, so the Compose rule
+    found no window ("No compose hierarchies found"). Emulators have no Mihon folder, so one Back was enough there.
+  - Fix delivered as apply_M03fix2.ps1 (+ M03fix2.patch): the test presses Back until the app is in front (max 8) and
+    asserts it. Also: tapping a chapter now shows "Opening and translating a chapter arrives in a later update.
+    Long-press to select chapters." New claims M03.fix.picker-back (phone) and M03.ui.chapter-tap (CI);
+    M03 manifest now has 27 claims.
+  - User action: run apply_M03fix2.ps1, wait for CI, then checker\check.ps1 (no prompt this time; the folder is
+    already picked), upload the response file.
+
+------------------------------------------------------------
+
 [2026-12-20 19:25] Note: M03 CI run 50630932194 (commit 2492391): build, unit, screenshot and checker jobs green;
   both emulator jobs failed on ONE test, NavigationDeviceTest#backWalksUpThenToLibrary (ComposeTimeoutException in
   openCategory). Read from the emulator-reports artifacts: every other device test passed on API 31 and 36, including

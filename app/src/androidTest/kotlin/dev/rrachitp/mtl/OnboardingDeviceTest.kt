@@ -44,9 +44,22 @@ class OnboardingDeviceTest {
         compose.onNodeWithTag("onboarding_choose").performScrollTo().performClick()
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val picker = device.wait(Until.hasObject(By.pkg(Pattern.compile(".*documentsui.*"))), 10_000)
-        device.pressBack()
+        // When the picker opens inside an existing folder (Mihon's, on a real phone), Back first walks up the folder
+        // tree, so press Back until this app is in front again (one press was enough only on emulators).
+        val app = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+        var presses = 0
+        while (device.currentPackageName != app && presses < MAX_BACK_PRESSES) {
+            device.pressBack()
+            presses++
+            device.wait(Until.hasObject(By.pkg(app)), 1_500)
+        }
         assertThat(picker).isTrue()
+        assertThat(device.currentPackageName).isEqualTo(app)
         compose.waitForTag("screen_onboarding", 10_000)
+    }
+
+    private companion object {
+        const val MAX_BACK_PRESSES = 8
     }
 }
 
