@@ -27,6 +27,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   evidence zip.
 
 ### Fixed
+- CI run 50605672238 (M02): `AppearanceRepositoryTest` failed on the Windows runner (DataStore's rename over an
+  existing file fails on Windows host JVMs). That one test now skips on Windows; Android is unaffected. CI's build
+  step runs with `--continue` so every failing task shows in one run.
 - StrictMode (from the M01 phone run): the log and crash directories were resolved (`Context.filesDir`, a disk
   access) on the main thread while Hilt built `AppLogging`. They are now resolved on first use, off the main thread.
 - Checker: the WARNINGS section now names each StrictMode violation type and the app frame (or first library frame)

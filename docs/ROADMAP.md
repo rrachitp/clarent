@@ -22,7 +22,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M02 delivered (20 Dec 2026) as `apply_M02.ps1` on top of `4ee0680`; sandbox `gradlew verify` green (272 JVM/Robolectric tests, 216 screenshot renders).** Waiting for CI green + a checker run that says ALL GOOD. M01 verified on the S25 (commit `4ee0680`, checker ALL GOOD 16/16). Next up after verification: **M03** |
+| Status | **M02 delivered (20 Dec 2026) as `apply_M02.ps1` on top of `4ee0680`; sandbox `gradlew verify` green (272 JVM/Robolectric tests, 216 screenshot renders).** CI run 50605672238 failed on the Windows build only (DataStore test); fix delivered as `apply_M02fix.ps1`. Waiting for CI green + a checker run that says ALL GOOD. M01 verified on the S25 (commit `4ee0680`, checker ALL GOOD 16/16). Next up after verification: **M03** |
 | Version | none yet (first tag will be `v0.1.0` after M03) |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -133,7 +133,7 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] Appearance settings with live theme preview cards (like Mihon's); More tab; Settings with 8 categories (only Appearance has options yet).
 - [x] Screenshot tests: phone / foldable / tablet × light / dark / pure black × font scale 1.0 and 2.0 (Roborazzi record-only, ADR 0006): 8 app screens + 4 component galleries = 216 renders, each with a no-clipped-text check (`:core:testing`, proven by `TextClippingDetectorTest`); CI artifact `screenshots`.
 - [x] Fix (M01 phone run warning): log/crash directories resolved lazily off the main thread (StrictMode); checker names each StrictMode violation and its app frame in WARNINGS.
-- [x] Checker: `milestones/M02.ps1`, `manifests/M02.json` (14 claims: 7 CI-proven, 7 on the phone), device tests `ThemeDeviceTest`, `NavigationDeviceTest`, `FontScaleDeviceTest`, screenshots pulled into the evidence zip.
+- [x] Checker: `milestones/M02.ps1`, `manifests/M02.json` (15 claims: 8 CI-proven, 7 on the phone), device tests `ThemeDeviceTest`, `NavigationDeviceTest`, `FontScaleDeviceTest`, screenshots pulled into the evidence zip.
 - AC: no clipped text at 200% font scale (ScreenshotMatrixTest in CI, FontScaleDeviceTest on the phone at the real 200% setting); contrast checks pass for every preset (ThemeContrastTest: 8 presets + 19 custom seeds × light/dark/pure black × 3 contrast levels); checker runs through all tabs on the phone in both themes (ThemeDeviceTest, plus pure black). Sandbox: all green; phone: pending.
 
 ### M03 · Mihon storage integration and library

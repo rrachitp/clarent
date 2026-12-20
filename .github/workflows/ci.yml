@@ -39,8 +39,9 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      # --continue: report every failing task in one run instead of stopping at the first.
       - name: Verify (format, brand guard, lint, unit + Robolectric tests)
-        run: bash ./gradlew verify assembleDebug assembleDebugAndroidTest --stacktrace
+        run: bash ./gradlew verify assembleDebug assembleDebugAndroidTest --continue --stacktrace
         shell: bash
       - name: Upload debug APKs (used by the phone checker)
         if: matrix.os == 'ubuntu-latest' && success()

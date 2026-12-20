@@ -30,6 +30,19 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-20 14:50] Note: M02 CI run 50605672238 (commit db6258e) failed on one job
+  - Build + unit tests (windows-latest): AppearanceRepositoryTest > updateTransformsTheCurrentValue threw
+    java.io.IOException at FileStorage.kt:118 on its second write. DataStore writes a temp file and renames it
+    over the old one; on a Windows host JVM that rename fails once the file exists. Ubuntu passed; Android is
+    unaffected. The emulator jobs were skipped because they depend on the build job.
+  - Fix delivered as apply_M02fix.ps1 (+ M02fix.patch): that test skips on Windows hosts (assumeFalse, reason in
+    the code); CI build step uses --continue so all failing tasks show in one run. New claim
+    M02.fix.datastore-windows (CI-proven); M02 manifest now has 15 claims.
+  - Gradle stopped at that failure, so the Windows screenshot tests' result is still unknown (next CI run shows it).
+  - User action: run apply_M02fix.ps1, wait for CI, then checker\check.ps1, upload the response file.
+
+------------------------------------------------------------
+
 [2026-12-20 14:35] Chat: M02 Design system and adaptive shell (continue Clarent)
 Milestone: M02 (built and delivered; waiting for CI green + checker ALL GOOD on the S25)
 Verified previous chat: yes (clarent-response-M01-2026-12-20_1339.txt, commit 4ee0680, CI run 50599422695):
