@@ -46,7 +46,7 @@ function Invoke-MilestoneM02 {
 
     # --- screenshots the tests saved -> evidence zip ---
     $listing = Invoke-AdbShell $Ctx "ls $shotDir"
-    $names = @($listing.Output -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^[A-Za-z0-9._-]+\.png$' })
+    $names = @($listing.Output -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^M02-[A-Za-z0-9._-]+\.png$' })
     $pulled = 0
     foreach ($n in $names) {
         $local = Join-Path $Ctx.EvidenceDir $n

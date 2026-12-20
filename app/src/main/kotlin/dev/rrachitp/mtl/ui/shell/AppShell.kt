@@ -34,6 +34,7 @@ import dev.rrachitp.mtl.core.navigation.GlossaryKey
 import dev.rrachitp.mtl.core.navigation.LibraryKey
 import dev.rrachitp.mtl.core.navigation.MoreKey
 import dev.rrachitp.mtl.core.navigation.QueueKey
+import dev.rrachitp.mtl.core.navigation.SettingsCategory
 import dev.rrachitp.mtl.core.navigation.TopLevelKey
 import dev.rrachitp.mtl.feature.more.AppIdentity
 import dev.rrachitp.mtl.feature.more.moreEntries
@@ -70,6 +71,7 @@ fun AppShell(
     onDismissCrashNotice: () -> Unit,
     modifier: Modifier = Modifier,
     navState: AppNavState = rememberAppNavState(),
+    screens: FeatureScreens = HiltFeatureScreens,
 ) {
     val identity = AppIdentity(stringResource(R.string.app_name), BuildConfig.VERSION_NAME, R.drawable.ic_launcher_foreground)
     val suiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2())
@@ -83,11 +85,12 @@ fun AppShell(
         )
     val provider =
         entryProvider<NavKey> {
-            listOf(TopLevelDestination.LIBRARY, TopLevelDestination.QUEUE, TopLevelDestination.GLOSSARY).forEach { dest ->
+            listOf(TopLevelDestination.QUEUE, TopLevelDestination.GLOSSARY).forEach { dest ->
                 addEntryProvider(dest.key) { PlaceholderTab(dest) }
             }
+            with(screens) { featureEntries(navState) }
             moreEntries(identity, navState)
-            settingsEntries(navState)
+            settingsEntries(navState, customCategories = mapOf(SettingsCategory.LIBRARY to { onBack -> screens.LibrarySettings(onBack) }))
         }
     // Decorate every tab's stack (not just the visible one), so switching tabs keeps each tab's state.
     val entriesByTab = navState.stacks.mapValues { (_, stack) -> rememberDecoratedNavEntries(stack, decorators, provider) }

@@ -18,11 +18,12 @@ param(
     [string]$Serial = '',         # adb device serial if several are connected
     [string]$OutDir = '',         # where to save the response (default: Downloads)
     [switch]$DryRun,              # no phone/GitHub: exercise the report pipeline only (used by CI)
-    [switch]$NoOpen               # don't open Explorer at the end
+    [switch]$NoOpen,              # don't open Explorer at the end
+    [switch]$NoPrompt             # never wait for input (CI, scripts); one-time phone steps are then skipped
 )
 
 $ErrorActionPreference = 'Stop'
-$checkerVersion = '1.2.0'
+$checkerVersion = '1.3.0'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 . (Join-Path $PSScriptRoot 'lib\Common.ps1')
 
@@ -33,6 +34,9 @@ $ctx | Add-Member -NotePropertyName Quick -NotePropertyValue ([bool]$Quick)
 $ctx | Add-Member -NotePropertyName WithCloud -NotePropertyValue ([bool]$WithCloud)
 $ctx | Add-Member -NotePropertyName Commit -NotePropertyValue ''
 $ctx | Add-Member -NotePropertyName CiRun -NotePropertyValue $null
+# One-time steps on the phone (M03: picking the Mihon folder) ask in the console only when someone can answer.
+$canAsk = -not $NoPrompt -and -not $DryRun -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected
+$ctx | Add-Member -NotePropertyName Interactive -NotePropertyValue ([bool]$canAsk)
 
 if (-not $OutDir) {
     $OutDir = Join-Path $env:USERPROFILE 'Downloads'

@@ -39,6 +39,13 @@ then builds the next milestone and delivers its own manifest. Repeat.
   violation caused by app code fails `M02.fix.strictmode` (with its stack in the response file). A read inside
   Android's own `Application.onCreate`, reached through Hilt's generated `super.onCreate()` hand-off, is listed
   under WARNINGS but is not the app's (checker 1.2.0). All StrictMode stacks are saved as `strictmode.txt`.
+- **Your real Mihon folder (M03):** `MihonFolderDeviceTest` scans it through SAF only after you picked it in the
+  app. If you haven't, the checker opens the app and asks once in the console ("pick the folder, then press Enter";
+  type `s` to skip). `-NoPrompt` (used by CI and the fake-phone tests) never asks; the claim is then SKIP and the
+  run says NOT VERIFIED. The checker counts chapters itself with `adb shell find` and compares; it fingerprints
+  `downloads/` and `local/` with `ls -lRa | md5sum` before and after (including one more real scan) to prove
+  nothing was changed. Device tests that need a library use a fixture folder in the app's own storage
+  (`file://`, debug builds only) and restore your folder settings afterwards.
 - **Baselines:** each run saves its numbers to `checker/baselines/` on your PC. The next run compares memory,
   speed and accuracy, and flags regressions beyond the tolerance in `expectations.json`.
 
@@ -48,8 +55,8 @@ then builds the next milestone and delivers its own manifest. Repeat.
 
 | Layer | Runs where | What it covers |
 |---|---|---|
-| Unit tests (JVM) | CI + local | Pipeline logic, prompt builder, JSON validation, glossary, ZIP guards, redactor, theme maths |
-| Robolectric | CI | ViewModels, Room, DataStore, WorkManager logic |
+| Unit tests (JVM) | CI + local | Pipeline logic, prompt builder, JSON validation, glossary, ZIP guards (22 hostile fixtures from `:core:fixtures`), scanner, 500-chapter budget, redactor, theme maths |
+| Robolectric | CI | ViewModels, Room (DAO + MigrationTestHelper + schema guard), DataStore, repositories, WorkManager logic |
 | Screenshot tests | CI | Every screen on phone / foldable / tablet × light / dark / AMOLED × font 1.0 / 2.0 (Roborazzi on Robolectric native graphics, record-only; every render must have no clipped text; images in the `screenshots` CI artifact; ADR 0006) |
 | Emulator tests | CI (API 31 + newest) | UI flows (Compose UI test + UI Automator), fake translation provider, fixture chapters |
 | Eval harness | CI (small) + on demand | OCR error rate, translation scores, ablations |
@@ -87,6 +94,7 @@ powershell -ExecutionPolicy Bypass -File .\checker\check.ps1 -Milestone M05 -NoR
 #   -Quick              skip long tests (soak, big chapters)
 #   -Serial <id>        pick a device if several are connected
 #   -CleanInstall       uninstall first (wipes app data)
+#   -NoPrompt           never wait for input (one-time phone steps, e.g. picking the Mihon folder, are skipped)
 ```
 
 The checker prints a coloured line per check (`PASS` green, `FAIL` red, `SKIP` yellow) and finishes with:

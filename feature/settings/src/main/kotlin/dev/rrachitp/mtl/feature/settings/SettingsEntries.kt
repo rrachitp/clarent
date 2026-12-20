@@ -2,6 +2,7 @@ package dev.rrachitp.mtl.feature.settings
 
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
+import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.rrachitp.mtl.core.navigation.Navigator
@@ -16,7 +17,11 @@ private const val SETTINGS_SCENE = "settings"
  * side by side by the list-detail scene strategy; on phones they are separate screens.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
-fun EntryProviderScope<NavKey>.settingsEntries(navigator: Navigator) {
+fun EntryProviderScope<NavKey>.settingsEntries(
+    navigator: Navigator,
+    /** Categories whose screen lives in another feature (e.g. Library & Mihon folder), keyed by category. */
+    customCategories: Map<SettingsCategory, @Composable (onBack: () -> Unit) -> Unit> = emptyMap(),
+) {
     entry<SettingsKey>(
         metadata = ListDetailSceneStrategy.listPane(sceneKey = SETTINGS_SCENE, detailPlaceholder = { SettingsDetailPlaceholder() }),
     ) {
@@ -28,8 +33,10 @@ fun EntryProviderScope<NavKey>.settingsEntries(navigator: Navigator) {
     }
     entry<SettingsCategoryKey>(metadata = ListDetailSceneStrategy.detailPane(sceneKey = SETTINGS_SCENE)) { key ->
         val close = { navigator.closeFrom(key) }
-        when (key.category) {
-            SettingsCategory.APPEARANCE -> AppearanceScreen(onBack = close)
+        val custom = customCategories[key.category]
+        when {
+            key.category == SettingsCategory.APPEARANCE -> AppearanceScreen(onBack = close)
+            custom != null -> custom(close)
             else -> CategoryPlaceholderScreen(key.category, onBack = close)
         }
     }

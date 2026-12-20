@@ -4,7 +4,8 @@
 # Env: FAKE_FAIL=<test method to fail>, FAKE_PSS_KB=<total pss>, FAKE_CRASH=1, FAKE_KEY_IN_LOG=1,
 #      FAKE_NO_DEVICE=1 (adb devices lists nothing), FAKE_STRICT_APP=1 (a StrictMode violation from app code),
 #      FAKE_TEST_SIG=<dir> (the installed test package has an old signature until "uninstall <pkg>.test" runs;
-#      the state file lives in <dir>)
+#      the state file lives in <dir>), FAKE_NO_MIHON=1 (no Mihon folder picked in the app: the real-folder test is
+#      skipped by its assumption), FAKE_MIHON_CHANGES=1 (the Mihon folder listing differs between two reads)
 if [ "$1" = "-s" ]; then shift 2; fi
 cmd="$1"; shift
 case "$cmd" in
@@ -50,7 +51,20 @@ case "$cmd" in
       "screencap"*|"rm -f"*|"rm -rf"*) ;;
       "ls /sdcard/Android/data/"*)
         for t in library queue glossary more; do for m in light dark pure-black; do echo "M02-$t-$m.png"; done; done
-        echo "M02-appearance-pure-black.png"; echo "M02-settings-font200.png" ;;
+        echo "M02-appearance-pure-black.png"; echo "M02-settings-font200.png"
+        for n in onboarding library-fixture series-fixture series-selecting library-access-lost; do echo "M03-$n.png"; done
+        echo "M03-scan500.json"; echo "M03-mihon.json" ;;
+      "cat /sdcard/Android/data/"*"/M03-scan500.json")
+        echo '{"chapters":500,"pages":4000,"scanMs":1840,"syncMs":610,"rescanMs":220,"rescanRead":0}' ;;
+      "cat /sdcard/Android/data/"*"/M03-mihon.json")
+        if [ "$FAKE_NO_MIHON" = "1" ]; then echo "cat: No such file or directory"; exit 1; fi
+        echo '{"treeDocId":"primary:Mihon","kind":"MIHON_ROOT","sources":2,"series":2,"chapters":5,"cbz":4,"folders":1,"pages":120,"rejected":1,"rejectedReasons":{"unsafe or broken archive: UNSAFE_PATH":1},"localSeries":1,"fullMs":2350,"rescanMs":410,"rescanRead":0}' ;;
+      "find '/sdcard/Mihon/downloads'"*"-type d")
+        printf "/sdcard/Mihon/downloads/MangaDex (JA)/Series A/Team_Ch 3\n/sdcard/Mihon/downloads/MangaDex (JA)/Series A/Team_Ch 4_tmp\n" ;;
+      "find '/sdcard/Mihon/downloads'"*"-type f")
+        printf "/sdcard/Mihon/downloads/MangaDex (JA)/Series A/Team_Ch 1.cbz\n/sdcard/Mihon/downloads/MangaDex (JA)/Series A/Team_Ch 2.cbz\n/sdcard/Mihon/downloads/MangaDex (JA)/Series A/cover.jpg\n/sdcard/Mihon/downloads/Manhuagui (ZH)/Series B/Ch 1.cbz\n/sdcard/Mihon/downloads/Manhuagui (ZH)/Series B/Ch 2.zip\n" ;;
+      "ls -lRa '/sdcard/Mihon/downloads'"*)
+        if [ "$FAKE_MIHON_CHANGES" = "1" ]; then date +%s%N | md5sum; else echo "d41d8cd98f00b204e9800998ecf8427e  -"; fi ;;
       "am instrument"*)
         cls=$(echo "$s" | sed -E 's/.*-e class ([^ ]+).*/\1/')
         case "$cls" in
@@ -59,12 +73,19 @@ case "$cmd" in
           *ThemeDeviceTest) tests="everyTabOpensInLightAndDark pureBlackMakesEveryTabBlack themeChoiceSurvivesRecreate" ;;
           *NavigationDeviceTest) tests="backWalksUpThenToLibrary" ;;
           *FontScaleDeviceTest) tests="noClippedTextAt200Percent" ;;
+          *OnboardingDeviceTest) tests="firstRunShowsOnboardingAndLaterOpensTheLibrary chooseOpensTheSystemFolderPicker" ;;
+          *AccessLostDeviceTest) tests="lostAccessAsksForTheFolderAgain" ;;
+          *LibraryDeviceTest) tests="fixtureLibraryShowsSearchesOpensAndSelects translatedChapterIsMarked" ;;
+          *StorageDeviceTest) tests="maliciousArchivesAreRefusedOnTheDevice fiveHundredChaptersScanWithinBudget" ;;
+          *MihonFolderDeviceTest) tests="scanRealMihonFolderReadOnly" ;;
           *) tests="" ;;
         esac
         for t in $tests; do
           printf 'INSTRUMENTATION_STATUS: class=%s\nINSTRUMENTATION_STATUS: test=%s\nINSTRUMENTATION_STATUS_CODE: 1\n' "$cls" "$t"
           printf 'INSTRUMENTATION_STATUS: class=%s\nINSTRUMENTATION_STATUS: test=%s\n' "$cls" "$t"
-          if [ "$t" = "$FAKE_FAIL" ]; then
+          if [ "$t" = "scanRealMihonFolderReadOnly" ] && [ "$FAKE_NO_MIHON" = "1" ]; then
+            printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: no Mihon folder picked in the app yet\nINSTRUMENTATION_STATUS_CODE: -4\n'
+          elif [ "$t" = "$FAKE_FAIL" ]; then
             printf 'INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: node screen_queue not displayed\n\tat dev.rrachitp.mtl.SmokeTest.%s(SmokeTest.kt:33)\n\tat java.lang.reflect.Method.invoke(Native Method)\nINSTRUMENTATION_STATUS_CODE: -2\n' "$t"
           else
             printf 'INSTRUMENTATION_STATUS_CODE: 0\n'

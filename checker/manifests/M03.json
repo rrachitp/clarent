@@ -1,0 +1,31 @@
+{
+  "milestone": "M03",
+  "chatDate": "2026-12-20",
+  "commit": "made on the PC by apply_M03.ps1",
+  "claims": [
+    {"id": "M03.zip.malicious", "story": "Safe CBZ/ZIP reader refuses 22 hostile or broken archives (zip-slip x6, ratio bomb, lying-size bomb, overlapping-entry bomb, too many entries, entry too large, duplicate names, encryption, unsupported method, ZIP64, multi-disk, local/central name mismatch, bad CRC, truncated, not a zip, oversized page headers x2), each in the right phase", "check": "CI: SafeZipTest"},
+    {"id": "M03.zip.streaming", "story": "Reading a whole 48 MB chapter allocates under 8 MB: pages are streamed, never unpacked into memory", "check": "CI: SafeZipTest#readingAWholeChapterStreamsInsteadOfLoadingIt"},
+    {"id": "M03.image.limits", "story": "Page sizes come from headers only (JPEG, PNG, WebP x3, GIF, BMP, AVIF); oversized pages refused before decoding; 1080x20000 strips allowed", "check": "CI: ImageHeaderTest"},
+    {"id": "M03.comicinfo", "story": "ComicInfo.xml (as Mihon writes it) is read; DOCTYPE/external entities are never expanded", "check": "CI: ComicInfoParserTest"},
+    {"id": "M03.scan.layout", "story": "Scanner understands downloads/<Source (LANG)>/<Series>/<Chapter>.cbz and image folders, skips *_tmp downloads, reads local/<Title [EN]>, recognises wrong folder choices", "check": "CI: MihonScannerTest"},
+    {"id": "M03.scan.incremental", "story": "Rescans reuse unchanged chapters (size + time) and read only new or changed ones", "check": "CI: MihonScannerTest#rescanReusesUnchangedChaptersAndRereadsChangedOnes"},
+    {"id": "M03.scan.500-ci", "story": "A 500-chapter fake library scans in under 10 s on CI (40 ms measured in the sandbox), rescan under 3 s", "check": "CI: LibraryScanBudgetTest"},
+    {"id": "M03.db.migrations", "story": "Room 3 database (series, chapters, pages, jobs) with exported schema; every schema version migrates and validates; schema guard enforces version files and migration steps", "check": "CI: DatabaseMigrationTest + SchemaGuardTest"},
+    {"id": "M03.db.dao", "story": "Chapter ordering, observation and cascading deletes", "check": "CI: LibraryDaoTest"},
+    {"id": "M03.data.library-sync", "story": "Scans land in the database: counts, translated chapters from local/, removals, refused archives kept as rejected chapters, access states", "check": "CI: LibraryRepositoryTest"},
+    {"id": "M03.settings.library", "story": "Folder, onboarding and Library view choices stored in DataStore; search, filter and sort logic", "check": "CI: LibrarySettingsRepositoryTest + LibraryQueryTest"},
+    {"id": "M03.ui.library", "story": "Library states, word badges, search, options sheet; Series multi-select rules; navigation Library > Series and no-folder > folder screen", "check": "CI: LibraryScreenTest + AppShellTest"},
+    {"id": "M03.ui.onboarding", "story": "Each kind of picked folder gets its own explanation; only Mihon's folder can continue", "check": "CI: FolderScreensTest"},
+    {"id": "M03.screens.matrix", "story": "10 new screens (library grid/list/compact/no folder/access lost/options, series, series selecting, folder wrong choice, onboarding x2) on 3 sizes x 3 themes x 2 font sizes with no clipped text", "check": "CI: ScreenshotMatrixTest"},
+    {"id": "M03.fix.checker-m02-shots", "story": "Checker: M02 counts only its own M02-*.png screenshots, so later milestones' screenshots don't change its numbers", "check": "CI: FakeDevice.Tests.ps1 run 1"},
+    {"id": "M03.device.onboarding", "story": "First run shows onboarding; Later opens the Library", "check": "instrumented:OnboardingDeviceTest#firstRunShowsOnboardingAndLaterOpensTheLibrary", "needsDevice": true},
+    {"id": "M03.device.picker", "story": "Choose Mihon folder opens Android's folder picker (SAF tree)", "check": "instrumented:OnboardingDeviceTest#chooseOpensTheSystemFolderPicker", "needsDevice": true},
+    {"id": "M03.device.access-lost", "story": "A saved folder whose permission is gone shows the re-ask state and leads to the folder screen", "check": "instrumented:AccessLostDeviceTest", "needsDevice": true},
+    {"id": "M03.device.library-fixture", "story": "Library grid, search, Series screen, multi-select and translated badge on the phone (fixture folder)", "check": "instrumented:LibraryDeviceTest", "needsDevice": true},
+    {"id": "M03.device.malicious", "story": "The 22 hostile archives are refused on the phone through a real file descriptor (the SAF path)", "check": "instrumented:StorageDeviceTest#maliciousArchivesAreRefusedOnTheDevice", "needsDevice": true},
+    {"id": "M03.device.scan-500", "story": "500-chapter fake library scanned and saved on the phone within 6 s, rescan within 1.5 s (numbers scan500Ms, rescan500Ms)", "check": "instrumented:StorageDeviceTest#fiveHundredChaptersScanWithinBudget", "needsDevice": true},
+    {"id": "M03.device.mihon-real", "story": "The user's real Mihon folder is scanned through SAF and the chapter count matches the checker's own adb listing (numbers mihonScanMs, mihonRescanMs)", "check": "instrumented:MihonFolderDeviceTest + adb find", "needsDevice": true},
+    {"id": "M03.device.mihon-read-only", "story": "Mihon's downloads/ and local/ are unchanged after all tests and a full real scan", "check": "adb ls -lRa | md5sum before/after", "needsDevice": true},
+    {"id": "M03.app.screens", "story": "Screenshots of onboarding, library, series, multi-select and access-lost from the phone", "check": "adb pull of M03-*.png (>= 4) into the evidence zip", "needsDevice": true}
+  ]
+}

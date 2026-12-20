@@ -13,9 +13,12 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.rrachitp.mtl.core.database.MtlDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.io.File
+import javax.inject.Qualifier
 import javax.inject.Singleton
 
 @Module
@@ -23,6 +26,12 @@ import javax.inject.Singleton
 abstract class DataModule {
     @Binds
     abstract fun appearance(impl: DataStoreAppearanceRepository): AppearanceRepository
+
+    @Binds
+    abstract fun librarySettings(impl: DataStoreLibrarySettingsRepository): LibrarySettingsRepository
+
+    @Binds
+    abstract fun folderAccess(impl: AndroidFolderAccessProvider): FolderAccessProvider
 
     companion object {
         /** App settings file (files/datastore/settings.preferences_pb). Excluded from backups by data_extraction_rules. */
@@ -36,5 +45,40 @@ abstract class DataModule {
             // Resolved lazily on the IO scope, so the main thread never touches the disk (StrictMode).
             produceFile = { context.preferencesDataStoreFile("settings") },
         )
+
+        /** Work that outlives a screen (library scans). */
+        @Provides
+        @Singleton
+        @ApplicationScope
+        fun appScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+        @Provides
+        @Singleton
+        fun database(
+            @ApplicationContext context: Context,
+        ): MtlDatabase = MtlDatabase.build(context)
+
+        @Provides
+        @Singleton
+        fun library(
+            @ApplicationContext context: Context,
+            db: MtlDatabase,
+            settings: LibrarySettingsRepository,
+            folders: FolderAccessProvider,
+            @ApplicationScope scope: CoroutineScope,
+        ): LibraryRepository = DefaultLibraryRepository(
+            db = db,
+            settings = settings,
+            folders = folders,
+            // context.cacheDir creates the folder (a disk write); dataDir is a plain string, so the main thread stays clean.
+            covers = CoverStore(File(context.applicationInfo.dataDir, "cache/covers")),
+            appScope = scope,
+            io = Dispatchers.IO,
+        )
     }
 }
+
+/** The app-wide coroutine scope (never cancelled while the process lives). */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class ApplicationScope

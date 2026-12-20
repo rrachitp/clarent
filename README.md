@@ -11,14 +11,14 @@ text (OCR), translates whole pages with context (Gemini or an on-device model), 
 the English in the bubbles and saves the result as a new CBZ in Mihon's **Local source**, where you read it
 like any other series.
 
-> **Status: early development (milestone M02 of 15).** The app shell, design system, themes, logging and the
-> test/checker system exist; translation arrives in later milestones. See the [roadmap](docs/ROADMAP.md).
+> **Status: early development (milestone M03 of 15).** The app reads your Mihon folder and shows its downloads in a
+> Library; translation arrives in later milestones. See the [roadmap](docs/ROADMAP.md).
 
 ## Screenshots
 
 Every CI run renders all screens on phone, foldable and tablet in light, dark and pure black at 100% and 200% font
 size (the `screenshots` artifact of the [CI workflow](https://github.com/rrachitp/clarent/actions/workflows/ci.yml)).
-Phone screenshots for this README are added once the Library tab has real content (M03).
+Phone screenshots for this README are added once the M03 checker run has taken them on a real phone.
 
 ## Features
 
@@ -28,7 +28,7 @@ Phone screenshots for this README are added once the Library tab has real conten
 | Logging: rotating log files, secret/path redaction, crash reports, diagnostics export (engine) | ✅ M01 |
 | Output checker: one PowerShell command tests the app on your phone and writes a report | ✅ M01 |
 | Mihon-style design system: Material You, 8 presets, custom colour, pure black, contrast levels; adaptive shell (Navigation 3, list-detail on tablets) | ✅ M02 |
-| Reads Mihon downloads, library grid | ⏳ M03 |
+| Reads Mihon downloads safely (CBZ + image folders, hostile archives refused), Library with search/sort/filter, Series screen | ✅ M03 |
 | Bubble detection, OCR (JP + CN, vertical text) | ⏳ M05–M06 |
 | Translation: Gemini (your key + live model picker) and on-device LLM | ⏳ M07–M08 |
 | Text removal, typesetting, CBZ export to Mihon Local source | ⏳ M09–M10 |

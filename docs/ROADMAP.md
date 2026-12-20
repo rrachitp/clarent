@@ -1,8 +1,5 @@
 # Clarent roadmap and handoff
 
-> Synced copy of `clarent/ROADMAP.md` from the "github projects" Claude Project (the Project copy is updated
-> first; this copy is refreshed in every delivery).
-
 This is the main file for where the project stands and what comes next. It is written so that
 **any new chat can pick up the work and continue it the same way**.
 
@@ -22,7 +19,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M02 delivered (20 Dec 2026) as `apply_M02.ps1` on top of `4ee0680`; sandbox `gradlew verify` green (272 JVM/Robolectric tests, 216 screenshot renders).** CI run 50605672238 failed on the Windows build only (DataStore test); fixed by `apply_M02fix.ps1`; run 50606717128 then failed one emulator test (FontScaleDeviceTest scrolling, test bug), fixed by `apply_M02fix2.ps1`; CI then green (run 50609095267) but the phone install failed (new random debug key per CI run), fixed by `apply_M02fix3.ps1` (fixed debug key); the old-signed test package then blocked the install, fixed in checker 1.1.0 by `apply_M02fix4.ps1`. Phone run 16:11: 33/34 PASS (all M02 phone tests pass; cold start 226 ms, PSS 105 MB); the only FAIL was a StrictMode read inside Android's own Application.onCreate, misattributed to the app; attribution fixed in checker 1.2.0 by `apply_M02fix5.ps1`. Waiting for CI green + a checker run that says ALL GOOD. M01 verified on the S25 (commit `4ee0680`, checker ALL GOOD 16/16). Next up after verification: **M03** |
+| Status | **M03 built and delivered (20 Dec 2026, `apply_M03.ps1` on top of `5a3b3e3`); waiting for CI + checker 1.3.0 on the S25.** M02 verified (`5a3b3e3`, CI 50615586664, ALL GOOD 35/35), M01 verified (`4ee0680`). Next chat: verify M03 from the response file, then **M04** |
 | Version | none yet (first tag will be `v0.1.0` after M03) |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -98,8 +95,8 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | # | Milestone | Status |
 |---|---|---|
 | M01 | Foundation: repo, build, CI, logging, checker v0 | ✅ verified 2026-12-20 |
-| M02 | Design system and adaptive app shell | 🔨 delivered 2026-12-20, awaiting CI green + checker ALL GOOD |
-| M03 | Mihon storage integration and library | ⏳ |
+| M02 | Design system and adaptive app shell | ✅ verified 2026-12-20 |
+| M03 | Mihon storage integration and library | 🔨 built 2026-12-20, awaiting phone verification |
 | M04 | Model manager and ML runtime | ⏳ |
 | M05 | Text and bubble detection | ⏳ |
 | M06 | OCR and reading order | ⏳ |
@@ -123,7 +120,7 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] **Checker v0:** `setup.ps1`, `check.ps1`, `milestones/M01.ps1`, `manifests/M01.json` (11 claims), `expectations.json`, response file, evidence zip, baselines, REGRESSION detection, CI failed-log capture, fake-adb test suite.
 - [x] Fix: a checker run where nothing could be tested says `NOT VERIFIED` (exit 2), never `ALL GOOD`, and keeps the last real baseline (`M01.fix.all-skip-not-good`).
 - [x] Fixes from CI #1: `LoggingDeviceTest` Hilt entry point (`M01.fix.logging-entry-point`), checker job exit code (`M01.fix.checker-exit-code`), response file shows the real error lines of every failed CI job and CI names failed emulator tests (`M01.fix.ci-error-lines`). Manifest now has 15 claims.
-- [ ] Verified on the S25: CI run green and the checker response says ALL GOOD (next chat).
+- [x] Verified on the S25: CI run 50599422695 green; `clarent-response-M01-2026-12-20_1339.txt` says ALL GOOD (PASS 16, 0 FAIL/SKIP). Cold start 327 ms, idle PSS 111 MB.
 - AC: CI green on first push; checker v0 PASS on the S25.
 
 ### M02 · Design system and adaptive shell
@@ -134,15 +131,18 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] Screenshot tests: phone / foldable / tablet × light / dark / pure black × font scale 1.0 and 2.0 (Roborazzi record-only, ADR 0006): 8 app screens + 4 component galleries = 216 renders, each with a no-clipped-text check (`:core:testing`, proven by `TextClippingDetectorTest`); CI artifact `screenshots`.
 - [x] Fix (M01 phone run warning): log/crash directories resolved lazily off the main thread (StrictMode); checker names each StrictMode violation and its app frame in WARNINGS.
 - [x] Checker: `milestones/M02.ps1`, `manifests/M02.json` (19 claims: 12 CI-proven, 7 on the phone), device tests `ThemeDeviceTest`, `NavigationDeviceTest`, `FontScaleDeviceTest`, screenshots pulled into the evidence zip.
-- AC: no clipped text at 200% font scale (ScreenshotMatrixTest in CI, FontScaleDeviceTest on the phone at the real 200% setting); contrast checks pass for every preset (ThemeContrastTest: 8 presets + 19 custom seeds × light/dark/pure black × 3 contrast levels); checker runs through all tabs on the phone in both themes (ThemeDeviceTest, plus pure black). Sandbox: all green; phone: pending.
+- [x] Verified on the S25: CI run 50615586664 green; `clarent-response-M02-2026-12-20_1628.txt` says ALL GOOD (PASS 35, 0 FAIL/SKIP, checker 1.2.0, commit `5a3b3e3`). Cold start 225 ms, idle PSS 104.6 MB. Took 5 small follow-up fixes (Windows DataStore test, font-test scrolling, fixed debug key, test-package reinstall, StrictMode attribution).
+- AC: no clipped text at 200% font scale (ScreenshotMatrixTest in CI, FontScaleDeviceTest on the phone at the real 200% setting); contrast checks pass for every preset (ThemeContrastTest: 8 presets + 19 custom seeds × light/dark/pure black × 3 contrast levels); checker runs through all tabs on the phone in both themes (ThemeDeviceTest, plus pure black). All met.
 
 ### M03 · Mihon storage integration and library
-- [ ] Onboarding: explain, pick Mihon's storage folder (SAF tree, persisted permission), detect `downloads/` and `local/`, re-ask cleanly if permission is revoked.
-- [ ] Scanner for Mihon's layout (`downloads/<Source (lang)>/<Series>/<Chapter>.cbz` and image folders) reading `ComicInfo.xml` when present; incremental rescans.
-- [ ] Safe CBZ/ZIP reader: zip-slip, zip-bomb, entry-count and image-dimension limits; streaming, never unpacking the whole chapter into memory.
-- [ ] Room database: series, chapters, pages, job state, with migrations and migration tests.
-- [ ] Library tab (cover grid, translated/untranslated badges, search, sort, filter) and Series screen (chapter list, multi-select).
-- AC: a 500-chapter fake library scans in under the budget recorded in the WORKLOG; malicious ZIP fixtures are rejected; checker verifies against your real Mihon folder (read-only).
+- [x] Onboarding (`:feature:onboarding`): explain, pick Mihon's storage folder (SAF tree, persisted read+write permission, picker starts at `primary:Mihon`), detect `downloads/` and `local/` (and explain wrong picks: downloads/local itself, unrelated folder, unreadable), "Later" skips; lost access shows a re-ask in the Library and on the folder screen; permission re-checked on every start and resume. Settings > Library & Mihon folder shows/changes the folder.
+- [x] Scanner (`:core:storage`, read-only `DocTree`, SAF via `DocumentsContract`): `downloads/<Source (LANG)>/<Series>/<Chapter>.cbz` and image folders, `*_tmp` skipped, `ComicInfo.xml` (own XXE-proof reader), chapter numbers (Latin + CJK), scanlator prefix, `local/<Title [EN]>/` → translated chapters; incremental rescans (size + mtime).
+- [x] Safe CBZ/ZIP reader `SafeZip` (ADR 0007): central-directory limits (entries 5000, entry 128 MiB, total 1 GiB, ratio 100:1 above 1 MiB), zip-slip names, duplicates, encryption, methods, ZIP64/multi-disk refused, overlapping-entry bombs, local/central mismatch, size + CRC verified while streaming (16 KB window); page header limits (65 000 px side, 150 MP). 22 hostile fixtures (`:core:fixtures`).
+- [x] Room 3 database (`:core:database`, 3.0.3): series, chapters, pages, jobs; exported schema v1; `DatabaseMigrationTest` (MigrationTestHelper) + `SchemaGuardTest`.
+- [x] Library tab (`:feature:library`): cover grid compact/comfortable/list with word badges (EN n / n / ⚠ n), search, filter (status, language), sort (title, latest, chapters, not translated), pull to rescan, every empty/error state; covers from the first page (Coil 3, 40 MB disk cap). Series screen: chapter list, long-press multi-select (select all / invert / clear); Translate shows "arrives later" until M11.
+- [x] Checker 1.3.0: `milestones/M03.ps1`, `manifests/M03.json` (24 claims: 15 CI-proven, 9 on the phone), one-time prompt to pick the folder (`-NoPrompt` to disable), real-folder count vs adb listing, read-only fingerprint, numbers `scan500Ms`, `rescan500Ms`, `mihonScanMs`, `mihonRescanMs`.
+- [ ] Verified on the S25 (next chat, from the response file).
+- AC: 500-chapter fake library: budget 10 s on CI JVM (sandbox: 40 ms full, 4 ms rescan), 6 s scan+save / 1.5 s rescan on the phone (measured by the checker); malicious fixtures rejected (JVM + phone); real Mihon folder checked read-only by the checker.
 
 ### M04 · Model manager and ML runtime
 - [ ] Model manifest (JSON in the repo, overridable): id, purpose, version, URL, size, SHA-256, licence, min RAM.
@@ -250,3 +250,4 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | 2026-12-20 | M02 versions: Navigation 3 1.2.2, adaptive-navigation3 1.3.0, lifecycle-viewmodel-navigation3 2.11.1, DataStore 1.3.0, material-color-utilities (MaterialKolor build) 6.1.0, Roborazzi 1.82.0. Theme engine on MCU, Material Symbols icons (ADR 0005). |
 | 2026-12-20 | Screenshot tests record images and fail on clipped text; golden comparison deferred (ADR 0006). |
 | 2026-12-20 | New modules: `:core:model`, `:core:designsystem`, `:core:data`, `:core:navigation`, `:core:testing`, `:feature:more`, `:feature:settings`. Library/Queue/Glossary stay placeholders in `:app` until their milestones. |
+| 2026-12-20 | M03: Room 3 (`androidx.room3` 3.0.3, framework SQLite driver) instead of Room 2.8; own `SafeZip` reader; SAF via DocumentsContract; Coil 3.7.0 for covers; Turbine 1.2.1 for flow tests (ADR 0007). New modules `:core:storage`, `:core:database`, `:core:fixtures` (JVM), `:feature:onboarding`, `:feature:library` (Library + Series in one module). Library scan runs in an app-scope coroutine for now; periodic scans move to WorkManager in M11. |

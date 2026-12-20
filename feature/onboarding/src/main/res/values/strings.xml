@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onb_title">Translate your Mihon downloads</string>
+    <string name="onb_point_read">Reads the chapters Mihon downloaded (CBZ files or image folders). Your downloads are never changed.</string>
+    <string name="onb_point_translate">Translates Japanese and Chinese, on your phone or with your own Gemini key.</string>
+    <string name="onb_point_save">Saves the translations to Mihon\'s Local source as \"Title [EN]\".</string>
+    <string name="onb_point_cbz">Tip: in Mihon, Settings → Downloads → turn on \"Save as CBZ archive\".</string>
+    <string name="onb_choose">Choose Mihon folder</string>
+    <string name="onb_later">Later</string>
+    <string name="onb_continue">Continue</string>
+    <string name="folder_title">Mihon folder</string>
+    <string name="folder_explain">In the picker, open Mihon\'s storage folder, the one with \"downloads\" and \"local\" inside (often called Mihon or Tachiyomi), then tap \"Use this folder\" and allow access.</string>
+    <string name="folder_choose_again">Choose another folder</string>
+    <string name="folder_checking">Checking the folder…</string>
+    <string name="folder_current">Current folder: %1$s</string>
+    <string name="folder_access_lost">Access to the folder was removed. Choose it again.</string>
+    <string name="folder_ok_title">Mihon folder found</string>
+    <string name="folder_ok_body">%1$s · sources with downloads: %2$d</string>
+    <string name="folder_ok_no_local">Mihon\'s \"local\" folder doesn\'t exist yet; it will be created when the first translation is saved.</string>
+    <string name="folder_downloads_title">That\'s the downloads folder</string>
+    <string name="folder_downloads_body">Choose the folder one level up, the one that contains \"downloads\" and \"local\".</string>
+    <string name="folder_local_title">That\'s the local folder</string>
+    <string name="folder_local_body">Choose the folder one level up, the one that contains \"downloads\" and \"local\".</string>
+    <string name="folder_not_mihon_title">This doesn\'t look like Mihon\'s folder</string>
+    <string name="folder_not_mihon_body">\"%1$s\" has no \"downloads\" or \"local\" folder. In Mihon, Settings → Data and storage shows where its storage folder is.</string>
+    <string name="folder_unreadable_title">The folder couldn\'t be read</string>
+    <string name="folder_unreadable_body">Try choosing it again and allow access when asked.</string>
+    <string name="folder_done">Done</string>
+</resources>

@@ -33,7 +33,11 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ThemeDeviceTest {
-    @get:Rule
+    /** Starts past onboarding (M03) and restores the user's own folder settings afterwards. */
+    @get:Rule(order = 0)
+    val folder = DeviceTestSupport.FolderSettingsRule(onboardingDone = true)
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private lateinit var saved: ThemeSettings

@@ -17,7 +17,11 @@ import org.junit.runner.RunWith
 /** M02.nav.back: the system back gesture walks up the tab's screens, then returns to Library. */
 @RunWith(AndroidJUnit4::class)
 class NavigationDeviceTest {
-    @get:Rule
+    /** Starts past onboarding (M03) and restores the user's own folder settings afterwards. */
+    @get:Rule(order = 0)
+    val folder = DeviceTestSupport.FolderSettingsRule(onboardingDone = true)
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private fun systemBack(expect: String) {

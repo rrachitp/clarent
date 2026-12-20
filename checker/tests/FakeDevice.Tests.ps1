@@ -18,8 +18,8 @@ function Protect-TextForTest([string]$t) { return Protect-Text $t }
 function Assert([bool]$cond, [string]$msg) { if (-not $cond) { $script:failures += $msg; Write-Host "ASSERT FAILED: $msg" -ForegroundColor Red } else { Write-Host "ok: $msg" -ForegroundColor Green } }
 function Run-Check([string]$sub, [switch]$Install) {
     $dir = Join-Path $out $sub; New-Item -ItemType Directory -Path $dir | Out-Null
-    if ($Install) { & pwsh -NoProfile -File $check -NoOpen -OutDir $dir | Out-Host }
-    else { & pwsh -NoProfile -File $check -SkipInstall -NoOpen -OutDir $dir | Out-Host }
+    if ($Install) { & pwsh -NoProfile -File $check -NoOpen -NoPrompt -OutDir $dir | Out-Host }
+    else { & pwsh -NoProfile -File $check -SkipInstall -NoOpen -NoPrompt -OutDir $dir | Out-Host }
     $code = $LASTEXITCODE
     $file = Get-ChildItem $dir -Filter '*-response-*.txt' | Select-Object -First 1
     return [pscustomobject]@{ Code = $code; Text = (Get-Content -Raw -Encoding UTF8 $file.FullName); Dir = $dir }
@@ -41,7 +41,14 @@ try {
     Assert ($r1.Text -match "DiskReadViolation inside Android's Application\.onCreate, reached from dev\.rrachitp\.mtl\.Hilt_MtlApplication\.onCreate\(Hilt_MtlApplication\.java:43\) via android\.app\.Application\.onCreate") 'Hilt super.onCreate hand-off is attributed to Android (M02.fix.strictmode-attribution)'
     Assert ($r1.Text -match '\(read: java\.io\.File\.exists') 'the frame that read the disk is named'
     Assert (Test-Path (Join-Path $r1.Dir '*evidence*.zip')) 'evidence zip written (holds strictmode.txt)'
-    Assert ($r1.Text -match 'mode: verify M02 \+ regression M01') 'newest manifest verified, M01 regression-tested'
+    Assert ($r1.Text -match 'mode: verify M03 \+ regression M01, M02') 'newest manifest verified, M01 + M02 regression-tested'
+    Assert ($r1.Text -match '\[PASS\] M03\.device\.mihon-real\s+2 sources, 2 series, 5 chapters .*adb listing agrees \(5 chapters\)') 'M03 real-folder count matches the adb listing (_tmp and non-archives skipped)'
+    Assert ($r1.Text -match 'refused: 1x unsafe or broken archive: UNSAFE_PATH') 'M03 lists refused archives by reason'
+    Assert ($r1.Text -match '\[PASS\] M03\.device\.mihon-read-only') 'M03 Mihon folder unchanged'
+    Assert ($r1.Text -match '\[PASS\] M03\.device\.scan-500\s+500 chapters / 4000 pages: scan 1840 ms \+ save 610 ms') 'M03 500-chapter timings reported'
+    Assert ($r1.Text -match 'scan500Ms = 2[,.]?450') 'scan500Ms number recorded'
+    Assert ($r1.Text -match 'mihonScanMs = 2[,.]?350') 'mihonScanMs number recorded'
+    Assert ($r1.Text -match '\[PASS\] M03\.app\.screens\s+5 screenshots') 'M03 screenshots pulled'
     Assert ($r1.Text -match 'device: SM-S931B, Android 16 \(API 36\)') 'device info'
 
     # 1b) M01.fix.all-skip-not-good: the first real run (2026-12-20 12:54). Phone fine, but gh fails because
@@ -72,13 +79,28 @@ try {
     $state = Join-Path $out 'sig'; New-Item -ItemType Directory -Path $state | Out-Null
     $env:FAKE_TEST_SIG = $state
     $d1d = Join-Path $out 'run1d'; New-Item -ItemType Directory -Path $d1d | Out-Null
-    & pwsh -NoProfile -File $check -ApkDir $apks -NoOpen -OutDir $d1d | Out-Host
+    & pwsh -NoProfile -File $check -ApkDir $apks -NoOpen -NoPrompt -OutDir $d1d | Out-Host
     $env:FAKE_TEST_SIG = ''
     $t1d = Get-Content -Raw -Encoding UTF8 (Get-ChildItem $d1d -Filter '*-response-*.txt' | Select-Object -First 1).FullName
     Assert ($t1d -match '\[PASS\] CORE\.install') 'old test-package signature is fixed by reinstalling it'
     Assert ($t1d -match 'had an old signature; it was uninstalled and installed again') 'the reinstall is reported under WARNINGS'
     Assert ($t1d -match 'RESULT: ALL GOOD') 'run with a reinstalled test package is ALL GOOD'
     Assert ((Protect-TextForTest 'C:\Users\Jane Doe\AppData\x.apk') -eq 'C:\Users\<you>\AppData\x.apk') 'user folder names with spaces are fully redacted'
+
+    # 1e) M03: no Mihon folder picked in the app yet. The real-folder test is skipped by its assumption and, with
+    #     -NoPrompt, nobody is asked: the run must say NOT VERIFIED and name the claim.
+    $env:FAKE_NO_MIHON = '1'
+    $r1e = Run-Check 'run1e'
+    $env:FAKE_NO_MIHON = ''
+    Assert ($r1e.Text -match '\[SKIP\] M03\.device\.mihon-real\s+no Mihon folder picked') 'no picked folder skips the real-folder claim with the reason'
+    Assert ($r1e.Text -match '\[SKIP\] M03\.device\.mihon-read-only') 'read-only check skipped without the folder'
+    Assert ($r1e.Text -match 'RESULT: NOT VERIFIED' -and $r1e.Code -eq 2) 'skipped real-folder claim gives NOT VERIFIED (exit 2)'
+
+    # 1f) M03: the Mihon folder listing changes during the run -> the read-only claim fails.
+    $env:FAKE_MIHON_CHANGES = '1'
+    $r1f = Run-Check 'run1f'
+    $env:FAKE_MIHON_CHANGES = ''
+    Assert ($r1f.Text -match '\[(FAIL|REGRESSION)\] M03\.device\.mihon-read-only') 'a changed Mihon folder fails the read-only claim'
 
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'

@@ -46,3 +46,13 @@ enum class SettingsCategory {
     PRIVACY,
     ADVANCED,
 }
+
+/** One series' chapter list (Library tab). */
+@Serializable
+data class SeriesKey(
+    val seriesId: Long,
+) : NavKey
+
+/** Pick or change the Mihon folder (from the Library's empty state or Settings > Library & Mihon folder). */
+@Serializable
+data object MihonFolderKey : NavKey

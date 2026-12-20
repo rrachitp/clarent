@@ -4,6 +4,9 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.rrachitp.mtl.core.data.AppearanceRepository
+import dev.rrachitp.mtl.core.data.FolderAccessProvider
+import dev.rrachitp.mtl.core.data.LibraryRepository
+import dev.rrachitp.mtl.core.data.LibrarySettingsRepository
 
 /**
  * Singletons that device tests read to save and restore the user's settings around a test. Declared in main
@@ -13,4 +16,10 @@ import dev.rrachitp.mtl.core.data.AppearanceRepository
 @InstallIn(SingletonComponent::class)
 interface AppEntryPoint {
     fun appearance(): AppearanceRepository
+
+    fun library(): LibraryRepository
+
+    fun librarySettings(): LibrarySettingsRepository
+
+    fun folders(): FolderAccessProvider
 }

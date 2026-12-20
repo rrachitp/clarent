@@ -30,6 +30,96 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-20 18:05] Chat: M03 Mihon storage integration and library (continue Clarent)
+Milestone: M03 (built and delivered; waiting for CI green + checker 1.3.0 ALL GOOD on the S25)
+Verified previous chat: yes (clarent-response-M02-2026-12-20_1628.txt, commit 5a3b3e3, CI run 50615586664,
+  checker 1.2.0): ALL GOOD, PASS 35 | FAIL 0 | SKIP 0 | REGRESSIONS 0. Every M02 and M01 claim PASS.
+Regressions found/fixed: none.
+Done:
+  - :core:storage (Android lib, mostly plain Kotlin): RandomAccessSource (FileChannel/bytes), SafeZip (central
+    directory limits, zip-slip, duplicates, encryption, method, ZIP64/multi-disk refused, overlapping-entry bombs,
+    local/central mismatch, size + CRC verified while streaming), ImageHeader + ImageLimits (JPEG incl. metadata past
+    64 KB, PNG, WebP x3, GIF, BMP, AVIF/HEIF ispe; JXL recognised, refused), ComicInfoParser (no DOCTYPE/entity
+    expansion), DocTree (read-only) + FileDocTree + SafDocTree (DocumentsContract), ChapterArchive, MihonScanner
+    (inspect folder kind, source "Name (LANG)", chapter numbers Latin + CJK, scanlator prefix incl. inferred for image
+    folders, *_tmp skipped, local/ series, incremental reuse by size + mtime), MihonNames.
+  - :core:fixtures (JVM): RawZip byte-level writer, TinyImages, FakeMihonLibrary (+ BUDGET_500 = 25 x 20), MaliciousZips
+    (22 cases with phase OPEN/READ/PAGE).
+  - :core:database (Room 3.0.3, framework driver): series/chapters/pages/jobs, LibraryDao, JobDao, exported schema v1,
+    Migrations.ALL (empty), test assets = schemas.
+  - :core:model Library.kt (LibrarySeries/Chapter, prefs, filters, sorts, FolderAccess, ScanState, LibraryQuery,
+    FolderInspection). :core:navigation SeriesKey, MihonFolderKey.
+  - :core:data: LibrarySettingsRepository (same DataStore file), FolderAccessProvider (persist/release/hasAccess, file://
+    only when debuggable), LibrarySync (one transaction), CoverStore (BitmapRegionDecoder top crop, 360 px JPEG, 40 MB
+    cap), DefaultLibraryRepository (single-flight scan, access flow re-checked on resume), @ApplicationScope.
+  - :feature:onboarding (first-run screen, folder screen, MihonFolderViewModel, picker starting at primary:Mihon) and
+    :feature:library (Library grid/list, badges, search, options sheet, pull to rescan, all states; Series screen with
+    long-press multi-select; assisted SeriesViewModel; Coil covers).
+  - :app: onboarding gate in MainActivity, scan once per start when access is OK, recheck on resume, FeatureScreens
+    seam (HiltFeatureScreens / TestFeatureScreens), Settings > Library & Mihon folder = folder screen. 7 new Material
+    Symbols icons (search, filter_list, close, select_all, flip, refresh, download).
+  - Tests: storage 25, database 8, data 10 (+4 old), model +2, library 5, onboarding 2, app shell +2, screenshot matrix
+    +10 screens (180 renders, prefix M03_). Device: OnboardingDeviceTest (2), AccessLostDeviceTest, LibraryDeviceTest
+    (2, fixture folder via file://), StorageDeviceTest (malicious via fd, 500-chapter budget with emulator slack x5),
+    MihonFolderDeviceTest (real folder, assumption-skipped until picked). Existing device tests start past onboarding
+    via DeviceTestSupport.FolderSettingsRule (restores the user's folder settings).
+  - Checker 1.3.0: M03.ps1, manifests/M03.json (24 claims), -NoPrompt, one-time console prompt to pick the folder,
+    adb inventory + read-only fingerprint, M02 now counts only M02-*.png; fake adb + FakeDevice runs 1e/1f.
+  - Docs: ADR 0007, CHANGELOG, README status, ROADMAP/DESIGN/TESTING/WORKLOG (Project + docs/ copies).
+Files/modules changed: new core/storage, core/database, core/fixtures, feature/onboarding, feature/library; app (shell,
+  activity, view model, entry point, tests), core/data, core/model, core/navigation, core/designsystem (icons),
+  feature/settings (custom categories), gradle/libs.versions.toml, settings.gradle.kts, build.gradle.kts, checker/*.
+Versions added/updated: androidx.room3 3.0.3 (+ gradle plugin androidx.room3), sqlite-framework 2.7.1 (via Room),
+  io.coil-kt.coil3:coil-compose 3.7.0, app.cash.turbine 1.2.1. All latest stable on 2026-12-20 (Room 2.8.5 exists but
+  is in maintenance mode; Room 3.1.0 is rc only).
+Tests: sandbox `gradlew verify assembleDebug assembleDebugAndroidTest` BUILD SUCCESSFUL, 0 compiler warnings, Lint
+  clean. 502 JVM/Robolectric tests, 0 failures (app 334 incl. 324 matrix renders, core:designsystem 82, core:storage 25,
+  core:logging 22, core:data 10, core:database 8, core:model 5, feature:library 5, core:common 3, feature:more 3,
+  feature:settings 3, feature:onboarding 2). FakeDevice.Tests.ps1 all asserts pass (pwsh 7.5.4); PSScriptAnalyzer 1.25.0
+  0 issues; -DryRun says NOT VERIFIED and exits 0 (as before). Device tests compile; not run here (no emulator): CI
+  emulators API 31 + 36 and the checker run them first.
+Checker: not run on this build yet.
+Manifest delivered: checker/manifests/M03.json (24 claims)
+Last delivered commit: made on the PC by apply_M03.ps1 on top of 5a3b3e3 (the checker reads it from CI).
+Numbers measured: sandbox JVM only (not phone): 500-chapter fake library full scan 40 ms, rescan 4 ms (FileDocTree,
+  4000 pages). Budgets set: CI JVM 10 s / 3 s; phone scan+save 6 s / rescan 1.5 s (first real numbers come from the
+  checker: scan500Ms, rescan500Ms, mihonScanMs, mihonRescanMs).
+Decisions: ADR 0007 (Room 3, SafeZip, SAF via DocumentsContract, Coil 3). ZIP64 refused on purpose. Library + Series in
+  one feature module. Scans run in an app-scope coroutine (WorkManager periodic scans in M11).
+Open issues / risks:
+  - Room 3 + MigrationTestHelper ran under Robolectric in the sandbox; Windows CI is untested for the new Robolectric
+    tests (LibrarySettingsRepositoryTest skips on Windows like the M02 DataStore test).
+  - The picker test relies on DocumentsUI on CI emulator images; if an image lacks it, that test fails only in CI.
+  - If the user has no folder picked, LibraryDeviceTest leaves fixture series in the database until a folder is picked
+    (the Library shows "Choose your Mihon folder" meanwhile).
+  - Chapter counts: an image folder with no images is not a chapter for the app but is counted by the checker's adb
+    listing; such a folder would show as a count mismatch (FAIL with both numbers).
+Next step: next chat reads the M03 response file; fix anything red first; if ALL GOOD, tick M03 verified and start M04.
+User action needed:
+  1. Extract clarent-M03.zip anywhere, then run: powershell -ExecutionPolicy Bypass -File .\apply_M03.ps1
+  2. Wait for the new CI run to finish (Actions tab).
+  3. In D:\111111111111111111111\clarent: powershell -ExecutionPolicy Bypass -File .\checker\check.ps1
+     (once: when it asks, pick Mihon's folder in the app on the phone, then press Enter)
+  4. Upload clarent-response-M03-*.txt to the Project and say "Continue Clarent from clarent/ROADMAP.md."
+
+------------------------------------------------------------
+
+[2026-12-20 16:35] Note: M02 VERIFIED (clarent-response-M02-2026-12-20_1628.txt, in the Project)
+  - Commit 5a3b3e3 (made on the PC by apply_M02fix5.ps1), CI run 50615586664 success, checker 1.2.0.
+  - RESULT: ALL GOOD. PASS 35 | FAIL 0 | SKIP 0 | REGRESSIONS 0. All 19 M02 claims, all 15 M01 claims and
+    CORE.install PASS.
+  - Numbers on the S25 (SM-S931B, Android 17 / API 37), debug 0.0.1: cold start best of 3 = 225 ms (235, 225, 259);
+    idle PSS 104.6 MB; native heap 8.0 MB; battery 33.8 C. (M01 baseline was 327 ms / 111.2 MB.)
+  - WARNINGS only: 60 StrictMode reads, none from app code: 48 inside Android's own Application.onCreate (6 kinds
+    x 8 process starts: IoBridge.open/read, UnixFileSystem.getBooleanAttributes/list, AndroidForwardingOs.open)
+    and 9 + 3 with no app frame at all. Nothing to fix in the app. If a future milestone wants a quieter log, the
+    debug StrictMode policy could be enabled right after super.onCreate().
+  - Repo docs/ copies lag the Project slightly (fix notes 14:50 to 16:35, M02 verified status); the M03 delivery
+    refreshes them.
+  - Next: M03 (Mihon storage integration and library) in a new chat.
+
+------------------------------------------------------------
+
 [2026-12-20 16:30] Note: evidence clarent-evidence-2026-12-20_1611.zip read (uploaded to the Project)
   - Its logcat.txt has no StrictMode stacks: check.ps1 saved only the last 4000 logcat lines, and the stacks had
     scrolled out; M02.ps1 read them with a separate `logcat -s StrictMode` call but did not save them.

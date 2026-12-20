@@ -61,10 +61,12 @@ clarent/
 │   ├── logging/                  # Log facade, file sink, redactor, crash handler, diagnostics export
 │   ├── designsystem/             # theme engine (MCU), tokens, components, Material Symbols icons
 │   ├── navigation/               # Navigation 3 keys + Navigator interface (features know only these)
-│   ├── data/                     # Room, DataStore, repositories
-│   ├── storage/                  # SAF access, Mihon layout scanner, safe CBZ reader/writer
+│   ├── data/                     # DataStore settings, repositories (library sync, covers, folder access)
+│   ├── database/                 # Room 3 database, DAOs, exported schemas (core/database/schemas)
+│   ├── storage/                  # read-only DocTree (SAF/File), Mihon layout scanner, SafeZip, ComicInfo, image limits
+│   ├── fixtures/                 # JVM-only test fixtures: fake Mihon folders, tiny images, hostile ZIPs (RawZip)
 │   ├── security/                 # Tink/Keystore secret store
-│   └── testing/                  # fakes, fixtures, test rules, screenshot matrix, no-clipped-text check
+│   └── testing/                  # Compose test helpers, screenshot matrix, no-clipped-text check
 ├── ml/
 │   ├── runtime/                  # ONNX sessions, memory budget, model manager
 │   ├── detect/                   # bubble/text detection
@@ -77,7 +79,7 @@ clarent/
 │   └── ondevice/                 # LiteRT-LM provider + model catalog
 ├── pipeline/                     # orchestrates page → detect → ocr → translate → inpaint → typeset → export
 ├── feature/
-│   ├── onboarding/  library/  series/  queue/  review/  glossary/  settings/  more/  quick/
+│   ├── onboarding/  library/ (Library + Series)  queue/  review/  glossary/  settings/  more/  quick/
 ├── benchmark/                    # macrobenchmarks, baseline profile generator
 ├── checker/                      # PowerShell output checker (TESTING.md)
 ├── tools/eval/                   # evaluation harness (JVM/Python), not shipped in the APK
@@ -96,10 +98,18 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
 
 ## 4. Main components
 
-### 4.1 Storage (Mihon integration)
-- Access only through the SAF tree URI the user picked (no "All files access"). Permission is persisted and
-  re-checked on every start.
-- Reads `downloads/<Source (lang)>/<Series>/<Chapter>` (CBZ or image folder), uses `ComicInfo.xml` when present.
+### 4.1 Storage (Mihon integration, built in M03, ADR 0007)
+- Access only through the SAF tree URI the user picked (no "All files access"). Permission (read + write) is
+  persisted and re-checked on every start and resume (`FolderAccess`: NOT_SET / OK / LOST). `file://` folders work
+  only in debuggable builds (device-test fixtures).
+- `DocTree` is read-only by interface (list + open); `SafDocTree` lists each folder with one `DocumentsContract`
+  query. `MihonScanner.inspect()` tells Mihon's folder from `downloads/`, `local/` or an unrelated pick.
+- Reads `downloads/<Source (LANG)>/<Series>/<Chapter>` (CBZ or image folder, `*_tmp` skipped), uses `ComicInfo.xml`
+  when present. Rescans reuse chapters whose size and modification time are unchanged (pages come from the DB).
+- `LibrarySync` writes a scan into Room in one transaction; a chapter is translated when `local/<Title [EN]>/` has a
+  chapter with the same base name. Covers: top of the first page, sampled, cached as JPEG (40 MB cap), Coil 3.
+- Archives are opened only through `SafeZip` (limits in §7) and pages through `ChapterArchive.open()`, which checks
+  the page header against `ImageLimits` first.
 - Writes to `local/<Title [EN]>/<Chapter>.cbz`, plus a cover and series details so Mihon's Local source shows
   proper metadata. Writes go to a temp file, then are renamed, so Mihon never reads a half-written chapter.
 - Never modifies or deletes Mihon's original downloads.
@@ -170,6 +180,12 @@ separately, so a tab keeps its screens and ViewModels when the user switches awa
 returns to Library, then leaves the app. On phones the bar hides on deeper screens; features navigate only through the
 `Navigator` interface. Settings uses `ListDetailSceneStrategy` (list | detail on wide windows).
 
+**First run and Library (M03):** until onboarding is finished or skipped (`onboardingDone` in DataStore),
+MainActivity shows `OnboardingRoute` instead of the tabs. The Library tab is `:feature:library` (keys `LibraryKey`,
+`SeriesKey`); the folder screen is `MihonFolderKey` (also Settings > Library & Mihon folder, through
+`settingsEntries(customCategories)`). Hilt-backed feature screens reach the shell through `FeatureScreens`
+(`HiltFeatureScreens` in the app, stateless `TestFeatureScreens` in Robolectric/screenshot tests).
+
 **Adaptive layouts:** window size classes drive columns in the grid (cell width also grows with the font size), two-pane list-detail (Series list |
 chapters) and the Review editor (original | translated side by side when wide). Edge-to-edge, predictive back,
 landscape, multi-window and foldable postures are all tested with screenshots.
@@ -198,8 +214,10 @@ landscape, multi-window and foldable postures are all tested with screenshots.
   from Auto Backup and device transfer (`dataExtractionRules`); shown masked; delete button.
 - **Network:** HTTPS only (`cleartextTrafficPermitted=false`), global offline switch, no third-party trackers;
   model downloads verified by SHA-256 from the manifest before use.
-- **Files:** SAF tree access only; ZIP reader guards against zip-slip, zip bombs (max entries, max total size,
-  max ratio), oversized images (max pixels) and corrupt files; output written atomically.
+- **Files:** SAF tree access only; `SafeZip` guards against zip-slip, zip bombs (5000 entries, 128 MiB per entry,
+  1 GiB total, 100:1 ratio above 1 MiB, overlapping entries, sizes that lie), encryption, ZIP64, multi-disk, CRC
+  errors; pages over 65 000 px on a side or 150 MP are refused from their header; ComicInfo.xml never expands
+  entities; output written atomically.
 - **Untrusted input:** page text is data for the LLM, sent inside a fixed JSON structure; outputs are schema-
   validated; nothing from a page can trigger an app action.
 - **Components:** only the launcher activity and the share target are exported; the share target accepts

@@ -39,7 +39,7 @@ class AppShellTest {
     ) {
         compose.setContent {
             nav = rememberAppNavState(tab, if (stack != null) mapOf(tab to stack) else emptyMap())
-            MtlTheme { AppShell(showCrashNotice = crash, onDismissCrashNotice = onDismiss, navState = nav) }
+            MtlTheme { AppShell(showCrashNotice = crash, onDismissCrashNotice = onDismiss, navState = nav, screens = TestFeatureScreens()) }
         }
     }
 
@@ -69,7 +69,8 @@ class AppShellTest {
         compose.onNodeWithTag("more_settings").performClick()
         compose.onNodeWithTag("screen_settings").assertIsDisplayed()
         compose.onNodeWithTag("settings_category_library").performClick()
-        compose.onNodeWithTag("screen_settings_library").assertIsDisplayed()
+        // M03: Library & Mihon folder has real content (the folder screen from :feature:onboarding).
+        compose.onNodeWithTag("screen_mihon_folder").assertIsDisplayed()
         // Phone: the bar hides on deeper screens.
         assertThat(compose.onAllNodesWithTagCount("nav_library")).isEqualTo(0)
         compose.onNodeWithTag("top_bar_back").performClick()
@@ -109,4 +110,28 @@ class AppShellTest {
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithTagCount(tag: String): Int = onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().size
+
+    /** M03: the Library tab opens a series, and the no-folder state leads to the folder screen. */
+    @Test
+    fun libraryOpensSeriesAndFolderScreen() {
+        compose.setContent {
+            nav = rememberAppNavState(LibraryKey)
+            MtlTheme { AppShell(false, {}, navState = nav, screens = TestFeatureScreens()) }
+        }
+        compose.onNodeWithTag("library_item_1").performClick()
+        compose.onNodeWithTag("screen_series").assertIsDisplayed()
+        compose.onNodeWithTag("top_bar_back").performClick()
+        compose.onNodeWithTag("library_grid").assertIsDisplayed()
+    }
+
+    @Test
+    fun noFolderStateOpensTheFolderScreen() {
+        compose.setContent {
+            nav = rememberAppNavState(LibraryKey)
+            val screens = TestFeatureScreens(library = SampleLibrary.library(access = dev.rrachitp.mtl.core.model.FolderAccess.NOT_SET))
+            MtlTheme { AppShell(false, {}, navState = nav, screens = screens) }
+        }
+        compose.onNodeWithTag("library_choose_folder").performClick()
+        compose.onNodeWithTag("screen_mihon_folder").assertIsDisplayed()
+    }
 }

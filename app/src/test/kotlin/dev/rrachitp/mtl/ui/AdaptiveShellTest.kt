@@ -26,7 +26,7 @@ class AdaptiveShellTest {
     @Test
     fun tabletShowsSettingsListAndCategorySideBySide() {
         compose.setContent {
-            MtlTheme { AppShell(false, {}, navState = rememberAppNavState(MoreKey, mapOf(MoreKey to listOf(MoreKey, SettingsKey)))) }
+            MtlTheme { AppShell(false, {}, navState = rememberAppNavState(MoreKey, mapOf(MoreKey to listOf(MoreKey, SettingsKey))), screens = TestFeatureScreens()) }
         }
         compose.onNodeWithTag("screen_settings").assertIsDisplayed()
         compose.onNodeWithTag("settings_detail_placeholder").assertIsDisplayed()

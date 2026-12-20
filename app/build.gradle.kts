@@ -24,6 +24,8 @@ dependencies {
     implementation(project(":core:navigation"))
     implementation(project(":feature:more"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:onboarding"))
+    implementation(project(":feature:library"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -49,4 +51,8 @@ dependencies {
     androidTestImplementation(libs.truth)
     androidTestImplementation(project(":core:testing"))
     androidTestImplementation(project(":core:data"))
+    androidTestImplementation(project(":core:storage"))
+    androidTestImplementation(project(":core:fixtures"))
+    androidTestImplementation(project(":core:database"))
+    androidTestImplementation(libs.kotlinx.coroutines.android)
 }

@@ -5,10 +5,18 @@ import androidx.compose.ui.test.onRoot
 import androidx.navigation3.runtime.NavKey
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.rrachitp.mtl.core.model.ColorSource
+import dev.rrachitp.mtl.core.model.FolderAccess
+import dev.rrachitp.mtl.core.model.FolderInspection
+import dev.rrachitp.mtl.core.model.LibraryLayout
+import dev.rrachitp.mtl.core.model.LibraryPrefs
+import dev.rrachitp.mtl.core.model.MihonFolderKind
+import dev.rrachitp.mtl.core.model.SourceLanguage
 import dev.rrachitp.mtl.core.navigation.GlossaryKey
 import dev.rrachitp.mtl.core.navigation.LibraryKey
+import dev.rrachitp.mtl.core.navigation.MihonFolderKey
 import dev.rrachitp.mtl.core.navigation.MoreKey
 import dev.rrachitp.mtl.core.navigation.QueueKey
+import dev.rrachitp.mtl.core.navigation.SeriesKey
 import dev.rrachitp.mtl.core.navigation.SettingsCategory
 import dev.rrachitp.mtl.core.navigation.SettingsCategoryKey
 import dev.rrachitp.mtl.core.navigation.SettingsKey
@@ -17,6 +25,9 @@ import dev.rrachitp.mtl.core.testing.BeforeRule
 import dev.rrachitp.mtl.core.testing.ScreenshotConfig
 import dev.rrachitp.mtl.core.testing.ScreenshotFrame
 import dev.rrachitp.mtl.core.testing.assertNoClippedText
+import dev.rrachitp.mtl.feature.library.LibraryOptions
+import dev.rrachitp.mtl.feature.onboarding.FolderUiState
+import dev.rrachitp.mtl.feature.onboarding.OnboardingScreen
 import dev.rrachitp.mtl.feature.settings.AppearanceContent
 import dev.rrachitp.mtl.ui.shell.AppShell
 import dev.rrachitp.mtl.ui.shell.rememberAppNavState
@@ -29,7 +40,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * M02 screenshot matrix: every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
+ * Screenshot matrix (M02, extended in M03): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
  * Each render is saved under app/build/outputs/roborazzi/ (CI artifact "screenshots") and must have no clipped text.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -48,6 +59,7 @@ class ScreenshotMatrixTest(
         screen: String,
         tab: TopLevelKey,
         stack: List<NavKey> = listOf(tab),
+        screens: TestFeatureScreens = TestFeatureScreens(),
     ) {
         compose.setContent {
             ScreenshotFrame(config) {
@@ -55,6 +67,7 @@ class ScreenshotMatrixTest(
                     showCrashNotice = false,
                     onDismissCrashNotice = {},
                     navState = rememberAppNavState(initialTab = tab, initialStacks = mapOf(tab to stack)),
+                    screens = screens,
                 )
             }
         }
@@ -63,11 +76,51 @@ class ScreenshotMatrixTest(
 
     private fun capture(screen: String) {
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/M02_${screen}_${config.name}.png")
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix(screen)}_${screen}_${config.name}.png")
         compose.assertNoClippedText("$screen ($config)")
     }
 
     @Test fun library() = shell("library", LibraryKey)
+
+    // ---- M03: Library, Series, Mihon folder and onboarding ----
+    @Test fun libraryList() = shell("library_list", LibraryKey, screens = TestFeatureScreens(library = SampleLibrary.library(LibraryPrefs(layout = LibraryLayout.LIST))))
+
+    @Test fun libraryCompact() = shell("library_compact", LibraryKey, screens = TestFeatureScreens(library = SampleLibrary.library(LibraryPrefs(layout = LibraryLayout.COMPACT_GRID))))
+
+    @Test fun libraryNoFolder() = shell("library_no_folder", LibraryKey, screens = TestFeatureScreens(library = SampleLibrary.library(access = FolderAccess.NOT_SET)))
+
+    @Test fun libraryAccessLost() = shell("library_access_lost", LibraryKey, screens = TestFeatureScreens(library = SampleLibrary.library(access = FolderAccess.LOST)))
+
+    @Test fun series() = shell("series", LibraryKey, listOf(LibraryKey, SeriesKey(1)))
+
+    @Test fun seriesSelecting() = shell("series_selecting", LibraryKey, listOf(LibraryKey, SeriesKey(1)), TestFeatureScreens(series = SampleLibrary.seriesState(setOf(2L, 4L))))
+
+    @Test
+    fun mihonFolderWrongChoice() = shell(
+        "mihon_folder_downloads",
+        LibraryKey,
+        listOf(LibraryKey, MihonFolderKey),
+        TestFeatureScreens(folder = FolderUiState("Mihon", FolderAccess.OK, check = FolderInspection(MihonFolderKind.DOWNLOADS_FOLDER, 3, false, false, "downloads"))),
+    )
+
+    @Test
+    fun libraryOptions() {
+        compose.setContent { ScreenshotFrame(config) { androidx.compose.material3.Surface { LibraryOptions(LibraryPrefs(languages = setOf(SourceLanguage.JAPANESE)), onChange = {}) } } }
+        capture("library_options")
+    }
+
+    @Test
+    fun onboarding() {
+        compose.setContent { ScreenshotFrame(config) { OnboardingScreen(FolderUiState(), onChoose = {}, onLater = {}, onContinue = {}) } }
+        capture("onboarding")
+    }
+
+    @Test
+    fun onboardingFound() {
+        val found = FolderUiState("Mihon", FolderAccess.OK, check = FolderInspection(MihonFolderKind.MIHON_ROOT, 4, true, false, "Mihon"))
+        compose.setContent { ScreenshotFrame(config) { OnboardingScreen(found, onChoose = {}, onLater = {}, onContinue = {}) } }
+        capture("onboarding_found")
+    }
 
     @Test fun queue() = shell("queue", QueueKey)
 
@@ -92,6 +145,8 @@ class ScreenshotMatrixTest(
         compose.setContent { ScreenshotFrame(config) { AppearanceContent(custom, onEvent = {}, onBack = {}, systemDark = false) } }
         capture("appearance_custom")
     }
+
+    private fun prefix(screen: String) = if (screen == "library" || screen.startsWith("library_") || screen.startsWith("series") || screen.startsWith("onboarding") || screen.startsWith("mihon")) "M03" else "M02"
 
     companion object {
         @JvmStatic

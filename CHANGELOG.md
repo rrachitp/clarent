@@ -5,6 +5,29 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added (M03 Mihon storage integration and library)
+- Onboarding on first run: what the app does, then the system folder picker for Mihon's storage folder (persisted
+  permission). Picking `downloads/` or `local/` itself, or an unrelated folder, gets its own explanation; "Later"
+  skips. Lost access (permission removed, folder moved) shows a clear re-ask in the Library.
+- `:core:storage`: read-only scanner for Mihon's layout (`downloads/<Source (LANG)>/<Series>/<Chapter>.cbz` and image
+  folders, `*_tmp` downloads skipped, `local/<Title [EN]>/` for translated chapters), ComicInfo.xml, chapter numbers
+  (Latin and CJK), incremental rescans (unchanged chapters are not opened again).
+- Safe CBZ/ZIP reader (ADR 0007): zip-slip, zip bombs (ratio, lying sizes, overlapping entries), entry count, size,
+  encryption, ZIP64 and multi-disk guards; streaming with size and CRC checks; page header size limits.
+- `:core:database` (Room 3): series, chapters, pages and jobs tables with exported schema, migration tests and a
+  schema guard.
+- Library tab: cover grid (compact, comfortable, list) with translated / not translated / can't-read badges, search,
+  filter (translation status, language), sort (title, latest download, chapters, not translated), pull to rescan.
+  Series screen: chapter list with long-press multi-select (Translate is wired up in M11).
+- Settings > Library & Mihon folder shows the folder and lets you change it.
+- Tests: 22 hostile archives (JVM + phone), streaming memory test, 500-chapter scan budget (JVM + phone), scanner,
+  database, repository, screen and onboarding tests, 180 new screenshot renders, device tests for onboarding, the
+  system picker, lost access, the Library with a fixture folder, and a read-only scan of your real Mihon folder.
+- Checker 1.3.0: `milestones/M03.ps1`, `manifests/M03.json` (24 claims); compares the app's chapter count with its own
+  adb listing of your Mihon folder and checks the folder is unchanged; asks once to pick the folder (`-NoPrompt`
+  turns that off); new numbers `scan500Ms`, `rescan500Ms`, `mihonScanMs`, `mihonRescanMs`.
+- New modules `:core:storage`, `:core:database`, `:core:fixtures`, `:feature:onboarding`, `:feature:library`.
+
 ### Added (M02 Design system and adaptive shell)
 - `:core:designsystem`: theme engine on Material Color Utilities (ADR 0005): Material You, 8 presets (Indigo,
   Sakura, Matcha, Vermilion, Tide, Amber, Wisteria, Ink), custom colour (12 swatches + hue slider),

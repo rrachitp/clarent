@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lib_title">Library</string>
+    <string name="lib_search">Search</string>
+    <string name="lib_search_hint">Search titles or sources</string>
+    <string name="lib_close_search">Close search</string>
+    <string name="lib_options">Sort, filter and display</string>
+    <string name="lib_refresh">Scan the Mihon folder again</string>
+    <string name="lib_scanning">Scanning the Mihon folder…</string>
+    <string name="lib_scanning_progress">Scanning: %1$d of %2$d series</string>
+    <string name="lib_no_folder_title">Choose your Mihon folder</string>
+    <string name="lib_no_folder_hint">The Library shows the chapters Mihon downloaded. Pick Mihon\'s storage folder to start.</string>
+    <string name="lib_choose_folder">Choose folder</string>
+    <string name="lib_lost_title">Access to the Mihon folder was lost</string>
+    <string name="lib_lost_hint">The permission was removed (or the folder moved). Choose the folder again; nothing in it was changed.</string>
+    <string name="lib_choose_again">Choose folder again</string>
+    <string name="lib_not_mihon_title">This isn\'t Mihon\'s folder any more</string>
+    <string name="lib_not_mihon_hint">The saved folder has no downloads folder. Choose Mihon\'s storage folder.</string>
+    <string name="lib_read_error_title">The Mihon folder couldn\'t be read</string>
+    <string name="lib_read_error_hint">Something went wrong while reading it. Try again.</string>
+    <string name="lib_retry">Try again</string>
+    <string name="lib_empty_title">No downloads yet</string>
+    <string name="lib_empty_hint">Download chapters in Mihon, then come back. Tip: Settings → Downloads → \"Save as CBZ archive\".</string>
+    <string name="lib_no_match_title">Nothing matches</string>
+    <string name="lib_no_match_hint">Try another search or clear the filters.</string>
+    <string name="lib_clear_filters">Clear filters</string>
+    <string name="lib_subtitle">%1$s · %2$s</string>
+    <plurals name="lib_chapters">
+        <item quantity="one">%d chapter</item>
+        <item quantity="other">%d chapters</item>
+    </plurals>
+    <string name="badge_translated">EN %1$d</string>
+    <plurals name="badge_translated_desc">
+        <item quantity="one">%d chapter translated</item>
+        <item quantity="other">%d chapters translated</item>
+    </plurals>
+    <string name="badge_untranslated">%1$d</string>
+    <plurals name="badge_untranslated_desc">
+        <item quantity="one">%d chapter not translated</item>
+        <item quantity="other">%d chapters not translated</item>
+    </plurals>
+    <string name="badge_rejected">⚠ %1$d</string>
+    <plurals name="badge_rejected_desc">
+        <item quantity="one">%d chapter could not be read safely</item>
+        <item quantity="other">%d chapters could not be read safely</item>
+    </plurals>
+    <string name="sheet_filter">Filter</string>
+    <string name="sheet_sort">Sort</string>
+    <string name="sheet_display">Display</string>
+    <string name="sheet_languages">Languages</string>
+    <string name="filter_all">All</string>
+    <string name="filter_untranslated">Not translated</string>
+    <string name="filter_translated">Translated</string>
+    <string name="lang_japanese">Japanese</string>
+    <string name="lang_chinese">Chinese</string>
+    <string name="lang_other">Other</string>
+    <string name="sort_title">Title</string>
+    <string name="sort_latest">Latest download</string>
+    <string name="sort_chapters">Chapters</string>
+    <string name="sort_untranslated">Not translated</string>
+    <string name="sort_ascending">Ascending</string>
+    <string name="sort_descending">Descending</string>
+    <string name="layout_compact">Compact grid</string>
+    <string name="layout_comfortable">Comfortable grid</string>
+    <string name="layout_list">List</string>
+    <string name="series_chapter_number">Ch. %1$s</string>
+    <string name="series_pages">%1$s · %2$d pages</string>
+    <string name="series_folder">image folder</string>
+    <string name="series_translated">Translated</string>
+    <string name="series_not_translated">Not translated</string>
+    <string name="series_rejected">Can\'t be read: %1$s</string>
+    <string name="series_selected">%1$d selected</string>
+    <string name="series_select_all">Select all</string>
+    <string name="series_invert">Invert selection</string>
+    <string name="series_clear_selection">Clear selection</string>
+    <string name="series_translate">Translate</string>
+    <string name="series_translate_later">Translating chapters arrives in a later update. Selected: %1$d.</string>
+    <string name="series_gone">This series is no longer in the Mihon folder.</string>
+    <string name="series_header">%1$s · %2$s</string>
+    <string name="series_counts">%1$d translated · %2$d not translated</string>
+</resources>
