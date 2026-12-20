@@ -5,6 +5,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.rrachitp.mtl.core.navigation.Navigator
 import dev.rrachitp.mtl.feature.library.libraryEntries
+import dev.rrachitp.mtl.feature.models.StorageRoute
 import dev.rrachitp.mtl.feature.onboarding.MihonFolderRoute
 import dev.rrachitp.mtl.feature.onboarding.onboardingEntries
 
@@ -17,6 +18,10 @@ interface FeatureScreens {
 
     @Composable
     fun LibrarySettings(onBack: () -> Unit)
+
+    /** Settings > Storage: on-device models and disk use (M04). */
+    @Composable
+    fun StorageSettings(onBack: () -> Unit)
 }
 
 object HiltFeatureScreens : FeatureScreens {
@@ -27,4 +32,7 @@ object HiltFeatureScreens : FeatureScreens {
 
     @Composable
     override fun LibrarySettings(onBack: () -> Unit) = MihonFolderRoute(onBack = onBack)
+
+    @Composable
+    override fun StorageSettings(onBack: () -> Unit) = StorageRoute(onBack = onBack)
 }

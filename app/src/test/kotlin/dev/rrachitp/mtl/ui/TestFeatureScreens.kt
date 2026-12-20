@@ -16,6 +16,9 @@ import dev.rrachitp.mtl.feature.library.LibraryScreen
 import dev.rrachitp.mtl.feature.library.LibraryUiState
 import dev.rrachitp.mtl.feature.library.SeriesScreen
 import dev.rrachitp.mtl.feature.library.SeriesUiState
+import dev.rrachitp.mtl.feature.models.StorageSamples
+import dev.rrachitp.mtl.feature.models.StorageScreen
+import dev.rrachitp.mtl.feature.models.StorageUiState
 import dev.rrachitp.mtl.feature.onboarding.FolderUiState
 import dev.rrachitp.mtl.feature.onboarding.MihonFolderScreen
 import dev.rrachitp.mtl.ui.shell.FeatureScreens
@@ -54,6 +57,7 @@ class TestFeatureScreens(
     private val library: LibraryUiState = SampleLibrary.library(),
     private val series: SeriesUiState = SampleLibrary.seriesState(),
     private val folder: FolderUiState = FolderUiState("Mihon", FolderAccess.OK),
+    private val storage: StorageUiState = StorageSamples.all(),
 ) : FeatureScreens {
     override fun EntryProviderScope<NavKey>.featureEntries(navigator: Navigator) {
         entry<LibraryKey> { LibraryScreen(library, onEvent = {}, onOpenSeries = { navigator.navigate(SeriesKey(it)) }, onChooseFolder = { navigator.navigate(MihonFolderKey) }) }
@@ -63,4 +67,7 @@ class TestFeatureScreens(
 
     @Composable
     override fun LibrarySettings(onBack: () -> Unit) = MihonFolderScreen(folder, onChoose = {}, onBack = onBack)
+
+    @Composable
+    override fun StorageSettings(onBack: () -> Unit) = StorageScreen(storage, onEvent = {}, onBack = onBack)
 }

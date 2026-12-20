@@ -30,6 +30,89 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-21 01:05] Chat: M04 Model manager and ML runtime (continue Clarent)
+Milestone: M04 (built and delivered; waiting for CI green + checker 1.4.0 ALL GOOD on the S25)
+Verified previous chat: yes (clarent-response-M03-2026-12-20_2358.txt, commit 3630c2b, CI run 50661464006,
+  checker 1.3.1): ALL GOOD, PASS 63 | FAIL 0 | SKIP 0 | REGRESSIONS 0. Every M03, M02 and M01 claim PASS.
+Regressions found/fixed: none.
+Done:
+  - :ml:runtime (new): ModelManifestParser + ModelCatalog (assets/models/manifest.json, schema 1, {repoRaw}
+    placeholder, override file Android/data/<app>/files/models/manifest.json with the same validation), ModelStore
+    (no_backup/models, atomic install via rename + installed.json rename, delete record-first, recover(), usage),
+    ModelDownloader (OkHttp, HTTPS only, free-space check, Range/If-Range resume, partial reused only for the same
+    URL/size/SHA, whole-file SHA-256, one redo on mismatch, typed failures), DownloadWork + ModelDownloadWorker
+    (HiltWorker, unique work per model, UNMETERED when Wi-Fi only, exponential backoff, 6 runs), MemoryPolicy +
+    AndroidMemoryBudget (MemoryInfo + onTrimMemory UI_HIDDEN/BACKGROUND, typed refusals), InferenceEngine +
+    OrtInferenceEngine (XNNPACK with intra-op 1 / CPU, telemetry off) + ModelRuntime/ModelSession (budget first,
+    fallback chain, one owner, idempotent close waiting for a run, openSessions registry), ModelSettings (DataStore:
+    Wi-Fi only, accelerator), DefaultModelManager (entries flow, download/cancel/delete/check, Wi-Fi re-queue),
+    SelfTest, RuntimeModule.
+  - :feature:models (new): Settings > Storage (StorageScreen/ViewModel/Samples), every model state in words, delete
+    confirmation, check results incl. memory refusals, Wi-Fi only + XNNPACK switches, storage used.
+  - :core:fixtures OnnxModels (MatMul models written byte by byte); models/selftest/selftest-matmul-v1.onnx (256 KB,
+    sha ac5c6970...d5a7), models/README.md. :core:data AppStorage. App: Configuration.Provider + HiltWorkerFactory,
+    WorkManager initializer and ONNX Runtime TelemetryInitializer removed in the manifest, memory budget installed at
+    start, AppModule (ModelHostConfig from BuildConfig.GITHUB_OWNER/REPO_NAME), abiFilters arm64-v8a + x86_64,
+    FeatureScreens.StorageSettings, AppEntryPoint model accessors.
+  - Device tests: ModelRuntimeDeviceTest (accelerators, broken model, 20x load/unload of a 16 MB model with native heap
+    + dumpsys meminfo), ModelDownloadDeviceTest (local HTTPS MockWebServer: corrupted redone + loads; interrupted
+    resumes), StorageScreenDeviceTest (screen; real GitHub download/check/delete only with -e mtlNetwork true).
+  - Checker 1.4.0: M04.ps1, manifests/M04.json (22 claims), Invoke-InstrumentedClass -Arguments, expectations for the
+    new numbers, verdict: a skipped phone claim of any milestone run gives NOT VERIFIED; fake adb M04 classes/JSON,
+    FAKE_LEAK, FAKE_ORT_TELEMETRY; FakeDevice asserts for M04.
+  - Docs: ADR 0008, CHANGELOG, README, ROADMAP/DESIGN/TESTING/WORKLOG (Project + docs/). docs/ copies brought level.
+Files/modules changed: new ml/runtime, feature/models, models/; app (application, manifest, shell, entry point, tests),
+  core/data, core/fixtures, build-logic (application plugin), gradle/libs.versions.toml, settings.gradle.kts,
+  .gitattributes (*.onnx binary), checker/*.
+Versions added/updated: onnxruntime-android 1.32.0, work-runtime-ktx/work-testing 2.12.0, androidx.hilt hilt-work +
+  hilt-compiler 1.4.0, okhttp/okhttp-tls/mockwebserver3 5.5.1 (latest stable on Maven 2026-12-21).
+Tests: sandbox `gradlew verify assembleDebug assembleDebugAndroidTest` BUILD SUCCESSFUL, Lint clean, brand guard OK.
+  592 JVM/Robolectric tests, 0 failures (app 370 incl. 36 new M04 renders, core:designsystem 82, ml:runtime 45,
+  core:storage 25, core:logging 22, core:data 12, core:database 8, feature:models 7, feature:library 5, core:model 5,
+  feature:more 3, feature:settings 3, core:common 3, feature:onboarding 2). FakeDevice.Tests.ps1 all asserts pass
+  (pwsh 7.5.4); PSScriptAnalyzer 0 issues; -DryRun NOT VERIFIED exit 0. Device tests compile; not run here (no
+  emulator): CI emulators API 31 + 36 and the checker run them first.
+  Self-test model + 16 MB leak model checked with the onnx checker (full_check) and onnxruntime 1.29 (Python): exact.
+Checker: not run on this build yet.
+Manifest delivered: checker/manifests/M04.json (22 claims)
+Last delivered commit: made on the PC by apply_M04.ps1 on top of 3630c2b (the checker reads it from CI).
+Numbers measured: none on the phone yet. APK grows to ~127 MB debug (ONNX Runtime arm64 36 MB + x86_64 45 MB).
+Decisions: ADR 0008 (ONNX Runtime 1.32, XNNPACK -> CPU, no NNAPI, telemetry removed, WorkManager on demand,
+  resume/verify/atomic install, memory policy, self-test model). Features may use ml:runtime's ModelManager API.
+  No v0.1.0 tag (no release workflow until M15).
+Open issues / risks:
+  - ONNX Runtime and XNNPACK on the CI emulators (x86_64) and the S25 are untested until CI/checker run.
+  - MockWebServer with TLS inside the app process on Android is new here; if it fails only on devices, switch the
+    device test to a debug-only localhost cleartext config.
+  - StorageScreenDeviceTest's network test needs the phone online and models/selftest on main (pushed by apply_M04).
+  - No foreground notification for downloads yet (fine for 256 KB; needed for multi-GB LLMs in M08/M11).
+  - Two pre-existing compiler warnings in core/storage SafeZipTest (M03 test code).
+Next step: next chat reads the M04 response file; fix anything red first; if ALL GOOD, tick M04 verified and start M05.
+User action needed:
+  1. Extract clarent-M04.zip anywhere, then run: powershell -ExecutionPolicy Bypass -File .\apply_M04.ps1
+  2. Wait for the new CI run to finish (Actions tab).
+  3. Phone connected, unlocked and online. In D:\111111111111111111111\clarent:
+     powershell -ExecutionPolicy Bypass -File .\checker\check.ps1
+  4. Upload clarent-response-M04-*.txt to the Project and say "Continue Clarent from clarent/ROADMAP.md."
+
+------------------------------------------------------------
+
+[2026-12-21 00:05] Note: M03 VERIFIED (clarent-response-M03-2026-12-20_2358.txt, in the Project)
+  - Commit 3630c2b (made on the PC by apply_M03fix3.ps1), CI run 50661464006 success, checker 1.3.1.
+  - RESULT: ALL GOOD. PASS 63 | FAIL 0 | SKIP 0 | REGRESSIONS 0. All 28 M03 claims, all M01 + M02 claims and
+    CORE.install PASS.
+  - Numbers on the S25 (SM-S931B, Android 17 / API 37), debug 0.0.1: cold start best of 3 = 249 ms (480, 444, 249);
+    idle PSS 139.4 MB = app 99.1 MB (first pssAppIdleMb baseline) + window buffers 40.3 MB; Java heap 17.5, code 42.4,
+    graphics 48.9, native heap 10.8 MB. 500-chapter fake library scan+save 516 ms, rescan 33 ms. Real Mihon folder
+    (1 series, 1 CBZ, 23 pages) scan 30 ms, rescan 10 ms; read-only fingerprint unchanged.
+  - WARNINGS only: 99 StrictMode reads, all inside Android's Application.onCreate or without an app frame.
+  - Repo docs/ copies lack this note and the M03 verified status; the M04 delivery refreshes them.
+  - Optional (ROADMAP §1 "first tag v0.1.0 after M03"): no release workflow exists until M15, so no tag was made;
+    the next chat can decide whether to tag 3630c2b as v0.1.0.
+  - Next: M04 (Model manager and ML runtime) in a new chat.
+
+------------------------------------------------------------
+
 [2026-12-20 23:10] Note: checker run clarent-response-M03-2026-12-20_2251.txt (checker 1.3.0, commit 91f73fb,
   CI run 50654474794 green): PASS 62 | FAIL 0 | SKIP 0 | REGRESSIONS 1 -> NEEDS FIXES (number only).
   - Every one of the 27 M03 claims PASS (incl. M03.fix.picker-back and M03.ui.chapter-tap); all M01 + M02 claims PASS.

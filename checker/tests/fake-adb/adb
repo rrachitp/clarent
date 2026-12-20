@@ -5,7 +5,9 @@
 #      FAKE_NO_DEVICE=1 (adb devices lists nothing), FAKE_STRICT_APP=1 (a StrictMode violation from app code),
 #      FAKE_TEST_SIG=<dir> (the installed test package has an old signature until "uninstall <pkg>.test" runs;
 #      the state file lives in <dir>), FAKE_EGL_KB (EGL mtrack = window buffers, default 20480), FAKE_NO_MIHON=1 (no Mihon folder picked in the app: the real-folder test is
-#      skipped by its assumption), FAKE_MIHON_CHANGES=1 (the Mihon folder listing differs between two reads)
+#      skipped by its assumption), FAKE_MIHON_CHANGES=1 (the Mihon folder listing differs between two reads),
+#      FAKE_LEAK=1 (M04: 20 loads/unloads grew native memory by 40 MB), FAKE_ORT_TELEMETRY=1 (M04: the installed app still
+#      declares ONNX Runtime's telemetry provider)
 if [ "$1" = "-s" ]; then shift 2; fi
 cmd="$1"; shift
 case "$cmd" in
@@ -45,7 +47,7 @@ case "$cmd" in
       "am start -W"*) printf 'Status: ok\nLaunchState: COLD\nActivity: x\nTotalTime: 612\nWaitTime: 620\nComplete\n' ;;
       "am start"*) echo "Starting: Intent" ;;
       "dumpsys meminfo"*) printf '** MEMINFO in pid 123 [x] **\n                   Pss  Private\n  Native Heap    24576    24000\n   EGL mtrack    %s    %s\n        TOTAL   %s   90000\n App Summary\n           Java Heap:    16384\n                Code:    44032\n            Graphics:    %s\n TOTAL PSS:   %s            TOTAL RSS:   200000\n' "${FAKE_EGL_KB:-20480}" "${FAKE_EGL_KB:-20480}" "${FAKE_PSS_KB:-102400}" "${FAKE_EGL_KB:-20480}" "${FAKE_PSS_KB:-102400}" ;;
-      "dumpsys package"*) echo "    versionName=0.0.1" ;;
+      "dumpsys package"*) echo "    versionName=0.0.1"; if [ "$FAKE_ORT_TELEMETRY" = "1" ]; then echo "    Provider{1234 dev.rrachitp.clarent/ai.onnxruntime.TelemetryInitializer}"; fi ;;
       "cmd uimode night") echo "Night mode: auto" ;;
       "cmd uimode night"*) echo "Night mode: ${s##* }" ;;
       "screencap"*|"rm -f"*|"rm -rf"*) ;;
@@ -53,7 +55,17 @@ case "$cmd" in
         for t in library queue glossary more; do for m in light dark pure-black; do echo "M02-$t-$m.png"; done; done
         echo "M02-appearance-pure-black.png"; echo "M02-settings-font200.png"
         for n in onboarding library-fixture series-fixture series-selecting library-access-lost; do echo "M03-$n.png"; done
-        echo "M03-scan500.json"; echo "M03-mihon.json" ;;
+        echo "M03-scan500.json"; echo "M03-mihon.json"
+        echo "M04-storage.png"; echo "M04-storage-checked.png"; echo "M04-loadunload.json" ;;
+      "cat /sdcard/Android/data/"*"/M04-accelerators.json")
+        echo '{"auto":"XNNPACK","cpuOnly":"CPU","ort":"1.32.0"}' ;;
+      "cat /sdcard/Android/data/"*"/M04-loadunload.json")
+        if [ "$FAKE_LEAK" = "1" ]; then g=40.0; pa=70.5; else g=0.6; pa=31.0; fi
+        echo "{\"rounds\":20,\"modelMb\":16,\"accelerator\":\"XNNPACK\",\"nativeBeforeMb\":24.0,\"nativeAfterMb\":24.6,\"nativePeakMb\":58.1,\"nativeGrowthMb\":$g,\"pssBeforeMb\":150.0,\"pssAfterMb\":151.2,\"nativePssBeforeMb\":30.2,\"nativePssAfterMb\":$pa,\"meanLoadMs\":41,\"openAfter\":0}" ;;
+      "cat /sdcard/Android/data/"*"/M04-download.json")
+        echo '{"attempts":2,"requests":2,"bytes":262275,"ms":380,"selftestOk":true}' ;;
+      "cat /sdcard/Android/data/"*"/M04-e2e.json")
+        echo '{"downloadMs":2140,"bytes":262275,"accelerator":"XNNPACK","selftestOk":true}' ;;
       "cat /sdcard/Android/data/"*"/M03-scan500.json")
         echo '{"chapters":500,"pages":4000,"scanMs":1840,"syncMs":610,"rescanMs":220,"rescanRead":0}' ;;
       "cat /sdcard/Android/data/"*"/M03-mihon.json")
@@ -78,12 +90,17 @@ case "$cmd" in
           *LibraryDeviceTest) tests="fixtureLibraryShowsSearchesOpensAndSelects translatedChapterIsMarked" ;;
           *StorageDeviceTest) tests="maliciousArchivesAreRefusedOnTheDevice fiveHundredChaptersScanWithinBudget" ;;
           *MihonFolderDeviceTest) tests="scanRealMihonFolderReadOnly" ;;
+          *ModelRuntimeDeviceTest) tests="selftestModelIsCorrectOnEveryAccelerator brokenModelFailsCleanly loadUnloadTwentyTimesLeaksNoNativeMemory" ;;
+          *ModelDownloadDeviceTest) tests="corruptedDownloadIsDetectedAndRedone interruptedDownloadResumes" ;;
+          *StorageScreenDeviceTest) tests="storageScreenShowsModelsSettingsAndUsage downloadCheckAndDeleteTheSelftestModel" ;;
           *) tests="" ;;
         esac
         for t in $tests; do
           printf 'INSTRUMENTATION_STATUS: class=%s\nINSTRUMENTATION_STATUS: test=%s\nINSTRUMENTATION_STATUS_CODE: 1\n' "$cls" "$t"
           printf 'INSTRUMENTATION_STATUS: class=%s\nINSTRUMENTATION_STATUS: test=%s\n' "$cls" "$t"
-          if [ "$t" = "scanRealMihonFolderReadOnly" ] && [ "$FAKE_NO_MIHON" = "1" ]; then
+          if [ "$t" = "downloadCheckAndDeleteTheSelftestModel" ] && [[ "$s" != *"-e mtlNetwork true"* ]]; then
+            printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: needs the network\nINSTRUMENTATION_STATUS_CODE: -4\n'
+          elif [ "$t" = "scanRealMihonFolderReadOnly" ] && [ "$FAKE_NO_MIHON" = "1" ]; then
             printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: no Mihon folder picked in the app yet\nINSTRUMENTATION_STATUS_CODE: -4\n'
           elif [ "$t" = "$FAKE_FAIL" ]; then
             printf 'INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: node screen_queue not displayed\n\tat dev.rrachitp.mtl.SmokeTest.%s(SmokeTest.kt:33)\n\tat java.lang.reflect.Method.invoke(Native Method)\nINSTRUMENTATION_STATUS_CODE: -2\n' "$t"

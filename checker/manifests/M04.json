@@ -1,0 +1,29 @@
+{
+  "milestone": "M04",
+  "chatDate": "2026-12-21",
+  "commit": "made on the PC by apply_M04.ps1",
+  "claims": [
+    {"id": "M04.manifest", "story": "Model manifest in the repo (id, purpose, version, URL, size, SHA-256, licence, min RAM, memory need), overridable by a custom file; HTTPS-only URLs, real SHA-256, unique ids; the committed self-test model matches its manifest entry and its generator", "check": "CI: ModelManifestTest"},
+    {"id": "M04.store", "story": "Atomic install (verified file moved into place, then the record), delete (record first), leftovers of interrupted installs removed, disk use per model", "check": "CI: ModelStoreTest"},
+    {"id": "M04.download.corrupt-redone", "story": "AC: a corrupted download is detected (SHA-256) and redone from scratch; corrupted twice fails and leaves nothing behind", "check": "CI: ModelDownloaderTest#corruptedDownloadIsDetectedAndRedone"},
+    {"id": "M04.download.resume", "story": "Downloads are resumable: Range + If-Range, a cancelled download keeps its bytes, a server that ignores the range restarts, bytes of another file are never reused", "check": "CI: ModelDownloaderTest"},
+    {"id": "M04.download.errors", "story": "HTTP errors say whether to retry, short bodies keep their bytes, too-long bodies are refused, free space is checked first, plain http is refused", "check": "CI: ModelDownloaderTest"},
+    {"id": "M04.download.work", "story": "Downloads run in WorkManager (Wi-Fi-only constraint, retries with backoff); work states and failure reasons reach the screen", "check": "CI: DownloadWorkTest"},
+    {"id": "M04.runtime.fallback", "story": ":ml:runtime ONNX Runtime sessions: XNNPACK then CPU with fallback (NNAPI left out: deprecated in Android 15), one owner per session, idempotent close that waits for a running inference, open-session registry", "check": "CI: ModelRuntimeTest"},
+    {"id": "M04.memory.budget", "story": "Memory budget from ActivityManager + onTrimMemory refuses models that won't fit (too little RAM, not enough free now, system pressure) and the user is told why in words", "check": "CI: MemoryPolicyTest + StorageScreenTest#refusalsExplainWhy"},
+    {"id": "M04.ui.storage", "story": "Settings > Storage: every model state (installed, downloading, waiting for Wi-Fi, failed, not downloaded) with words and actions; delete asks first; Wi-Fi only and XNNPACK switches", "check": "CI: StorageScreenTest + AdaptiveShellTest"},
+    {"id": "M04.storage.usage", "story": "Storage used: models, unfinished downloads, cover cache (with Clear), logs, free space", "check": "CI: AppStorageTest"},
+    {"id": "M04.screens.matrix", "story": "2 new screens (storage, refusal + delete dialog) on 3 sizes x 3 themes x 2 font sizes with no clipped text", "check": "CI: ScreenshotMatrixTest"},
+    {"id": "M04.ci.emulator", "story": "Real ONNX Runtime, on-device downloads and the Storage screen pass on emulators API 31 + 36", "check": "CI: Emulator tests (API 31 + 36) green"},
+    {"id": "M04.checker.args", "story": "Checker 1.4.0: instrumented tests can get arguments (the network test); fake-phone tests cover the M04 numbers, a leak and a leftover telemetry provider", "check": "CI: FakeDevice.Tests.ps1"},
+    {"id": "M04.device.no-ort-telemetry", "story": "ONNX Runtime's start-up telemetry provider is removed from the app (no tracking, no native library load at start)", "check": "adb dumpsys package", "needsDevice": true},
+    {"id": "M04.device.ort-accelerators", "story": "The self-test model gives the right answer on the phone with automatic (XNNPACK) and CPU-only", "check": "instrumented:ModelRuntimeDeviceTest#selftestModelIsCorrectOnEveryAccelerator", "needsDevice": true},
+    {"id": "M04.device.ort-broken-model", "story": "A file that is not a model fails on both accelerators without crashing", "check": "instrumented:ModelRuntimeDeviceTest#brokenModelFailsCleanly", "needsDevice": true},
+    {"id": "M04.device.load-unload-20", "story": "AC: loading/unloading a 16 MB model 20 times leaks no native memory (allocated growth < 8 MB, dumpsys Native Heap growth < 16 MB, 0 sessions open); numbers ortLoadUnloadNativeGrowthMb, ortLoadUnloadNativePssGrowthMb, ortLoadMs", "check": "instrumented:ModelRuntimeDeviceTest#loadUnloadTwentyTimesLeaksNoNativeMemory + meminfo", "needsDevice": true},
+    {"id": "M04.device.download-corrupt", "story": "AC on the phone: a corrupted download is detected and redone; the installed file loads and passes the self-test", "check": "instrumented:ModelDownloadDeviceTest#corruptedDownloadIsDetectedAndRedone", "needsDevice": true},
+    {"id": "M04.device.download-resume", "story": "An interrupted download resumes on the phone with a Range request", "check": "instrumented:ModelDownloadDeviceTest#interruptedDownloadResumes", "needsDevice": true},
+    {"id": "M04.device.storage-screen", "story": "Settings > Storage opens on the phone with the model list, switches and disk use", "check": "instrumented:StorageScreenDeviceTest#storageScreenShowsModelsSettingsAndUsage", "needsDevice": true},
+    {"id": "M04.device.e2e-download", "story": "Real flow: download the self-test model from GitHub through WorkManager, Check (load + correct answer), Delete (number selftestDownloadMs)", "check": "instrumented:StorageScreenDeviceTest#downloadCheckAndDeleteTheSelftestModel -e mtlNetwork true", "needsDevice": true},
+    {"id": "M04.app.screens", "story": "Screenshots of the Storage screen before and after a check from the phone", "check": "adb pull of M04-*.png (>= 2) into the evidence zip", "needsDevice": true}
+  ]
+}

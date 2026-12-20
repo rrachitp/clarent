@@ -22,6 +22,9 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                     buildConfigField("String", "APP_NAME", "\"${brand.getProperty("appName")}\"")
                     buildConfigField("String", "LOG_FILE_PREFIX", "\"${brand.getProperty("logFilePrefix")}\"")
                     buildConfigField("String", "REPO_NAME", "\"${brand.getProperty("repoName")}\"")
+                    buildConfigField("String", "GITHUB_OWNER", "\"${brand.getProperty("githubOwner")}\"")
+                    // ONNX Runtime ships native code for 4 ABIs (~145 MB); phones are arm64, CI emulators x86_64 (M04).
+                    ndk.abiFilters += listOf("arm64-v8a", "x86_64")
                 }
                 buildFeatures {
                     buildConfig = true

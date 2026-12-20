@@ -19,12 +19,12 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M03 built and delivered (20 Dec 2026, `apply_M03.ps1` → `2492391`); CI run 50630932194 failed one old emulator test (NavigationDeviceTest opened the Library settings category, which M03 replaced), fixed by `apply_M03fix.ps1` (`d91c3aa`). Checker run 21:26: 59 PASS, 1 FAIL (picker test: Back inside Mihon's folder on a real phone), fixed by `apply_M03fix2.ps1` (`91f73fb`). Checker run 22:51: all 27 M03 claims PASS; only idle PSS flagged (window frame buffers, not app memory), handled by checker 1.3.1 in `apply_M03fix3.ps1`; one more run should say ALL GOOD, then M04.** M02 verified (`5a3b3e3`, CI 50615586664, ALL GOOD 35/35), M01 verified (`4ee0680`). Next chat: verify M03 from the response file, then **M04** |
-| Version | none yet (first tag will be `v0.1.0` after M03) |
+| Status | **M04 built and delivered (21 Dec 2026, `apply_M04.ps1` on top of `3630c2b`); waiting for CI green + checker 1.4.0 ALL GOOD on the S25.** M03 verified on the S25 (21 Dec 2026, commit `3630c2b`, CI run 50661464006, checker 1.3.1 ALL GOOD 63/63). M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next chat: verify M04 from the response file, then **M05** |
+| Version | none yet. `v0.1.0` was planned after M03, but no release workflow exists until M15, so no tag was made; tag `3630c2b` or later by hand if wanted |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
 | Translation | Gemini API (your key + model picker filled from the live model list) and on-device LLM (LiteRT-LM), with a fallback chain |
-| Stack | Kotlin, Jetpack Compose + Material 3, Navigation 3, Material Color Utilities (theme engine), Hilt, Room, DataStore, WorkManager, ONNX Runtime (vision models), LiteRT-LM (on-device LLM), Tink + Android Keystore (secrets) |
+| Stack | Kotlin, Jetpack Compose + Material 3, Navigation 3, Material Color Utilities (theme engine), Hilt, Room, DataStore, WorkManager + OkHttp (model downloads), ONNX Runtime 1.32 (vision models, XNNPACK → CPU), LiteRT-LM (on-device LLM), Tink + Android Keystore (secrets) |
 | Testing | JVM unit tests, Robolectric, screenshot tests (phone/foldable/tablet × light/dark), emulator tests in CI, and the **PowerShell output checker** on your phone over adb (TESTING.md) |
 | Playbook | Follows `GITHUB_PLAYBOOK.md` except the Windows desktop rule (approved Android exception, Dec 2026) |
 
@@ -96,8 +96,8 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 |---|---|---|
 | M01 | Foundation: repo, build, CI, logging, checker v0 | ✅ verified 2026-12-20 |
 | M02 | Design system and adaptive app shell | ✅ verified 2026-12-20 |
-| M03 | Mihon storage integration and library | 🔨 built 2026-12-20, awaiting phone verification |
-| M04 | Model manager and ML runtime | ⏳ |
+| M03 | Mihon storage integration and library | ✅ verified 2026-12-21 |
+| M04 | Model manager and ML runtime | 🔨 built 2026-12-21, awaiting phone verification |
 | M05 | Text and bubble detection | ⏳ |
 | M06 | OCR and reading order | ⏳ |
 | M07 | Translation core and Gemini provider | ⏳ |
@@ -141,15 +141,17 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] Room 3 database (`:core:database`, 3.0.3): series, chapters, pages, jobs; exported schema v1; `DatabaseMigrationTest` (MigrationTestHelper) + `SchemaGuardTest`.
 - [x] Library tab (`:feature:library`): cover grid compact/comfortable/list with word badges (EN n / n / ⚠ n), search, filter (status, language), sort (title, latest, chapters, not translated), pull to rescan, every empty/error state; covers from the first page (Coil 3, 40 MB disk cap). Series screen: chapter list, long-press multi-select (select all / invert / clear); Translate shows "arrives later" until M11.
 - [x] Checker 1.3.0: `milestones/M03.ps1`, `manifests/M03.json` (28 claims: 18 CI-proven, 10 on the phone; incl. fixes `M03.fix.nav-test-category`, `M03.fix.picker-back`, `M03.fix.memory-breakdown`), one-time prompt to pick the folder (`-NoPrompt` to disable), real-folder count vs adb listing, read-only fingerprint, numbers `scan500Ms`, `rescan500Ms`, `mihonScanMs`, `mihonRescanMs`.
-- [ ] Verified on the S25 (next chat, from the response file).
+- [x] Verified on the S25: CI run 50661464006 green; `clarent-response-M03-2026-12-20_2358.txt` says ALL GOOD (PASS 63, 0 FAIL/SKIP, checker 1.3.1, commit `3630c2b`). Took 3 follow-up fixes (nav test category, picker Back inside Mihon's folder, memory breakdown in the checker) plus a chapter-tap message. Numbers: 500 chapters scan+save 516 ms, rescan 33 ms; real folder scan 30 ms; cold start 249 ms; idle PSS 139 MB = app 99 MB + window buffers 40 MB.
 - AC: 500-chapter fake library: budget 10 s on CI JVM (sandbox: 40 ms full, 4 ms rescan), 6 s scan+save / 1.5 s rescan on the phone (S25: 515 ms / 33 ms, checker run 2026-12-20 21:26); malicious fixtures rejected (JVM + phone); real Mihon folder checked read-only by the checker.
 
 ### M04 · Model manager and ML runtime
-- [ ] Model manifest (JSON in the repo, overridable): id, purpose, version, URL, size, SHA-256, licence, min RAM.
-- [ ] Downloads via WorkManager: resumable, Wi-Fi-only option, checksum verification, atomic install, delete, storage usage screen.
-- [ ] `:ml:runtime`: ONNX Runtime sessions with execution-provider selection (NNAPI/XNNPACK/CPU) and fallback; one owner per session; load/unload API.
-- [ ] Memory budget service: reads device RAM and `onTrimMemory`; refuses to load a model that won't fit and tells the user why.
-- AC: a corrupted download is detected and redone; loading/unloading 20 times leaks no native memory (checker meminfo).
+- [x] Model manifest (`ml/runtime/src/main/assets/models/manifest.json`, schema 1): id, purpose, version, format, URL, size, SHA-256, licence, min RAM, memory need; `{repoRaw}` placeholder (brand guard); overridable by `Android/data/<app>/files/models/manifest.json` (same validation: HTTPS only, real SHA-256, unique ids; an invalid override is ignored and the Storage screen says why). Self-test model `models/selftest/selftest-matmul-v1.onnx` (256 KB, MIT, generated by `OnnxModels`).
+- [x] Downloads via WorkManager 2.12 (Hilt workers, on-demand init): resumable (Range + If-Range into `no_backup/models/.partial`), Wi-Fi-only option (default on, `UNMETERED`), backoff retries, free-space check, SHA-256 verification with one redo, atomic install (rename + `installed.json` rename, `recover()` for crash leftovers), delete; **Settings > Storage** screen (`:feature:models`): every model state in words, download/cancel/check/delete, Wi-Fi only + XNNPACK switches, storage used (models, partial, cover cache with Clear, logs, free).
+- [x] `:ml:runtime`: ONNX Runtime 1.32 sessions with provider selection **XNNPACK → CPU** and fallback (NNAPI left out: deprecated in Android 15, ADR 0008); `ModelSession` with one owner, idempotent close that waits for a running inference; open-session registry; load/unload API (`ModelRuntime.open` / `close`). ONNX Runtime's start-up telemetry provider removed, telemetry off.
+- [x] Memory budget (`MemoryPolicy` + `AndroidMemoryBudget`): device RAM (`ActivityManager.MemoryInfo`) and `onTrimMemory` (UI_HIDDEN, BACKGROUND); refuses a model that won't fit (too little RAM, not enough free now, system pressure) and tells the user why (Check on the Storage screen).
+- [x] Checker 1.4.0: `milestones/M04.ps1`, `manifests/M04.json` (22 claims: 13 CI-proven, 9 on the phone), instrumentation arguments (`-e mtlNetwork true` for the real download), numbers `ortLoadUnloadNativeGrowthMb`, `ortLoadUnloadNativePssGrowthMb`, `ortLoadMs`, `selftestDownloadMs`; a skipped phone check of any milestone now gives NOT VERIFIED.
+- [ ] Verified on the S25 (next chat, from the response file).
+- AC: a corrupted download is detected and redone (JVM `ModelDownloaderTest` + phone `ModelDownloadDeviceTest`); loading/unloading 20 times leaks no native memory (`ModelRuntimeDeviceTest`: 16 MB model, allocated native heap growth < 8 MB, dumpsys Native Heap growth < 16 MB, 0 sessions open; read by the checker).
 
 ### M05 · Text and bubble detection
 - [ ] Detector for speech bubbles and text regions (choose the model in an ADR after comparing current options; tiling with overlap for tall manhua/webtoon strips).
@@ -251,3 +253,4 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | 2026-12-20 | Screenshot tests record images and fail on clipped text; golden comparison deferred (ADR 0006). |
 | 2026-12-20 | New modules: `:core:model`, `:core:designsystem`, `:core:data`, `:core:navigation`, `:core:testing`, `:feature:more`, `:feature:settings`. Library/Queue/Glossary stay placeholders in `:app` until their milestones. |
 | 2026-12-20 | M03: Room 3 (`androidx.room3` 3.0.3, framework SQLite driver) instead of Room 2.8; own `SafeZip` reader; SAF via DocumentsContract; Coil 3.7.0 for covers; Turbine 1.2.1 for flow tests (ADR 0007). New modules `:core:storage`, `:core:database`, `:core:fixtures` (JVM), `:feature:onboarding`, `:feature:library` (Library + Series in one module). Library scan runs in an app-scope coroutine for now; periodic scans move to WorkManager in M11. |
+| 2026-12-21 | M04: ONNX Runtime 1.32.0 (XNNPACK → CPU; NNAPI not used, deprecated in Android 15; QNN evaluated in M05), its telemetry provider removed; WorkManager 2.12.0 with androidx.hilt hilt-work 1.4.0 (on-demand init); OkHttp 5.5.1 (+ mockwebserver3/okhttp-tls in tests); only arm64-v8a + x86_64 packaged (ADR 0008). New modules `:ml:runtime`, `:feature:models`. Features may use `:ml:runtime`'s `ModelManager` API (DESIGN.md §3). |

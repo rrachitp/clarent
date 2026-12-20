@@ -28,6 +28,23 @@
     "pssAppIdleMb": {
       "regressPct": 25,
       "higherIsBetter": false
+    },
+    "ortLoadUnloadNativeGrowthMb": {
+      "max": 8,
+      "higherIsBetter": false
+    },
+    "ortLoadUnloadNativePssGrowthMb": {
+      "max": 16,
+      "higherIsBetter": false
+    },
+    "ortLoadMs": {
+      "max": 2000,
+      "regressPct": 100,
+      "higherIsBetter": false
+    },
+    "selftestDownloadMs": {
+      "max": 120000,
+      "higherIsBetter": false
     }
   }
 }

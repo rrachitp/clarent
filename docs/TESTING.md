@@ -50,6 +50,16 @@ then builds the next milestone and delivers its own manifest. Repeat.
   350 MB) and its breakdown: `pssAppIdleMb` (total minus EGL mtrack), `windowBuffersIdleMb` (EGL mtrack: the window's
   frame buffers, 2 on a still screen and up to 4 after animation), `javaHeapIdleMb`, `codeIdleMb`, `graphicsIdleMb`.
   The regression check follows `pssAppIdleMb`, so extra frame buffers alone are not reported as a regression.
+- **Models and the network (checker 1.4.0, M04):** device tests can get instrumentation arguments
+  (`Invoke-InstrumentedClass ... @{ mtlNetwork = 'true' }`). Only the phone checker passes `mtlNetwork=true`, so the
+  real download of the self-test model from GitHub (`StorageScreenDeviceTest#downloadCheckAndDeleteTheSelftestModel`)
+  runs on the phone and is skipped on CI emulators. Downloads with corrupted or interrupted data run against a local
+  HTTPS MockWebServer inside the test (no internet needed). The 20x load/unload leak check records allocated native
+  heap and the process's own `dumpsys meminfo` Native Heap before and after (`M04-loadunload.json`); the checker fails
+  the claim at 8 MB / 16 MB growth or any session left open. The test leaves your own models alone (it restores the
+  self-test model if you had it, and your Wi-Fi-only choice).
+- **Verdict (checker 1.4.0):** a skipped phone check of *any* milestone in the run (not only the newest) gives
+  NOT VERIFIED, because an untested earlier claim is not a pass either.
 - **Baselines:** each run saves its numbers to `checker/baselines/` on your PC. The next run compares memory,
   speed and accuracy, and flags regressions beyond the tolerance in `expectations.json`.
 
@@ -59,7 +69,7 @@ then builds the next milestone and delivers its own manifest. Repeat.
 
 | Layer | Runs where | What it covers |
 |---|---|---|
-| Unit tests (JVM) | CI + local | Pipeline logic, prompt builder, JSON validation, glossary, ZIP guards (22 hostile fixtures from `:core:fixtures`), scanner, 500-chapter budget, redactor, theme maths |
+| Unit tests (JVM) | CI + local | Model manifest/store/downloader (local HTTPS server), memory policy, runtime fallback, pipeline logic, prompt builder, JSON validation, glossary, ZIP guards (22 hostile fixtures from `:core:fixtures`), scanner, 500-chapter budget, redactor, theme maths |
 | Robolectric | CI | ViewModels, Room (DAO + MigrationTestHelper + schema guard), DataStore, repositories, WorkManager logic |
 | Screenshot tests | CI | Every screen on phone / foldable / tablet × light / dark / AMOLED × font 1.0 / 2.0 (Roborazzi on Robolectric native graphics, record-only; every render must have no clipped text; images in the `screenshots` CI artifact; ADR 0006) |
 | Emulator tests | CI (API 31 + newest) | UI flows (Compose UI test + UI Automator), fake translation provider, fixture chapters |

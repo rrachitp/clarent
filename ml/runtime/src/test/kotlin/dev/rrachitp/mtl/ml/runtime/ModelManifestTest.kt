@@ -1,0 +1,119 @@
+package dev.rrachitp.mtl.ml.runtime
+
+import com.google.common.truth.Truth.assertThat
+import dev.rrachitp.mtl.core.fixtures.OnnxModels
+import dev.rrachitp.mtl.ml.runtime.download.ModelDownloader
+import dev.rrachitp.mtl.ml.runtime.manifest.ManifestException
+import dev.rrachitp.mtl.ml.runtime.manifest.ManifestSource
+import dev.rrachitp.mtl.ml.runtime.manifest.ModelCatalog
+import dev.rrachitp.mtl.ml.runtime.manifest.ModelManifestParser
+import dev.rrachitp.mtl.ml.runtime.manifest.ModelPurpose
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertThrows
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+/** M04.manifest: the model list format, its validation and the override file. */
+class ModelManifestTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private val raw = "https://raw.githubusercontent.com/owner/repo/main"
+
+    private fun entry(
+        id: String = "det-1",
+        url: String = "https://example.org/m.onnx",
+        sha: String = "a".repeat(64),
+        purpose: String = "detection",
+        size: Long = 1000,
+        extra: String = "",
+    ) = """{"id":"$id","name":"Detector","purpose":"$purpose","version":"1.0","format":"onnx","url":"$url","sizeBytes":$size,"sha256":"$sha","licence":"Apache-2.0","minRamMb":3000,"memoryMb":120$extra}"""
+
+    private fun manifest(vararg entries: String) = """{"schema":1,"models":[${entries.joinToString(",")}]}"""
+
+    @Test
+    fun parsesEveryFieldAndExpandsTheRepoPlaceholder() {
+        val specs = ModelManifestParser.parse(manifest(entry(url = "{repoRaw}/models/x.onnx", sha = "AB".repeat(32), extra = ",\"licenceUrl\":\"{repoRaw}/LICENSE\",\"source\":\" test \"")), raw)
+        val s = specs.single()
+        assertThat(s.url).isEqualTo("$raw/models/x.onnx")
+        assertThat(s.licenceUrl).isEqualTo("$raw/LICENSE")
+        assertThat(s.sha256).isEqualTo("ab".repeat(32))
+        assertThat(s.purpose).isEqualTo(ModelPurpose.DETECTION)
+        assertThat(s.fileName).isEqualTo("model.onnx")
+        assertThat(s.source).isEqualTo("test")
+        assertThat(s.minRamMb).isEqualTo(3000)
+        assertThat(s.memoryMb).isEqualTo(120)
+    }
+
+    @Test
+    fun refusesUnsafeOrBrokenEntries() {
+        val cases =
+            mapOf(
+                "plain http" to manifest(entry(url = "http://example.org/m.onnx")),
+                "file url" to manifest(entry(url = "file:///sdcard/m.onnx")),
+                "short sha" to manifest(entry(sha = "abc")),
+                "non-hex sha" to manifest(entry(sha = "z".repeat(64))),
+                "unknown purpose" to manifest(entry(purpose = "mining")),
+                "id with slash" to manifest(entry(id = "../evil")),
+                "zero size" to manifest(entry(size = 0)),
+                "too big" to manifest(entry(size = ModelManifestParser.MAX_SIZE_BYTES + 1)),
+                "duplicate id" to manifest(entry(), entry()),
+                "wrong schema" to """{"schema":2,"models":[]}""",
+                "not json" to "models: none",
+            )
+        for ((name, text) in cases) {
+            val e = assertThrows(name, ManifestException::class.java) { ModelManifestParser.parse(text, raw) }
+            assertThat(e.message).isNotEmpty()
+        }
+    }
+
+    @Test
+    fun overrideReplacesSameIdAndAddsNewOnes() {
+        val base = ModelManifestParser.parse(manifest(entry(id = "m-a"), entry(id = "m-b")), raw)
+        val extra = ModelManifestParser.parse(manifest(entry(id = "m-b", size = 5), entry(id = "m-c")), raw)
+        val merged = ModelManifestParser.merge(base, extra)
+        assertThat(merged.models.map { it.id }).containsExactly("m-a", "m-b", "m-c").inOrder()
+        assertThat(merged.find("m-b")!!.sizeBytes).isEqualTo(5)
+        assertThat(merged.source).isEqualTo(ManifestSource.Override(replaced = 1, added = 1))
+    }
+
+    @Test
+    fun catalogUsesTheOverrideFileOrSaysWhyItWasIgnored() = runTest {
+        val file = File(tmp.root, "manifest.json")
+        val catalog = ModelCatalog({ manifest(entry(id = "m-a")) }, { file }, raw)
+        assertThat(catalog.manifest().source).isEqualTo(ManifestSource.Bundled)
+
+        file.writeText(manifest(entry(id = "m-a", size = 7), entry(id = "m-z")))
+        val m = catalog.reload()
+        assertThat(m.models.map { it.id }).containsExactly("m-a", "m-z")
+        assertThat(m.find("m-a")!!.sizeBytes).isEqualTo(7)
+
+        file.writeText(manifest(entry(id = "m-q", url = "http://insecure.example/m.onnx")))
+        val rejected = catalog.reload()
+        assertThat(rejected.models.map { it.id }).containsExactly("m-a")
+        assertThat((rejected.source as ManifestSource.OverrideRejected).reason).contains("https")
+    }
+
+    /** The bundled list, the committed self-test file and its generator must agree (models/README.md). */
+    @Test
+    fun bundledManifestMatchesTheCommittedSelftestModel() {
+        val root = File(System.getProperty("mtl.repoRoot") ?: "../..")
+        val text = File(root, "ml/runtime/src/main/assets/models/manifest.json").readText()
+        val specs = ModelManifestParser.parse(text, raw)
+        val selftest = specs.single { it.purpose == ModelPurpose.SELFTEST }
+        assertThat(selftest.url).isEqualTo("$raw/models/selftest/selftest-matmul-v1.onnx")
+        val file = File(root, "models/selftest/selftest-matmul-v1.onnx")
+        assertThat(file.length()).isEqualTo(selftest.sizeBytes)
+        assertThat(ModelDownloader.sha256(file)).isEqualTo(selftest.sha256)
+        assertThat(file.readBytes()).isEqualTo(OnnxModels.matMul(OnnxModels.SELFTEST_N))
+    }
+
+    /** The app's self-test check uses the same weights and answer as the fixture generator. */
+    @Test
+    fun selfTestAnswerMatchesTheGenerator() {
+        assertThat(SelfTest.N).isEqualTo(OnnxModels.SELFTEST_N)
+        for (i in 0 until 256 step 17) for (j in 0 until 256 step 13) assertThat(SelfTest.weight(i, j)).isEqualTo(OnnxModels.weight(i, j))
+        assertThat(SelfTest.expected).isEqualTo(OnnxModels.expectedForOnes(256))
+    }
+}

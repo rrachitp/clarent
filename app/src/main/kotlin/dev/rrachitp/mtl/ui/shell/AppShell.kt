@@ -90,7 +90,14 @@ fun AppShell(
             }
             with(screens) { featureEntries(navState) }
             moreEntries(identity, navState)
-            settingsEntries(navState, customCategories = mapOf(SettingsCategory.LIBRARY to { onBack -> screens.LibrarySettings(onBack) }))
+            settingsEntries(
+                navState,
+                customCategories =
+                mapOf(
+                    SettingsCategory.LIBRARY to { onBack -> screens.LibrarySettings(onBack) },
+                    SettingsCategory.STORAGE to { onBack -> screens.StorageSettings(onBack) },
+                ),
+            )
         }
     // Decorate every tab's stack (not just the visible one), so switching tabs keeps each tab's state.
     val entriesByTab = navState.stacks.mapValues { (_, stack) -> rememberDecoratedNavEntries(stack, decorators, provider) }

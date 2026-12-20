@@ -43,7 +43,6 @@ try {
     Assert ($r1.Text -match "DiskReadViolation inside Android's Application\.onCreate, reached from dev\.rrachitp\.mtl\.Hilt_MtlApplication\.onCreate\(Hilt_MtlApplication\.java:43\) via android\.app\.Application\.onCreate") 'Hilt super.onCreate hand-off is attributed to Android (M02.fix.strictmode-attribution)'
     Assert ($r1.Text -match '\(read: java\.io\.File\.exists') 'the frame that read the disk is named'
     Assert (Test-Path (Join-Path $r1.Dir '*evidence*.zip')) 'evidence zip written (holds strictmode.txt)'
-    Assert ($r1.Text -match 'mode: verify M03 \+ regression M01, M02') 'newest manifest verified, M01 + M02 regression-tested'
     Assert ($r1.Text -match '\[PASS\] M03\.device\.mihon-real\s+2 sources, 2 series, 5 chapters .*adb listing agrees \(5 chapters\)') 'M03 real-folder count matches the adb listing (_tmp and non-archives skipped)'
     Assert ($r1.Text -match 'refused: 1x unsafe or broken archive: UNSAFE_PATH') 'M03 lists refused archives by reason'
     Assert ($r1.Text -match '\[PASS\] M03\.device\.mihon-read-only') 'M03 Mihon folder unchanged'
@@ -52,6 +51,13 @@ try {
     Assert ($r1.Text -match 'mihonScanMs = 2[,.]?350') 'mihonScanMs number recorded'
     Assert ($r1.Text -match '\[PASS\] M03\.app\.screens\s+5 screenshots') 'M03 screenshots pulled'
     Assert ($r1.Text -match 'device: SM-S931B, Android 16 \(API 36\)') 'device info'
+    Assert ($r1.Text -match 'mode: verify M04 \+ regression M01, M02, M03') 'M04 verified, M01-M03 regression-tested'
+    Assert ($r1.Text -match '\[PASS\] M04\.device\.no-ort-telemetry') 'M04 no ONNX Runtime telemetry provider'
+    Assert ($r1.Text -match '\[PASS\] M04\.device\.load-unload-20\s+20 rounds of a 16 MB model on XNNPACK: native heap 24(\.0)? -> 24\.6 MB \(growth 0\.6 MB') 'M04 leak check reported with its numbers'
+    Assert ($r1.Text -match 'ortLoadUnloadNativePssGrowthMb = 0[,.]8') 'dumpsys Native Heap growth recorded'
+    Assert ($r1.Text -match '\[PASS\] M04\.device\.e2e-download\s+downloaded the self-test model from GitHub in 2140 ms') 'network test ran because the checker passed -e mtlNetwork true (M04.checker.args)'
+    Assert ($r1.Text -match '\[PASS\] M04\.device\.download-corrupt\s+corrupted file detected, downloaded again \(2 attempts') 'M04 corrupted download redone on the phone'
+    Assert ($r1.Text -match '\[PASS\] M04\.app\.screens\s+2 screenshots') 'M04 screenshots pulled'
 
     # 1b) M01.fix.all-skip-not-good: the first real run (2026-12-20 12:54). Phone fine, but gh fails because
     #     ci.yml is not on main yet, so nothing is installed and every claim is SKIP. Must not say ALL GOOD.
@@ -114,9 +120,9 @@ try {
 
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'
-    $env:FAKE_STRICT_APP = '1'
+    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'
     $r2 = Run-Check 'run2'
-    $env:FAKE_STRICT_APP = ''
+    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''
     Assert ($r2.Text -match '\[REGRESSION\] M02\.fix\.strictmode') 'StrictMode violation from app code fails M02.fix.strictmode (REGRESSION)'
     Assert ($r2.Text -match 'DiskWriteViolation at dev\.rrachitp\.mtl\.logging\.AppLogging') 'the app frame of the violation is named'
     Assert ($r2.Text -match 'innermost frames first:') 'the failing violation''s stack is in the response file'
@@ -130,6 +136,8 @@ try {
     Assert ($r2.Text -notmatch 'supersecret') 'secrets redacted in response'
     Assert ($r2.Text -notmatch 'AIzaSyLEAKED') 'API key never copied into response'
     Assert ($r2.Text -match 'RESULT: NEEDS FIXES') 'says NEEDS FIXES'
+    Assert ($r2.Text -match '\[REGRESSION\] M04\.device\.load-unload-20 .*growth 40(\.0)? MB.*limits: growth < 8 MB') 'a native-memory leak fails the M04 AC with its numbers'
+    Assert ($r2.Text -match '\[REGRESSION\] M04\.device\.no-ort-telemetry') 'a leftover ONNX Runtime telemetry provider fails'
 
     # 3) CI #1 (2026-12-20 13:14): latest CI run failed and no green run exists. The response file must show the
     #    real error of EVERY failed job, not the tail of a Gradle stack trace. Runs last because a NEEDS FIXES

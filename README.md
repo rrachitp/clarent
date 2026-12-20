@@ -11,8 +11,8 @@ text (OCR), translates whole pages with context (Gemini or an on-device model), 
 the English in the bubbles and saves the result as a new CBZ in Mihon's **Local source**, where you read it
 like any other series.
 
-> **Status: early development (milestone M03 of 15).** The app reads your Mihon folder and shows its downloads in a
-> Library; translation arrives in later milestones. See the [roadmap](docs/ROADMAP.md).
+> **Status: early development (milestone M04 of 15).** The app reads your Mihon folder and shows its downloads in a
+> Library, and can download, verify and run on-device models; translation arrives in later milestones. See the [roadmap](docs/ROADMAP.md).
 
 ## Screenshots
 
@@ -29,6 +29,7 @@ Phone screenshots for this README are added once the M03 checker run has taken t
 | Output checker: one PowerShell command tests the app on your phone and writes a report | ✅ M01 |
 | Mihon-style design system: Material You, 8 presets, custom colour, pure black, contrast levels; adaptive shell (Navigation 3, list-detail on tablets) | ✅ M02 |
 | Reads Mihon downloads safely (CBZ + image folders, hostile archives refused), Library with search/sort/filter, Series screen | ✅ M03 |
+| Model manager: verified, resumable downloads (Wi-Fi only option), storage screen; ONNX Runtime with XNNPACK/CPU fallback and a memory budget | ✅ M04 |
 | Bubble detection, OCR (JP + CN, vertical text) | ⏳ M05–M06 |
 | Translation: Gemini (your key + live model picker) and on-device LLM | ⏳ M07–M08 |
 | Text removal, typesetting, CBZ export to Mihon Local source | ⏳ M09–M10 |

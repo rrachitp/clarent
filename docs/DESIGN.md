@@ -36,8 +36,8 @@ Check the newest stable version of each at the start of a milestone; record it i
 | Data | Room (with migration tests), DataStore (Proto or JSON) | Structured data + settings |
 | Background | WorkManager (foreground work with the correct foreground-service type) | Survives process death |
 | Images | Coil 3 for UI; `ImageDecoder`/`BitmapRegionDecoder` with sampling for the pipeline | Memory-safe decoding |
-| Networking | OkHttp + kotlinx.serialization (or Ktor) | Small, well-tested |
-| Vision models | ONNX Runtime for Android (NNAPI/XNNPACK/CPU) | Official ONNX exports exist for PP-OCRv5 |
+| Networking | OkHttp 5 + kotlinx.serialization (model downloads since M04) | Small, well-tested |
+| Vision models | ONNX Runtime for Android (XNNPACK → CPU; NNAPI is deprecated since Android 15, ADR 0008) | Official ONNX exports exist for PP-OCRv5 |
 | On-device LLM | LiteRT-LM (Kotlin API, GPU/NPU/CPU) | Google's current on-device LLM runtime; replaces the older MediaPipe LLM Inference path |
 | Secrets | Tink AEAD with a key in Android Keystore, stored in DataStore | `EncryptedSharedPreferences` (security-crypto) is deprecated |
 | Logging | Own `Log` facade in `:core:logging` (no third-party analytics) | Privacy, redaction control |
@@ -68,7 +68,7 @@ clarent/
 │   ├── security/                 # Tink/Keystore secret store
 │   └── testing/                  # Compose test helpers, screenshot matrix, no-clipped-text check
 ├── ml/
-│   ├── runtime/                  # ONNX sessions, memory budget, model manager
+│   ├── runtime/                  # model list, downloads (WorkManager), model store, ONNX sessions, memory budget
 │   ├── detect/                   # bubble/text detection
 │   ├── ocr/                      # recognition, grouping, reading order, language id
 │   ├── inpaint/                  # text removal
@@ -79,14 +79,16 @@ clarent/
 │   └── ondevice/                 # LiteRT-LM provider + model catalog
 ├── pipeline/                     # orchestrates page → detect → ocr → translate → inpaint → typeset → export
 ├── feature/
-│   ├── onboarding/  library/ (Library + Series)  queue/  review/  glossary/  settings/  more/  quick/
+│   ├── onboarding/  library/ (Library + Series)  models/ (Settings > Storage)  queue/  review/  glossary/  settings/  more/  quick/
 ├── benchmark/                    # macrobenchmarks, baseline profile generator
 ├── checker/                      # PowerShell output checker (TESTING.md)
+├── models/                       # small model files served from the repo (self-test); list in ml/runtime assets
 ├── tools/eval/                   # evaluation harness (JVM/Python), not shipped in the APK
 └── docs/                         # ROADMAP, DESIGN, TESTING, WORKLOG copies, ADRs, screenshots
 ```
 
-**Dependency rules (checked by a Gradle task):** `feature:*` → `core:*`, `pipeline`, `translate:api`;
+**Dependency rules (checked by a Gradle task):** `feature:*` → `core:*`, `pipeline`, `translate:api`, and the
+`ModelManager` API of `ml:runtime` (only `:feature:models`, the Storage screen, since M04);
 `ml:*` and `translate:*` never depend on `feature:*` or Compose; `core:model` depends on nothing. Features talk
 to each other only through navigation keys.
 
@@ -143,6 +145,24 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
 
 ---
 
+### 4.6 Model manager and ML runtime (built in M04, ADR 0008)
+- **Model list:** `ml/runtime/src/main/assets/models/manifest.json` (schema 1: id, name, purpose, version, format,
+  URL, size, SHA-256, licence, min RAM, memory need). `{repoRaw}` is replaced with the repo's raw-file base from
+  `brand.properties`. A file `Android/data/<app>/files/models/manifest.json` overrides or adds entries after the same
+  validation; `ModelCatalog` reads it on a background thread and reports `ManifestSource`.
+- **Store:** `no_backup/models/<id>/<version>/model.<format>` + `installed.json` (written last, atomically);
+  partial downloads in `.partial/` with a JSON note of what they belong to. `recover()` removes crash leftovers.
+- **Downloads:** `ModelDownloadWorker` (one unique WorkManager job per model, Hilt worker, on-demand WorkManager
+  init) runs `ModelDownloader`: HTTPS only, free-space check, Range/If-Range resume, whole-file SHA-256 before
+  install, one redo on mismatch, retryable vs final failures (shown in words). Wi-Fi only = `UNMETERED`.
+- **Runtime:** `ModelRuntime.open(spec, model, preference)` asks the memory budget, then tries XNNPACK and CPU
+  (`InferenceEngine`; `OrtInferenceEngine` is ONNX Runtime) and returns a `ModelSession` owned by the caller
+  (`use {}`), or a typed refusal/failure. `openSessions` lists what is open. ONNX Runtime telemetry is off and its
+  start-up provider removed from the manifest.
+- **UI:** `ModelManager` (entries flow = manifest + store + work state; download, cancel, delete, check, disk use)
+  backs Settings > Storage (`:feature:models`). "Check" loads the model, runs the self-test model's known answer,
+  and unloads.
+
 ## 5. UI design (Mihon-inspired)
 
 Inspired by Mihon's look and SpotiFLAC's settings; **no code or assets copied** (Mihon is Apache-2.0; if any
@@ -194,12 +214,15 @@ landscape, multi-window and foldable postures are all tested with screenshots.
 
 ## 6. Memory management
 
-- **Budget:** at start, compute a budget from `ActivityManager.MemoryInfo` and `memoryClass`; every stage asks
-  the budget service before loading a model or decoding a large page.
+- **Budget (M04):** `MemoryPolicy` decides from `ActivityManager.MemoryInfo` (total, available, kill threshold,
+  low-memory flag) and the last trim level: the model's `minRamMb` (10% slack), at most half the RAM, only small
+  models (≤ 64 MB) under pressure, model + 25% headroom (≥ 64 MB) above the threshold. Every stage asks before
+  loading a model (and, from M05, before decoding a large page). Refusals are typed and shown in words.
 - **Images:** decode with `inSampleSize`/target sizes; process tall pages in tiles with overlap via
   `BitmapRegionDecoder`; reuse bitmaps from a small bounded pool; recycle work bitmaps in `finally` blocks.
 - **Native memory (ONNX/LiteRT):** every session lives in an `AutoCloseable` owner used with `use {}`; one
-  heavy model in memory at a time by default; release on `onTrimMemory(TRIM_MEMORY_UI_HIDDEN / RUNNING_LOW)`.
+  heavy model in memory at a time by default; `AndroidMemoryBudget` listens to `onTrimMemory` (Android 14+ only
+  delivers UI_HIDDEN and BACKGROUND; the other levels are deprecated) and tells its listeners, so owners release.
 - **Streaming I/O:** CBZ read and write stream page by page; a chapter is never fully held in memory.
 - **Caches:** all caches have size limits (LRU by bytes); thumbnails on disk with a cap the user can clear.
 - **Coroutines:** structured concurrency only (no `GlobalScope`); cancellation checked between pages and stages.
@@ -213,7 +236,7 @@ landscape, multi-window and foldable postures are all tested with screenshots.
 - **API keys:** encrypted with Tink AEAD using a key in Android Keystore; never logged, never exported, excluded
   from Auto Backup and device transfer (`dataExtractionRules`); shown masked; delete button.
 - **Network:** HTTPS only (`cleartextTrafficPermitted=false`), global offline switch, no third-party trackers;
-  model downloads verified by SHA-256 from the manifest before use.
+  model downloads verified by SHA-256 from the manifest before use; ONNX Runtime's telemetry is removed and off.
 - **Files:** SAF tree access only; `SafeZip` guards against zip-slip, zip bombs (5000 entries, 128 MiB per entry,
   1 GiB total, 100:1 ratio above 1 MiB, overlapping entries, sizes that lie), encryption, ZIP64, multi-disk, CRC
   errors; pages over 65 000 px on a side or 150 MP are refused from their header; ComicInfo.xml never expands

@@ -176,11 +176,14 @@ function Invoke-AdbShell {
 }
 
 # Runs one instrumented test class (cached per class) and returns test-name -> result objects.
+# -Arguments adds instrumentation arguments ("-e name value" pairs, e.g. @{ mtlNetwork = 'true' } since checker 1.4.0).
 function Invoke-InstrumentedClass {
-    param([Parameter(Mandatory)] $Ctx, [Parameter(Mandatory)][string]$Class)
+    param([Parameter(Mandatory)] $Ctx, [Parameter(Mandatory)][string]$Class, [hashtable]$Arguments = @{})
     if ($Ctx.InstrumentCache.ContainsKey($Class)) { return $Ctx.InstrumentCache[$Class] }
     $runner = "{0}/androidx.test.runner.AndroidJUnitRunner" -f $Ctx.TestPackage
-    $r = Invoke-Adb $Ctx 'shell' "am instrument -w -r -e class $Class $runner"
+    $extra = ''
+    foreach ($k in ($Arguments.Keys | Sort-Object)) { $extra += ("-e {0} {1} " -f $k, $Arguments[$k]) }
+    $r = Invoke-Adb $Ctx 'shell' "am instrument -w -r $extra-e class $Class $runner"
     $results = @{}
     $current = @{}
     foreach ($line in ($r.Output -split "`n")) {

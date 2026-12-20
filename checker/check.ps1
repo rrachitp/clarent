@@ -23,7 +23,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$checkerVersion = '1.3.1'
+$checkerVersion = '1.4.0'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 . (Join-Path $PSScriptRoot 'lib\Common.ps1')
 
@@ -261,10 +261,12 @@ $skip = @($ctx.Results | Where-Object { $_.Status -eq 'SKIP' }).Count
 #   be checked must never read as ALL GOOD (M01.fix.all-skip-not-good).
 # ALL GOOD (exit 0): otherwise.
 $targetIds = @($target.claims | ForEach-Object { $_.id })
-$deviceIds = @($target.claims | Where-Object { ($_.PSObject.Properties.Name -contains 'needsDevice') -and $_.needsDevice } | ForEach-Object { $_.id })
+# Phone claims of every milestone that ran count (checker 1.4.0): a skipped earlier-milestone phone check (e.g. M03's
+# real Mihon folder before it is picked) is untested too, so it can't be ALL GOOD.
+$deviceIds = @($toRun | ForEach-Object { $_.claims } | Where-Object { ($_.PSObject.Properties.Name -contains 'needsDevice') -and $_.needsDevice } | ForEach-Object { $_.id })
 $targetResults = @($ctx.Results | Where-Object { $targetIds -contains $_.Id })
 $targetPass = @($targetResults | Where-Object { $_.Status -eq 'PASS' }).Count
-$unverified = @($targetResults | Where-Object { $_.Status -eq 'SKIP' -and $deviceIds -contains $_.Id } | ForEach-Object { $_.Id })
+$unverified = @($ctx.Results | Where-Object { $_.Status -eq 'SKIP' -and $deviceIds -contains $_.Id } | ForEach-Object { $_.Id })
 $notVerifiedReasons = @()
 if ($ctx.DryRun) { $notVerifiedReasons += 'dry run (no phone, no CI)' }
 elseif (-not $installed) { $notVerifiedReasons += 'the app was not installed on the phone (see ENVIRONMENT PROBLEMS)' }

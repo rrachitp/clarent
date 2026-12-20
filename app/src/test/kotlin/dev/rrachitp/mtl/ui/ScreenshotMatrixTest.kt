@@ -26,6 +26,7 @@ import dev.rrachitp.mtl.core.testing.ScreenshotConfig
 import dev.rrachitp.mtl.core.testing.ScreenshotFrame
 import dev.rrachitp.mtl.core.testing.assertNoClippedText
 import dev.rrachitp.mtl.feature.library.LibraryOptions
+import dev.rrachitp.mtl.feature.models.StorageSamples
 import dev.rrachitp.mtl.feature.onboarding.FolderUiState
 import dev.rrachitp.mtl.feature.onboarding.OnboardingScreen
 import dev.rrachitp.mtl.feature.settings.AppearanceContent
@@ -40,7 +41,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Screenshot matrix (M02, extended in M03): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
+ * Screenshot matrix (M02, extended in M03 and M04): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
  * Each render is saved under app/build/outputs/roborazzi/ (CI artifact "screenshots") and must have no clipped text.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -122,6 +123,17 @@ class ScreenshotMatrixTest(
         capture("onboarding_found")
     }
 
+    // ---- M04: Settings > Storage (models in every state, check result, refusal, delete confirmation) ----
+    @Test fun storage() = shell("storage", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.STORAGE)))
+
+    @Test
+    fun storageRefusedDeleting() = shell(
+        "storage_refused_delete",
+        MoreKey,
+        listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.STORAGE)),
+        TestFeatureScreens(storage = StorageSamples.refusedAndDeleting()),
+    )
+
     @Test fun queue() = shell("queue", QueueKey)
 
     @Test fun glossary() = shell("glossary", GlossaryKey)
@@ -146,7 +158,13 @@ class ScreenshotMatrixTest(
         capture("appearance_custom")
     }
 
-    private fun prefix(screen: String) = if (screen == "library" || screen.startsWith("library_") || screen.startsWith("series") || screen.startsWith("onboarding") || screen.startsWith("mihon")) "M03" else "M02"
+    private fun prefix(screen: String) = if (screen.startsWith("storage")) {
+        "M04"
+    } else if (screen == "library" || screen.startsWith("library_") || screen.startsWith("series") || screen.startsWith("onboarding") || screen.startsWith("mihon")) {
+        "M03"
+    } else {
+        "M02"
+    }
 
     companion object {
         @JvmStatic

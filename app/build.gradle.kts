@@ -26,6 +26,8 @@ dependencies {
     implementation(project(":feature:settings"))
     implementation(project(":feature:onboarding"))
     implementation(project(":feature:library"))
+    implementation(project(":feature:models"))
+    implementation(project(":ml:runtime"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -40,6 +42,8 @@ dependencies {
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.hilt.work)
 
     debugImplementation(libs.leakcanary)
     debugImplementation(libs.compose.ui.test.manifest)
@@ -55,4 +59,7 @@ dependencies {
     androidTestImplementation(project(":core:fixtures"))
     androidTestImplementation(project(":core:database"))
     androidTestImplementation(libs.kotlinx.coroutines.android)
+    androidTestImplementation(project(":ml:runtime"))
+    androidTestImplementation(libs.mockwebserver3)
+    androidTestImplementation(libs.okhttp.tls)
 }

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_title">Storage</string>
+    <string name="storage_models_group">On-device models</string>
+    <string name="storage_models_explain">Text detection, OCR and other models run on your phone. They are downloaded once and checked before use.</string>
+    <string name="storage_downloads_group">Downloads and runtime</string>
+    <string name="storage_usage_group">Storage used</string>
+
+    <!-- One model -->
+    <string name="model_details">%1$s · %2$s · %3$s</string>
+    <string name="model_version">Version %1$s</string>
+    <string name="purpose_selftest">Test model</string>
+    <string name="purpose_detection">Text detection</string>
+    <string name="purpose_ocr">Text recognition (OCR)</string>
+    <string name="purpose_inpainting">Text removal</string>
+    <string name="purpose_translation">Translation</string>
+
+    <string name="badge_installed">Installed</string>
+    <string name="badge_installed_desc">Model installed</string>
+    <string name="badge_not_downloaded">Not downloaded</string>
+    <string name="badge_not_downloaded_desc">Model not downloaded yet</string>
+    <string name="badge_downloading">Downloading</string>
+    <string name="badge_downloading_desc">Model is downloading</string>
+    <string name="badge_waiting">Waiting</string>
+    <string name="badge_waiting_desc">Download is waiting to start</string>
+    <string name="badge_failed">Failed</string>
+    <string name="badge_failed_desc">Download failed</string>
+    <string name="badge_update">Update</string>
+    <string name="badge_update_desc">A newer version of this model is available</string>
+
+    <string name="model_progress">%1$s of %2$s</string>
+    <string name="model_waiting_wifi">Waiting for Wi-Fi. Turn off \"Download on Wi-Fi only\" to use mobile data.</string>
+    <string name="model_waiting_network">Waiting for a network connection.</string>
+    <string name="model_retrying">Connection problem. Trying again shortly (attempt %1$d).</string>
+    <string name="model_update_available">Version %1$s is available.</string>
+
+    <string name="action_download">Download</string>
+    <string name="action_update">Update</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_check">Check</string>
+    <string name="action_clear">Clear</string>
+
+    <!-- Download failures -->
+    <string name="fail_http">The server answered %1$d. Try again later.</string>
+    <string name="fail_http_missing">The file is not on the server (%1$d). The app may need an update.</string>
+    <string name="fail_network">The connection failed (%1$s). Try again when you are online.</string>
+    <string name="fail_checksum">The file was damaged in transfer twice, so it was not installed. Try again later.</string>
+    <string name="fail_size">The server sent a file of the wrong size (%1$s instead of %2$s), so it was not installed.</string>
+    <string name="fail_space">Not enough free space: %1$s needed, %2$s free.</string>
+    <string name="fail_https">Refused: the download address is not secure (HTTPS).</string>
+
+    <!-- Check results -->
+    <string name="check_running">Loading the model…</string>
+    <string name="check_loaded">Loaded on %1$s in %2$d ms, then closed.</string>
+    <string name="check_selftest_ok">Self-test answer correct.</string>
+    <string name="check_selftest_wrong">Self-test answer WRONG: please report this.</string>
+    <string name="check_fallback">%1$s did not work on this phone, so the CPU path was used.</string>
+    <string name="check_failed">Could not load the model on this phone: %1$s</string>
+    <string name="check_not_installed">The model is not installed.</string>
+    <string name="refuse_device">Can\'t load: this model needs a phone with at least %1$s of memory (RAM); this one has %2$s.</string>
+    <string name="refuse_free">Can\'t load right now: it needs about %1$s of free memory and %2$s is free. Close other apps and try again.</string>
+    <string name="refuse_pressure">Can\'t load right now: Android asked apps to free memory. Large models wait until the phone has more free memory.</string>
+    <string name="accelerator_xnnpack">XNNPACK</string>
+    <string name="accelerator_cpu">CPU</string>
+
+    <!-- Settings -->
+    <string name="wifi_only_title">Download on Wi-Fi only</string>
+    <string name="wifi_only_summary">Models can be large. Mobile data is used only when this is off.</string>
+    <string name="acceleration_title">Faster model runtime (XNNPACK)</string>
+    <string name="acceleration_summary">Optimised code for this phone\'s processor. Turn off to use the plain CPU path if a model misbehaves.</string>
+
+    <!-- Usage -->
+    <string name="usage_models">Models</string>
+    <string name="usage_partial">Unfinished downloads</string>
+    <string name="usage_covers">Cover cache</string>
+    <string name="usage_covers_summary">Made again from the first page when needed.</string>
+    <string name="usage_logs">Logs and crash reports</string>
+    <string name="usage_free">Free on this phone</string>
+    <string name="usage_loading">Measuring…</string>
+
+    <!-- Model list source -->
+    <string name="source_bundled">Model list: built into the app.</string>
+    <string name="source_override">Model list: custom file in use (%1$d replaced, %2$d added).</string>
+    <string name="source_rejected">Custom model list ignored: %1$s</string>
+
+    <!-- Delete -->
+    <string name="delete_title">Delete %1$s?</string>
+    <string name="delete_body">This frees %1$s. You can download it again later.</string>
+</resources>

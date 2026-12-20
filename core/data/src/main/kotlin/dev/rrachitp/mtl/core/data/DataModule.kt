@@ -60,6 +60,12 @@ abstract class DataModule {
 
         @Provides
         @Singleton
+        fun appStorage(
+            @ApplicationContext context: Context,
+        ): AppStorage = AppStorage(File(context.applicationInfo.dataDir))
+
+        @Provides
+        @Singleton
         fun library(
             @ApplicationContext context: Context,
             db: MtlDatabase,
@@ -71,7 +77,7 @@ abstract class DataModule {
             settings = settings,
             folders = folders,
             // context.cacheDir creates the folder (a disk write); dataDir is a plain string, so the main thread stays clean.
-            covers = CoverStore(File(context.applicationInfo.dataDir, "cache/covers")),
+            covers = CoverStore(File(context.applicationInfo.dataDir, AppStorage.COVERS)),
             appScope = scope,
             io = Dispatchers.IO,
         )

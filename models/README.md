@@ -1,0 +1,19 @@
+# Model files
+
+Files here are downloaded by the app's model manager from GitHub (`raw.githubusercontent.com`), never bundled in the
+APK. The list the app reads is `ml/runtime/src/main/assets/models/manifest.json` (id, purpose, version, URL, size,
+SHA-256, licence, minimum RAM, memory need). Every download is checked against its SHA-256 before it is installed.
+
+| File | What | Licence |
+|---|---|---|
+| `selftest/selftest-matmul-v1.onnx` | Runtime self-test: one 256 × 256 MatMul written by `core/fixtures` `OnnxModels.matMul(256)`. For input all ones the output is the weight matrix's column sums, which the app checks after loading it. | MIT (this repo) |
+
+Real models (text detection, OCR, inpainting) are added from M05 on, each with an ADR covering its licence. Large
+models are hosted on their publisher's own servers (Hugging Face, GitHub Releases), not in this folder.
+
+`ModelManifestFileTest` fails if this file, the generator and the manifest's size/SHA-256 ever disagree. To change
+the self-test model, bump its version, regenerate it with the generator, and update the manifest.
+
+**Custom model list (testing):** a file `Android/data/<app id>/files/models/manifest.json` on the phone, in the same
+format, replaces entries with the same id and adds new ones. It is checked the same way (HTTPS only, real SHA-256);
+if it is invalid the app ignores it and says so on the Storage screen.
