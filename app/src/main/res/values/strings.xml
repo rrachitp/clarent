@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- app_name comes from brand.properties (generated resource). -->
+    <string name="tab_library">Library</string>
+    <string name="tab_queue">Queue</string>
+    <string name="tab_glossary">Glossary</string>
+    <string name="tab_more">More</string>
+    <string name="empty_library_title">No series yet</string>
+    <string name="empty_library_hint">Your Mihon downloads will show up here.</string>
+    <string name="empty_queue_title">Nothing in the queue</string>
+    <string name="empty_queue_hint">Chapters you translate will show their progress here.</string>
+    <string name="empty_glossary_title">No glossary entries</string>
+    <string name="empty_glossary_hint">Names and terms for each series will be kept here.</string>
+    <string name="empty_more_title">More options coming soon</string>
+    <string name="empty_more_hint">Settings, logs and statistics will live here.</string>
+    <string name="crash_dialog_title">The app closed unexpectedly last time</string>
+    <string name="crash_dialog_body">A crash report was saved on this device. Exporting reports arrives in a later version.</string>
+    <string name="crash_dialog_dismiss">Dismiss</string>
+</resources>

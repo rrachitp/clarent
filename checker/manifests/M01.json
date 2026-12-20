@@ -1,0 +1,18 @@
+{
+  "milestone": "M01",
+  "chatDate": "2026-12-20",
+  "commit": "first upload",
+  "claims": [
+    { "id": "M01.ci.green", "story": "CI builds, lints, unit-tests and emulator-tests every push", "check": "gh: latest ci.yml run on main succeeded" },
+    { "id": "M01.brand.package", "story": "applicationId comes from brand.properties", "check": "pm path <applicationId>", "needsDevice": true },
+    { "id": "M01.app.cold-start", "story": "App shell launches", "check": "am start -W, TotalTime <= expectations.coldStartMs.max", "needsDevice": true },
+    { "id": "M01.app.tabs", "story": "Every tab opens", "check": "instrumented:SmokeTest#launchesAndEveryTabOpens", "needsDevice": true },
+    { "id": "M01.app.rotation", "story": "State survives activity recreation", "check": "instrumented:SmokeTest#survivesRotationAndKeepsTab", "needsDevice": true },
+    { "id": "M01.app.screens", "story": "Screenshots in light and dark mode", "check": "screencap light + dark (uimode restored afterwards)", "needsDevice": true },
+    { "id": "M01.logging.file-redacted", "story": "Logs reach rotating files; secrets are redacted", "check": "instrumented:LoggingDeviceTest#logFileIsWrittenAndRedacted", "needsDevice": true },
+    { "id": "M01.logging.crash-file", "story": "Crash handler writes redacted crash files", "check": "instrumented:LoggingDeviceTest#crashReporterWritesRedactedFile", "needsDevice": true },
+    { "id": "M01.logging.pulled", "story": "Checker can read the app's log files", "check": "run-as ls/cat files/logs contains 'app started', no API key", "needsDevice": true },
+    { "id": "M01.app.no-crashes", "story": "No crash files after the run", "check": "run-as ls files/crashes is empty", "needsDevice": true },
+    { "id": "M01.memory.idle", "story": "Idle memory is bounded", "check": "dumpsys meminfo TOTAL PSS <= expectations.pssIdleMb.max", "needsDevice": true }
+  ]
+}

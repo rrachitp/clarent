@@ -1,0 +1,97 @@
+# Clarent
+
+[![CI](https://github.com/rrachitp/clarent/actions/workflows/ci.yml/badge.svg)](https://github.com/rrachitp/clarent/actions/workflows/ci.yml)
+![Android 12+](https://img.shields.io/badge/Android-12%2B-3DDC84)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**Clarent translates Japanese and Chinese manga/manhua that you downloaded with [Mihon](https://mihon.app) into
+English, on your phone.** It reads the chapters in Mihon's download folder, finds the speech bubbles, reads the
+text (OCR), translates whole pages with context (Gemini or an on-device model), erases the original text, sets
+the English in the bubbles and saves the result as a new CBZ in Mihon's **Local source**, where you read it
+like any other series.
+
+> **Status: early development (milestone M01 of 15).** The app shell, logging and the test/checker system
+> exist; translation arrives in later milestones. See the [roadmap](docs/ROADMAP.md).
+
+## Screenshots
+
+Screenshots are added from M02, when the real design system lands (light and dark).
+
+## Features
+
+| Feature | Status |
+|---|---|
+| App shell: adaptive navigation (bottom bar on phones, rail on tablets), edge-to-edge, Material You colour | ✅ M01 |
+| Logging: rotating log files, secret/path redaction, crash reports, diagnostics export (engine) | ✅ M01 |
+| Output checker: one PowerShell command tests the app on your phone and writes a report | ✅ M01 |
+| Mihon-style design system, themes, AMOLED black | ⏳ M02 |
+| Reads Mihon downloads, library grid | ⏳ M03 |
+| Bubble detection, OCR (JP + CN, vertical text) | ⏳ M05–M06 |
+| Translation: Gemini (your key + live model picker) and on-device LLM | ⏳ M07–M08 |
+| Text removal, typesetting, CBZ export to Mihon Local source | ⏳ M09–M10 |
+| Background queue, auto-translate, review editor, glossary | ⏳ M11–M13 |
+
+## How it works
+
+```mermaid
+flowchart LR
+    M[Mihon downloads<br/>CBZ / images] --> S[Storage scanner]
+    S --> P[Pipeline]
+    subgraph P[Pipeline, per page]
+      D[Detect bubbles] --> O[OCR + reading order] --> T[Translate page<br/>with glossary + context] --> I[Erase text] --> Y[Typeset]
+    end
+    T <--> G[(Gemini API)]
+    T <--> L[(On-device LLM<br/>LiteRT-LM)]
+    Y --> E[CBZ writer] --> LS[Mihon Local source<br/>Title EN]
+```
+
+## Quick start
+
+**Install (when releases start, from M03):** download the APK from Releases (or add the repo to Obtainium).
+
+**Develop / check on your phone (Windows):**
+
+```powershell
+cd D:\111111111111111111111\clarent
+# once: installs adb (platform-tools) and connects your phone (USB, or add -Wireless)
+powershell -ExecutionPolicy Bypass -File .\checker\setup.ps1
+# after every change: installs the latest CI build, runs all checks, writes a response .txt to Downloads
+powershell -ExecutionPolicy Bypass -File .\checker\check.ps1
+```
+
+Build locally (needs JDK 21 and the Android SDK): `gradlew verify assembleDebug`.
+
+## Project structure
+
+```
+app/                 Application, MainActivity, app shell, logging wiring
+core/common/         Clock, ResourceScope (owner for native resources)
+core/logging/        Log facade, redactor, rotating file sink, crash reporter, diagnostics exporter
+build-logic/         Gradle convention plugins, brand guard
+checker/             PowerShell output checker (setup, check, milestone checks, manifests, fake-adb tests)
+docs/                Roadmap, design, testing guide, work log, ADRs
+brand.properties     The app's public name and ids (rename here)
+```
+
+## Design notes
+
+- **Rename in one place.** The name, application id and repo name live in `brand.properties`; code uses the
+  neutral package `dev.rrachitp.mtl`. A build check fails if the name is hard-coded anywhere else.
+- **Logs never hold secrets.** Every message, stack trace, crash file and export passes through a redactor
+  (API keys, tokens, e-mails, user paths). Disk use is bounded (5 × 1 MB) and writes happen off the main thread.
+- **Every claim is checked.** Each milestone ships a claims manifest; the checker verifies them on a real phone
+  and re-runs all earlier milestones' checks, so regressions show up immediately.
+- **Modern stack only.** AGP 9 with built-in Kotlin, Compose BOM 2026.12, Hilt, Material 3 adaptive navigation;
+  versions are checked at the start of every milestone. Trade-offs are recorded in [docs/adr](docs/adr).
+
+## Development
+
+- `gradlew verify`: format (ktlint via Spotless), brand guard, Android Lint and all unit/Robolectric tests.
+- `gradlew connectedDebugAndroidTest`: instrumented tests on a connected phone or emulator.
+- CI runs on Ubuntu and Windows, plus emulator tests on API 31 and 36, plus the checker's own tests.
+- Work is planned in [docs/ROADMAP.md](docs/ROADMAP.md) and logged in [docs/WORKLOG.txt](docs/WORKLOG.txt).
+
+## License
+
+MIT © rrachitp

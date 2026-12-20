@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Fake adb used only by checker/tests/FakeDevice.Tests.ps1 (Linux CI). Prints realistic output so the
+# checker's parsing, regression and report logic can be tested without a phone.
+# Env: FAKE_FAIL=<test method to fail>, FAKE_PSS_KB=<total pss>, FAKE_CRASH=1, FAKE_KEY_IN_LOG=1
+if [ "$1" = "-s" ]; then shift 2; fi
+cmd="$1"; shift
+case "$cmd" in
+  devices) printf 'List of devices attached\nFAKE123\tdevice\n' ;;
+  logcat)
+    if [ "$1" = "-c" ]; then exit 0; fi
+    printf '12-20 10:00:00.000 I clarent/App: app started version=0.0.1\n12-20 10:00:01.000 D StrictMode: StrictMode policy violation; ~duration=5 ms: android.os.strictmode.DiskReadViolation\n' ;;
+  install) echo "Performing Streamed Install"; echo "Success" ;;
+  uninstall) echo "Success" ;;
+  pull) printf 'PNG' > "$2"; echo "1 file pulled" ;;
+  shell)
+    s="$*"
+    case "$s" in
+      "getprop ro.product.model") echo "SM-S931B" ;;
+      "getprop ro.build.version.release") echo "16" ;;
+      "getprop ro.build.version.sdk") echo "36" ;;
+      "dumpsys battery") printf 'Current Battery Service state:\n  level: 88\n  temperature: 312\n' ;;
+      "dumpsys window") echo "mDreamingLockscreen=false isKeyguardShowing=false" ;;
+      "input keyevent"*) ;;
+      "pm path"*) echo "package:/data/app/~~x/base.apk" ;;
+      "am force-stop"*) ;;
+      "am start -W"*) printf 'Status: ok\nLaunchState: COLD\nActivity: x\nTotalTime: 612\nWaitTime: 620\nComplete\n' ;;
+      "am start"*) echo "Starting: Intent" ;;
+      "dumpsys meminfo"*) printf '** MEMINFO in pid 123 [x] **\n                   Pss  Private\n  Native Heap    24576    24000\n        TOTAL   %s   90000\n TOTAL PSS:   %s            TOTAL RSS:   200000\n' "${FAKE_PSS_KB:-102400}" "${FAKE_PSS_KB:-102400}" ;;
+      "dumpsys package"*) echo "    versionName=0.0.1" ;;
+      "cmd uimode night") echo "Night mode: auto" ;;
+      "cmd uimode night"*) echo "Night mode: ${s##* }" ;;
+      "screencap"*|"rm -f"*) ;;
+      "am instrument"*)
+        cls=$(echo "$s" | sed -E 's/.*-e class ([^ ]+).*/\1/')
+        case "$cls" in
+          *SmokeTest) tests="launchesAndEveryTabOpens survivesRotationAndKeepsTab" ;;
+          *LoggingDeviceTest) tests="logFileIsWrittenAndRedacted crashReporterWritesRedactedFile" ;;
+          *) tests="" ;;
+        esac
+        for t in $tests; do
+          printf 'INSTRUMENTATION_STATUS: class=%s\nINSTRUMENTATION_STATUS: test=%s\nINSTRUMENTATION_STATUS_CODE: 1\n' "$cls" "$t"
+          printf 'INSTRUMENTATION_STATUS: class=%s\nINSTRUMENTATION_STATUS: test=%s\n' "$cls" "$t"
+          if [ "$t" = "$FAKE_FAIL" ]; then
+            printf 'INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: node screen_queue not displayed\n\tat dev.rrachitp.mtl.SmokeTest.%s(SmokeTest.kt:33)\n\tat java.lang.reflect.Method.invoke(Native Method)\nINSTRUMENTATION_STATUS_CODE: -2\n' "$t"
+          else
+            printf 'INSTRUMENTATION_STATUS_CODE: 0\n'
+          fi
+        done
+        printf 'INSTRUMENTATION_RESULT: stream=\nOK\nINSTRUMENTATION_CODE: -1\n' ;;
+      "run-as"*" ls files/logs") echo "clarent-0.log" ;;
+      "run-as"*" ls files/crashes") if [ "$FAKE_CRASH" = "1" ]; then echo "crash-20261220-100000-000.txt"; else echo "ls: files/crashes: No such file or directory"; exit 1; fi ;;
+      "run-as"*" cat files/logs/"*) echo "2026-12-20T10:00:00.000Z I/App [main] app started version=0.0.1"; if [ "$FAKE_KEY_IN_LOG" = "1" ]; then echo "leak AIzaSyLEAKEDLEAKEDLEAKEDLEAKEDLEAKED12345"; fi ;;
+      "run-as"*" cat files/crashes/"*) printf 'Crash report\njava.lang.IllegalStateException: boom key=supersecret\n\tat a.b(c.kt:1)\n' ;;
+      *) echo "fake adb: unhandled shell: $s" >&2 ;;
+    esac ;;
+  *) echo "fake adb: unhandled: $cmd" >&2 ;;
+esac
+exit 0

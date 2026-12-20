@@ -1,0 +1,217 @@
+# Shared helpers for the output checker. Works on Windows PowerShell 5.1 and PowerShell 7.
+# Dot-sourced by check.ps1 and setup.ps1. Never prints secrets: every collected text goes through Protect-Text.
+
+Set-StrictMode -Version 2.0
+
+function Write-Status {
+    param([string]$Status, [string]$Text)
+    $color = switch ($Status) { 'PASS' { 'Green' } 'FAIL' { 'Red' } 'SKIP' { 'Yellow' } 'INFO' { 'Cyan' } 'WARN' { 'Yellow' } default { 'Gray' } }
+    Write-Host ("[{0}] {1}" -f $Status, $Text) -ForegroundColor $color
+}
+
+function Read-Properties {
+    param([string]$Path)
+    $map = @{}
+    foreach ($line in [IO.File]::ReadAllLines($Path)) {
+        $t = $line.Trim()
+        if ($t -eq '' -or $t.StartsWith('#')) { continue }
+        $i = $t.IndexOf('=')
+        if ($i -gt 0) { $map[$t.Substring(0, $i).Trim()] = $t.Substring($i + 1).Trim() }
+    }
+    return $map
+}
+
+# Same idea as the app's Redactor (core/logging): keys, tokens, e-mails and user paths.
+function Protect-Text {
+    param([AllowNull()][string]$Text)
+    if ($null -eq $Text) { return '' }
+    $t = $Text
+    $t = [regex]::Replace($t, 'AIza[0-9A-Za-z_\-]{30,}', '[REDACTED]')
+    $t = [regex]::Replace($t, '(?i)\bbearer\s+[A-Za-z0-9._~+/=\-]+', 'Bearer [REDACTED]')
+    $t = [regex]::Replace($t, '(?i)("?\b(?:x-goog-api-key|api[_-]?key|key|access[_-]?token|refresh[_-]?token|token|secret|password|passwd)\b"?\s*[:=]\s*"?)([^\s"''&,;}]+)', '$1[REDACTED]')
+    $t = [regex]::Replace($t, '(?i)([?&]key=)[^&\s"'']+', '$1[REDACTED]')
+    $t = [regex]::Replace($t, '\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}', '[REDACTED]')
+    $t = [regex]::Replace($t, '[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}', '[email]')
+    $t = [regex]::Replace($t, '/storage/emulated/\d+/', '<storage>/')
+    $t = [regex]::Replace($t, '(?i)C:\\Users\\[^\\\s]+', 'C:\Users\<you>')
+    return $t
+}
+
+function Write-Utf8File {
+    param([string]$Path, [string]$Text)
+    $enc = New-Object System.Text.UTF8Encoding($false)
+    [IO.File]::WriteAllText($Path, $Text, $enc)
+}
+
+# ---------- results ----------
+
+function New-CheckContext {
+    param([string]$RepoRoot, [hashtable]$Brand, [string]$Serial, [switch]$DryRun)
+    $stamp = Get-Date -Format 'yyyy-MM-dd_HHmm'
+    $evidence = Join-Path ([IO.Path]::GetTempPath()) ("{0}-evidence-{1}" -f $Brand['repoName'], $stamp)
+    New-Item -ItemType Directory -Force -Path $evidence | Out-Null
+    return [pscustomobject]@{
+        RepoRoot     = $RepoRoot
+        Brand        = $Brand
+        Package      = $Brand['applicationId']
+        TestPackage  = $Brand['applicationId'] + '.test'
+        Serial       = $Serial
+        DryRun       = [bool]$DryRun
+        Stamp        = $stamp
+        EvidenceDir  = $evidence
+        Results      = New-Object System.Collections.ArrayList
+        Numbers      = [ordered]@{}
+        Info         = [ordered]@{}
+        Warnings     = New-Object System.Collections.ArrayList
+        EnvProblems  = New-Object System.Collections.ArrayList
+        Crashes      = New-Object System.Collections.ArrayList
+        Adb          = $null
+        InstrumentCache = @{}
+    }
+}
+
+function Add-Result {
+    param(
+        [Parameter(Mandatory)] $Ctx,
+        [Parameter(Mandatory)][string]$Id,
+        [Parameter(Mandatory)][ValidateSet('PASS', 'FAIL', 'SKIP')][string]$Status,
+        [string]$Detail = '',
+        [string[]]$Evidence = @()
+    )
+    $clean = @()
+    foreach ($e in $Evidence) { if ($e) { $clean += (Protect-Text $e) } }
+    [void]$Ctx.Results.Add([pscustomobject]@{
+            Id = $Id; Status = $Status; Detail = (Protect-Text $Detail); Evidence = $clean
+            Milestone = ($Id -split '\.')[0]
+        })
+    Write-Status $Status ("{0}  {1}" -f $Id, $Detail)
+}
+
+function Add-Number {
+    param($Ctx, [string]$Name, [double]$Value, [string]$Unit = '')
+    $Ctx.Numbers[$Name] = [pscustomobject]@{ Value = $Value; Unit = $Unit }
+}
+
+function Add-Warning { param($Ctx, [string]$Text) [void]$Ctx.Warnings.Add((Protect-Text $Text)); Write-Status 'WARN' $Text }
+function Add-EnvProblem { param($Ctx, [string]$Text) [void]$Ctx.EnvProblems.Add((Protect-Text $Text)); Write-Status 'WARN' ("environment: " + $Text) }
+
+# ---------- adb ----------
+
+function Find-Adb {
+    $cmd = Get-Command adb -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    $candidates = @(
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\adb.exe'),
+        (Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe')
+    )
+    $pkgRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
+    if (Test-Path $pkgRoot) {
+        $found = Get-ChildItem -Path $pkgRoot -Recurse -Filter adb.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($found) { $candidates += $found.FullName }
+    }
+    foreach ($c in $candidates) { if ($c -and (Test-Path $c)) { return $c } }
+    return $null
+}
+
+function Invoke-Adb {
+    param([Parameter(Mandatory)] $Ctx, [Parameter(ValueFromRemainingArguments)][string[]]$AdbArgs)
+    # Windows PowerShell 5.1 turns redirected stderr (adb progress text) into errors under 'Stop'.
+    $ErrorActionPreference = 'Continue'
+    $all = @()
+    if ($Ctx.Serial) { $all += @('-s', $Ctx.Serial) }
+    $all += $AdbArgs
+    $out = & $Ctx.Adb @all 2>&1 | ForEach-Object { "$_" }
+    return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = ($out -join "`n") }
+}
+
+function Invoke-AdbShell {
+    param([Parameter(Mandatory)] $Ctx, [Parameter(Mandatory)][string]$Command)
+    return Invoke-Adb $Ctx 'shell' $Command
+}
+
+# Runs one instrumented test class (cached per class) and returns test-name -> result objects.
+function Invoke-InstrumentedClass {
+    param([Parameter(Mandatory)] $Ctx, [Parameter(Mandatory)][string]$Class)
+    if ($Ctx.InstrumentCache.ContainsKey($Class)) { return $Ctx.InstrumentCache[$Class] }
+    $runner = "{0}/androidx.test.runner.AndroidJUnitRunner" -f $Ctx.TestPackage
+    $r = Invoke-Adb $Ctx 'shell' "am instrument -w -r -e class $Class $runner"
+    $results = @{}
+    $current = @{}
+    foreach ($line in ($r.Output -split "`n")) {
+        if ($line -match '^INSTRUMENTATION_STATUS: (\w+)=(.*)$') {
+            $k = $Matches[1]; $v = $Matches[2]
+            if ($k -eq 'stack') { $current['stack'] = $v } elseif ($k -eq 'test' -or $k -eq 'class') { $current[$k] = $v }
+        } elseif ($line -match '^INSTRUMENTATION_STATUS_CODE: (-?\d+)') {
+            $code = [int]$Matches[1]
+            if ($current.ContainsKey('test') -and $code -ne 1) {
+                $status = switch ($code) { 0 { 'PASS' } -3 { 'SKIP' } -4 { 'SKIP' } default { 'FAIL' } }
+                $stack = ''
+                if ($current.ContainsKey('stack')) { $stack = $current['stack'] }
+                $results[$current['test']] = [pscustomobject]@{ Status = $status; Stack = $stack }
+            }
+            if ($code -ne 1) { $current = @{} }
+        } elseif ($current.ContainsKey('stack') -and $line -match '^\s+at |^Caused by|^\S+Exception|^\S+Error') {
+            $current['stack'] += "`n" + $line
+        }
+    }
+    $raw = Join-Path $Ctx.EvidenceDir ("instrument-{0}.txt" -f ($Class -replace '[^A-Za-z0-9]', '_'))
+    Write-Utf8File $raw (Protect-Text $r.Output)
+    if ($results.Count -eq 0) {
+        $results['__run__'] = [pscustomobject]@{ Status = 'FAIL'; Stack = ($r.Output -split "`n" | Select-Object -Last 15) -join "`n" }
+    }
+    $Ctx.InstrumentCache[$Class] = $results
+    return $results
+}
+
+# Adds one result for a claim backed by an instrumented test method.
+function Add-InstrumentedResult {
+    param($Ctx, [string]$Id, [string]$Class, [string]$Method, [string]$PassDetail)
+    if ($Ctx.DryRun) { Add-Result $Ctx $Id 'SKIP' 'dry run'; return }
+    $res = Invoke-InstrumentedClass $Ctx $Class
+    if ($res.ContainsKey($Method)) {
+        $t = $res[$Method]
+        if ($t.Status -eq 'PASS') { Add-Result $Ctx $Id 'PASS' $PassDetail }
+        else {
+            $lines = @(($t.Stack -split "`n") | Select-Object -First 12)
+            Add-Result $Ctx $Id $t.Status ("{0}#{1} failed" -f $Class, $Method) $lines
+        }
+    } elseif ($res.ContainsKey('__run__')) {
+        Add-Result $Ctx $Id 'FAIL' ("could not run {0}" -f $Class) @(($res['__run__'].Stack -split "`n"))
+    } else {
+        Add-Result $Ctx $Id 'FAIL' ("test {0}#{1} not found in run" -f $Class, $Method)
+    }
+}
+
+function Get-RunAsText {
+    param($Ctx, [string]$Path)
+    $r = Invoke-Adb $Ctx 'shell' ("run-as {0} cat {1}" -f $Ctx.Package, $Path)
+    if ($r.ExitCode -ne 0) { return $null }
+    return $r.Output
+}
+
+function Get-RunAsList {
+    param($Ctx, [string]$Dir)
+    $r = Invoke-Adb $Ctx 'shell' ("run-as {0} ls {1}" -f $Ctx.Package, $Dir)
+    if ($r.ExitCode -ne 0 -or $r.Output -match 'No such file') { return @() }
+    return @($r.Output -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+}
+
+function Get-MemInfoMb {
+    param($Ctx)
+    $r = Invoke-AdbShell $Ctx ("dumpsys meminfo {0}" -f $Ctx.Package)
+    $pss = $null; $native = $null
+    if ($r.Output -match 'TOTAL PSS:\s+(\d+)') { $pss = [double]$Matches[1] / 1024 }
+    elseif ($r.Output -match '(?m)^\s*TOTAL\s+(\d+)') { $pss = [double]$Matches[1] / 1024 }
+    if ($r.Output -match '(?m)^\s*Native Heap\s+(\d+)') { $native = [double]$Matches[1] / 1024 }
+    return [pscustomobject]@{ PssMb = $pss; NativeMb = $native; Raw = $r.Output }
+}
+
+function Save-Screenshot {
+    param($Ctx, [string]$Name)
+    $remote = "/sdcard/Download/_checker_$Name.png"
+    [void](Invoke-AdbShell $Ctx "screencap -p $remote")
+    $local = Join-Path $Ctx.EvidenceDir "$Name.png"
+    [void](Invoke-Adb $Ctx 'pull' $remote $local)
+    [void](Invoke-AdbShell $Ctx "rm -f $remote")
+    return (Test-Path $local)
+}

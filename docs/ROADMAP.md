@@ -1,0 +1,244 @@
+# Clarent roadmap and handoff
+
+> Synced copy of `clarent/ROADMAP.md` from the "github projects" Claude Project (the Project copy is updated
+> first; this copy is refreshed in every delivery).
+
+This is the main file for where the project stands and what comes next. It is written so that
+**any new chat can pick up the work and continue it the same way**.
+
+> **Continuing in a new chat?** In the "github projects" Project, say:
+> "Continue Clarent from clarent/ROADMAP.md. Next up: <milestone id>."
+> Claude then reads `clarent/ROADMAP.md`, `clarent/DESIGN.md`, `clarent/TESTING.md` and the latest entries in
+> `clarent/WORKLOG.txt` before writing any code. The rules in [Working agreement](#2-working-agreement) apply
+> to every change.
+
+---
+
+## 1. Snapshot
+
+| | |
+|---|---|
+| Name | **Clarent** (working name; can be renamed, see DESIGN.md §1) |
+| Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
+| Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
+| What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
+| Status | **M01 built (20 Dec 2026), waiting for the first upload, CI run and checker run.** Next up: verify M01 with the checker, then **M02** |
+| Version | none yet (first tag will be `v0.1.0` after M03) |
+| Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
+| Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
+| Translation | Gemini API (your key + model picker filled from the live model list) and on-device LLM (LiteRT-LM), with a fallback chain |
+| Stack | Kotlin, Jetpack Compose + Material 3, Navigation 3, Hilt, Room, DataStore, WorkManager, ONNX Runtime (vision models), LiteRT-LM (on-device LLM), Tink + Android Keystore (secrets) |
+| Testing | JVM unit tests, Robolectric, screenshot tests (phone/foldable/tablet × light/dark), emulator tests in CI, and the **PowerShell output checker** on your phone over adb (TESTING.md) |
+| Playbook | Follows `GITHUB_PLAYBOOK.md` except the Windows desktop rule (approved Android exception, Dec 2026) |
+
+### Planned user workflow (agreed 20 Dec 2026)
+1. **One-time setup:** install the APK (GitHub Releases or Obtainium) → pick Mihon's storage folder → choose the translation mode (on-device, Gemini key, or both) → download the on-device models once → make sure Mihon saves downloads as CBZ.
+2. **Reading:** download chapters in Mihon → in Clarent's Library, pick chapters or turn on auto-translate → work runs in the background with a notification → in Mihon, Browse → Local source → "Title [EN]".
+3. **Fixing:** Review screen (original | translated), tap a bubble to see OCR text and translation, edit or retranslate; per-series **Glossary** keeps names consistent.
+4. **Quick pages:** long-press a page in Mihon → Share → Clarent translates that single page.
+5. **Settings:** source language, font and size, sound effects on/off, keep honorifics.
+
+---
+
+## 2. Working agreement
+
+**One milestone per chat.** Each milestone is split into stories with acceptance criteria (AC). A chat
+may finish early or stop partway; either way it records exactly where it stopped in `WORKLOG.txt`.
+
+**Start of every chat**
+1. Read ROADMAP, DESIGN, TESTING and the latest entries in WORKLOG.
+2. **Verify before building (from M02 on):** the user attaches the latest `clarent-response-*.txt` from
+   `check.ps1`. If it's missing, ask for it first. Confirm that its commit matches the last delivered one, that
+   every claim from the previous chat's manifest is PASS, and that there are no regressions in earlier
+   milestones. Fix any FAIL/REGRESSION (with a reproducing test) before new work. Details: TESTING.md §0 and §5.
+3. Check current stable versions of anything the milestone adds (web search). Don't use deprecated APIs or
+   models. Record the exact versions in `gradle/libs.versions.toml` and in the WORKLOG entry.
+
+**Definition of Done (every milestone)**
+1. All ACs met and shown with a test, a screenshot test or a checker step.
+2. CI green: `./gradlew verify` (ktlint/Spotless, brand guard, Android Lint, unit + Robolectric + screenshot
+   tests), the emulator job and the checker job.
+3. New logic has unit tests; new screens have screenshot tests on 3 sizes × light/dark; new user flows have an
+   instrumented test the checker runs on the phone.
+4. The milestone's checker script `checker/milestones/Mxx.ps1` **and claims manifest
+   `checker/manifests/Mxx.json` (one check per claim made in the chat)** exist and pass on the emulator in CI as
+   far as possible. Anything that needs real hardware is marked `[device]`. Earlier milestones' checks still pass
+   (regression).
+5. Memory and security rules in DESIGN.md §6–7 are followed (no secrets in logs, every native session and
+   bitmap has an owner that closes it, no unbounded caches).
+6. Docs updated: this file (tick boxes, status), `DESIGN.md` if the architecture changed, `CHANGELOG.md`, and a
+   new **WORKLOG.txt** entry. Updated docs are saved back to the Project **and** copied into the repo `docs/`.
+7. Honest numbers only: any number in the README comes from a real run (CI, checker report or eval harness).
+
+**Delivery each chat (from the playbook)**
+- First upload (M01): `all-projects.zip` with the `clarent/` folder + `upload_all.ps1`. The user extracts it
+  into `D:\111111111111111111111\`, so the repo lives at `D:\111111111111111111111\clarent`.
+- Later milestones: a small zip with `apply_Mxx.ps1` + `Mxx.patch`. The script works **in the local copy**
+  `D:\111111111111111111111\clarent` (not a temp clone, unlike playbook §1.7): it checks the folder is clean and
+  on `main`, pulls, runs `git apply --check` then `git apply`, commits, pushes, and prints green/red results. The
+  patch is checked with `git apply --check` in the sandbox before delivery.
+- The chat ends with the checker command to run, normally just
+  `powershell -ExecutionPolicy Bypass -File .\checker\check.ps1`, and says that the user should attach the
+  `clarent-response-*.txt` it creates in the next chat.
+
+**Conventions.** Conventional Commits, Semantic Versioning, `CHANGELOG.md` "Unreleased" section, ADRs in
+`docs/adr/` for decisions that would surprise a future reader (new dependency, model choice, format change,
+security trade-off).
+
+**Maintenance.** Monthly grouped Dependabot PRs (majors ignored for libraries, planned as stories instead).
+Re-check model and API deprecations at the start of each milestone (Gemini models retire on a schedule, so the
+app never hard-codes one; see DESIGN.md §4.4).
+
+---
+
+## 3. Milestones
+
+Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they land.
+
+| # | Milestone | Status |
+|---|---|---|
+| M01 | Foundation: repo, build, CI, logging, checker v0 | 🔨 built, awaiting first CI + checker run |
+| M02 | Design system and adaptive app shell | ⏳ |
+| M03 | Mihon storage integration and library | ⏳ |
+| M04 | Model manager and ML runtime | ⏳ |
+| M05 | Text and bubble detection | ⏳ |
+| M06 | OCR and reading order | ⏳ |
+| M07 | Translation core and Gemini provider | ⏳ |
+| M08 | On-device LLM provider | ⏳ |
+| M09 | Text removal (inpainting) | ⏳ |
+| M10 | Typesetting and CBZ export to Mihon | ⏳ |
+| M11 | Background jobs, queue and auto-translate | ⏳ |
+| M12 | Review editor | ⏳ |
+| M13 | Glossary and story context | ⏳ |
+| M14 | Quick translate, accessibility and performance | ⏳ |
+| M15 | Evaluation, hardening and v1.0 release | ⏳ |
+
+### M01 · Foundation
+- [x] Repo `clarent`: MIT licence, README (playbook format, adapted for Android), `.gitignore` (GitHub Android template), `.gitattributes`, `FUTURE_ADDONS.md`, `CHANGELOG.md`, `docs/` with copies of these planning files + ADRs 0001–0004.
+- [x] Gradle multi-module layout (`:app`, `:core:common`, `:core:logging`; more modules arrive with their milestones) with `build-logic/` convention plugins and `gradle/libs.versions.toml`. Dependency verification deferred (ADR 0004); pinned wrapper checksum + wrapper validation instead.
+- [x] **Brand config** `brand.properties` (app name, applicationId, repo name, log prefix, GitHub owner) feeding the build and resources; `brandGuard` build check fails if the name is hard-coded; `BrandTest` checks the generated values; `scripts/rename.ps1`.
+- [x] Logging framework (`:core:logging`): levels, tags, job IDs, redactor, rotating files (5 × 1 MB) behind a bounded async writer, ring buffer, crash reporter, diagnostics exporter.
+- [x] App shell launches with empty tabs (adaptive bottom bar/rail), crash notice on next start; StrictMode and LeakCanary in debug builds.
+- [x] CI: wrapper validation; build + lint + unit tests on Ubuntu and Windows; emulator tests API 31 and 36; `debug-apks` artifact; checker job (PSScriptAnalyzer, fake-phone tests, Windows PowerShell 5.1 dry run); Dependabot. detekt deferred (ADR 0003).
+- [x] **Checker v0:** `setup.ps1`, `check.ps1`, `milestones/M01.ps1`, `manifests/M01.json` (11 claims), `expectations.json`, response file, evidence zip, baselines, REGRESSION detection, CI failed-log capture, fake-adb test suite.
+- [ ] Verified on the S25: first CI run green and the checker response says ALL GOOD (next chat).
+- AC: CI green on first push; checker v0 PASS on the S25.
+
+### M02 · Design system and adaptive shell
+- [ ] `:core:designsystem`: Material 3 theme built with Material Color Utilities (Kotlin): Material You dynamic colour, 8 preset themes, custom seed, light/dark/system, **pure black (AMOLED)** toggle, contrast levels. Tokens for spacing, shape and type (ideas from `adaptive-theming.md`, not copied).
+- [ ] Mihon-style components: cover card grid (compact/comfortable/list), badges, Mihon-style "More" tab header, settings list rows with icon + title + subtitle, SpotiFLAC-style grouped settings cards, chips, empty and error states, snackbars, progress items.
+- [ ] Adaptive shell: `NavigationSuiteScaffold` (bottom bar on phones, rail on tablets/unfolded), Navigation 3 back stack, edge-to-edge, predictive back, list-detail scenes on wide screens.
+- [ ] Appearance settings with live theme preview cards (like Mihon's).
+- [ ] Screenshot tests: phone / foldable / tablet × light / dark / AMOLED × font scale 1.0 and 2.0.
+- AC: no clipped text at 200% font scale; contrast checks pass for every preset; checker runs through all tabs on the phone in both themes.
+
+### M03 · Mihon storage integration and library
+- [ ] Onboarding: explain, pick Mihon's storage folder (SAF tree, persisted permission), detect `downloads/` and `local/`, re-ask cleanly if permission is revoked.
+- [ ] Scanner for Mihon's layout (`downloads/<Source (lang)>/<Series>/<Chapter>.cbz` and image folders) reading `ComicInfo.xml` when present; incremental rescans.
+- [ ] Safe CBZ/ZIP reader: zip-slip, zip-bomb, entry-count and image-dimension limits; streaming, never unpacking the whole chapter into memory.
+- [ ] Room database: series, chapters, pages, job state, with migrations and migration tests.
+- [ ] Library tab (cover grid, translated/untranslated badges, search, sort, filter) and Series screen (chapter list, multi-select).
+- AC: a 500-chapter fake library scans in under the budget recorded in the WORKLOG; malicious ZIP fixtures are rejected; checker verifies against your real Mihon folder (read-only).
+
+### M04 · Model manager and ML runtime
+- [ ] Model manifest (JSON in the repo, overridable): id, purpose, version, URL, size, SHA-256, licence, min RAM.
+- [ ] Downloads via WorkManager: resumable, Wi-Fi-only option, checksum verification, atomic install, delete, storage usage screen.
+- [ ] `:ml:runtime`: ONNX Runtime sessions with execution-provider selection (NNAPI/XNNPACK/CPU) and fallback; one owner per session; load/unload API.
+- [ ] Memory budget service: reads device RAM and `onTrimMemory`; refuses to load a model that won't fit and tells the user why.
+- AC: a corrupted download is detected and redone; loading/unloading 20 times leaks no native memory (checker meminfo).
+
+### M05 · Text and bubble detection
+- [ ] Detector for speech bubbles and text regions (choose the model in an ADR after comparing current options; tiling with overlap for tall manhua/webtoon strips).
+- [ ] Post-processing: NMS, merging, sound-effect vs dialogue classification where the model supports it.
+- [ ] Debug overlay viewer (dev setting) showing boxes on a page.
+- [ ] Small annotated fixture set (own pages or permissively licensed samples) + precision/recall test.
+- AC: detection metrics recorded; a 1080×20000 px strip processes without an out-of-memory error.
+
+### M06 · OCR and reading order
+- [ ] PP-OCRv5 mobile recognition (covers simplified Chinese, traditional Chinese and Japanese, including vertical text) through ONNX Runtime; compare against a Japanese manga-specialist OCR model and record the result in an ADR.
+- [ ] Group lines into bubbles; reading order per series (right-to-left for manga, left-to-right/vertical for manhua), auto-detected with an override.
+- [ ] Language auto-detection (Japanese / simplified / traditional).
+- AC: character error rate measured per language on the fixture set; reading-order tests pass.
+
+### M07 · Translation core and Gemini provider
+- [ ] `TranslationProvider` interface, fake provider for tests, provider chain with fallback on errors/rate limits.
+- [ ] Prompt builder: whole page (or several pages), previous-page summary, glossary, honorific policy, target length hints. The page text is passed as data inside a fixed structure, and output must match a JSON schema (validated, with one repair retry).
+- [ ] Gemini provider: key entry stored with Tink + Keystore, **model picker filled from the live models list** (filter to text-generation models, show stable/preview), test-connection button, backoff on 429, token-use display.
+- [ ] Global offline switch that blocks all network calls.
+- AC: the key never appears in logs, backups or crash files (test); a retired model ID shows a clear message and a picker prompt rather than a crash.
+
+### M08 · On-device LLM provider
+- [ ] LiteRT-LM (Kotlin) provider; model catalog for current small models that LiteRT-LM supports (candidates at planning time: Gemma 4 E2B, Qwen3.5 small models; re-check at build time).
+- [ ] Backend choice GPU → NPU → CPU with fallback; memory check before load; unload after each job.
+- [ ] Per-task routing: on-device for short/quick tasks, Gemini for full pages when online (user-configurable).
+- AC: tokens/s and peak memory recorded on the S25 by the checker `[device]`; quality compared with Gemini on the eval set.
+
+### M09 · Text removal (inpainting)
+- [ ] Text mask from detection + OCR boxes, with dilation.
+- [ ] Fast path: plain-colour bubble fill. Full path: a mobile inpainting model (choose in an ADR), tiled.
+- [ ] Quality vs speed setting.
+- AC: speed per page recorded for both paths; visual screenshot tests of before/after on fixtures.
+
+### M10 · Typesetting and CBZ export to Mihon
+- [ ] Fit text to the bubble shape: line breaking, font size search, minimum size, vertical-bubble handling.
+- [ ] Bundled open-licence (OFL) comic fonts + user font choice.
+- [ ] Sound effects: translate, keep original, or add a small note (setting).
+- [ ] Streaming CBZ writer into `local/<Title [EN]>/` with `ComicInfo.xml`, cover and series details; atomic write (temp file + rename) so Mihon never sees half a chapter.
+- [ ] Naming template setting (default `Title [EN]`).
+- AC: Mihon shows the translated series under Local source `[device]`; export of a 60-page chapter stays under the memory budget.
+
+### M11 · Background jobs, queue and auto-translate
+- [ ] WorkManager pipeline with per-page checkpoints (survives app kill/reboot), foreground notification with progress and cancel, respecting Android's foreground-service rules for the current target SDK.
+- [ ] Thermal and battery awareness (pause when hot or low battery; charging-only option).
+- [ ] Auto-translate new downloads (periodic scan) per series or globally.
+- [ ] Queue tab: running, waiting, failed (with retry and reason), finished.
+- AC: killing the app mid-chapter resumes from the last finished page; checker runs a 20-page job end to end `[device]`.
+
+### M12 · Review editor
+- [ ] Original | translated side by side on wide screens; swipe/toggle compare on phones; zoom and pan.
+- [ ] Tap a bubble: OCR text, translation, edit, retranslate bubble or page, move/resize the text box, font size override.
+- [ ] Undo/redo; saving re-renders only changed pages and updates the CBZ atomically.
+- AC: edits survive app restart; screenshot tests on 3 sizes.
+
+### M13 · Glossary and story context
+- [ ] Per-series glossary: names, places, terms, honorifics; suggestions extracted after the first chapter; approve/edit.
+- [ ] Rolling story summary per series, used as context for later chapters (bounded size).
+- [ ] Import/export glossary JSON.
+- AC: name consistency measured on a multi-chapter fixture (glossary vs none).
+
+### M14 · Quick translate, accessibility and performance
+- [ ] Share target: translate one page from Mihon's share sheet and show it; save optional.
+- [ ] Accessibility pass: TalkBack labels, focus order, 200% font, touch targets.
+- [ ] Localisation scaffolding (English UI first).
+- [ ] Diagnostics export (logs + device info, redacted), backup/restore of settings and glossaries (never keys).
+- [ ] Baseline profiles, startup macrobenchmark, 1-hour memory soak test in the checker.
+- AC: cold start time and jank numbers recorded; soak test shows no memory growth trend.
+
+### M15 · Evaluation, hardening and v1.0 release
+- [ ] Eval harness (`tools/eval/`): OCR error rate and translation scores (chrF, plus COMET if it runs within limits) on a public Japanese–English manga test set (check the licence; evaluation only, never redistributed).
+- [ ] Ablations: page context vs single bubble, glossary vs none, Gemini vs on-device.
+- [ ] Security review against the OWASP MASVS checklist; R8 full mode; signing config; release workflow (tag `vX.Y.Z` → signed APK in a draft GitHub Release); Obtainium instructions.
+- [ ] Final name decision before the first public release (renaming the applicationId later means a separate install).
+- [ ] README with measured numbers only.
+- AC: `v1.0.0` released; all checker milestone scripts pass in one full run.
+
+---
+
+## 4. Known limitations / risks (planning stage)
+- Mihon has no plugin API for overlays, so translated chapters appear as a separate "Title [EN]" series in Local source.
+- On-device LLM quality is below large cloud models on hard dialogue; the fallback chain and review editor cover this.
+- Gemini models retire on a schedule; the app reads the live model list instead of hard-coding IDs.
+- Some vision models may need conversion (Paddle → ONNX) or may not have a clear licence; every model choice gets an ADR with its licence.
+- Long manhua strips are very tall images; everything image-related must work in tiles.
+
+## 5. Decision log
+| Date | Decision |
+|---|---|
+| 2026-12-20 | Android app instead of Windows desktop (approved exception to the playbook). |
+| 2026-12-20 | minSdk 31 (Android 12+), Japanese + Chinese first, 15 milestones, one per chat. |
+| 2026-12-20 | Mihon-inspired UI with SpotiFLAC-style grouped settings; theming ideas from `adaptive-theming.md`, not a copy. |
+| 2026-12-20 | Output checker = PowerShell + adb on the user's Windows PC (TESTING.md). |
+| 2026-12-20 | Working name Clarent, isolated in `brand.properties` so it can be renamed. |
+| 2026-12-20 | M01 versions: AGP 9.5.3 (built-in Kotlin), Kotlin 2.5.0, Gradle 9.9.4, compileSdk 37.2, Compose BOM 2026.12.00, Hilt 2.61 (+ kotlin-metadata workaround, ADR 0002). |
+| 2026-12-20 | detekt deferred until 2.x is stable (ADR 0003); full Gradle dependency verification deferred (ADR 0004). |
+| 2026-12-20 | Local working copy on the PC: `D:\111111111111111111111\clarent`; later milestones are delivered as `apply_Mxx.ps1` + patch applied there. |

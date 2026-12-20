@@ -1,0 +1,8 @@
+{
+  "comment": "Limits the checker enforces. 'max' is a hard limit; 'regressPct' flags a REGRESSION when a number gets worse by more than that percentage versus the previous run on the same phone.",
+  "numbers": {
+    "coldStartMs": { "max": 3000, "regressPct": 35, "higherIsBetter": false },
+    "pssIdleMb":   { "max": 350,  "regressPct": 25, "higherIsBetter": false },
+    "nativeHeapIdleMb": { "max": 150, "regressPct": 40, "higherIsBetter": false }
+  }
+}

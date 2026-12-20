@@ -1,0 +1,109 @@
+CLARENT WORK LOG
+================
+Synced copy of clarent/WORKLOG.txt from the "github projects" Claude Project.
+
+One entry per chat, newest at the top. Claude adds an entry at the end of every chat (even if the
+milestone is unfinished) and saves this file back to the Project as clarent/WORKLOG.txt. From M01 on, a
+copy also lives in the repo at docs/WORKLOG.txt.
+
+Entry template
+--------------
+[YYYY-MM-DD] Chat: <short title>
+Milestone: Mxx (<done | in progress | blocked>)
+Verified previous chat: <yes | no + which claims failed> (from clarent-response-<...>.txt, commit <sha>)
+Regressions found/fixed: <none | list>
+Done:
+  - ...
+Files/modules changed:
+  - ...
+Versions added/updated: <library or model = version>
+Tests: <counts per layer, CI result + run link if known>
+Checker: <response file name + PASS/FAIL summary, or "not run yet">
+Manifest delivered: checker/manifests/Mxx.json (<n> claims)
+Last delivered commit: <sha>
+Numbers measured: <only real ones>
+Decisions: <and ADR numbers>
+Open issues / known bugs:
+  - ...
+Next step: <exact next story or fix>
+User action needed: <e.g. run checker command, attach report>
+
+------------------------------------------------------------
+
+[2026-12-20] Chat: M01 Foundation (same chat as planning)
+Milestone: M01 (built; waiting for first upload, CI run and checker run)
+Verified previous chat: n/a (first code; no checker existed yet)
+Regressions found/fixed: none
+Done:
+  - PC working copy agreed: D:\111111111111111111111\clarent (ROADMAP §1, §2 delivery).
+  - Gradle build: build-logic convention plugins (mtl.android.application/library, mtl.jvm.library,
+    mtl.compose, mtl.hilt, mtl.root), version catalog, wrapper 9.9.4 with pinned SHA-256.
+  - brand.properties (appName, applicationId, repoName, logFilePrefix, githubOwner) -> applicationId,
+    R.string.app_name, BuildConfig fields; brandGuard task; scripts/rename.ps1.
+  - :core:common (Clock, ResourceScope) and :core:logging (Log facade, Redactor, RotatingFileSink,
+    AsyncSink with bounded queue, RingBufferSink, CrashReporter, DiagnosticsExporter).
+  - :app: Hilt application, AppLogging wiring (files + ring buffer + logcat in debug + crash handler),
+    StrictMode + LeakCanary in debug, MainActivity with adaptive NavigationSuiteScaffold (4 tabs, empty
+    states), crash notice on next start, Material You theme (temporary until M02), adaptive launcher icon,
+    HTTPS-only network config, backup rules excluding all app data.
+  - Tests: unit (core:common 3, core:logging 20), Robolectric (app 4: tabs, crash notice, rail layout,
+    brand values) = 27, all passing locally. Instrumented (run in CI emulator + on phone by checker):
+    SmokeTest (2), LoggingDeviceTest (2).
+  - Checker v0: setup.ps1, check.ps1, lib/Common.ps1, milestones/M01.ps1, manifests/M01.json (11 claims),
+    expectations.json, PSScriptAnalyzer settings, fake-adb + FakeDevice.Tests.ps1 (17 assertions, pass).
+  - CI: wrapper validation; verify + assemble on ubuntu + windows; emulator API 31 + 36; checker job
+    (PSScriptAnalyzer, fake-phone tests on Linux, Windows PowerShell 5.1 dry run); Dependabot monthly.
+  - README, CHANGELOG, FUTURE_ADDONS, LICENSE (MIT), ADRs 0001-0004, docs/ copies of the plan.
+Files/modules changed: everything (new repo).
+Versions added/updated: AGP 9.5.3, Kotlin 2.5.0, KSP 2.3.16, Gradle 9.9.4, Compose BOM 2026.12.00,
+  material3-adaptive-navigation-suite (BOM), Hilt 2.61, activity 1.13.1, lifecycle 2.11.1, core-ktx 1.20.0,
+  hilt-lifecycle-viewmodel-compose 1.4.0, coroutines 1.11.0, serialization 1.13.0, Robolectric 4.18.1,
+  Truth 1.4.5, LeakCanary 2.14, Spotless 8.12.0, ktlint 1.8.0, compileSdk 37.2 / target 37 / min 31, JDK 21.
+  Actions: checkout v7, setup-java v6, gradle/actions v6, upload-artifact v7, android-emulator-runner v2.
+Tests: 27 local unit/Robolectric tests pass; `gradlew verify assembleDebug assembleDebugAndroidTest` green
+  with zero compiler warnings in the sandbox. Instrumented tests not run here (no emulator in the sandbox):
+  first real run is CI + the checker.
+Checker: not run on the phone yet. Fake-phone suite passes; dry run passes on PowerShell 7.
+Manifest delivered: checker/manifests/M01.json (11 claims)
+Last delivered commit: created by upload_all.ps1 on the PC (first commit); the checker reads the CI commit.
+Numbers measured: none on a real device yet (cold start, idle PSS come from the first checker run).
+Decisions: ADR 0001 stack, ADR 0002 Hilt kotlin-metadata workaround, ADR 0003 detekt deferred,
+  ADR 0004 dependency verification deferred; Navigation 3 starts in M02.
+Bugs found by the checker's own tests and fixed: one-item lists unwrapped by PowerShell (now @(...)).
+Open issues / risks:
+  - Emulator job and Windows build are untested until the first CI run.
+  - PSScriptAnalyzer could not run in the sandbox; CI runs it on Windows and Linux.
+Next step: next chat reads the attached response file, fixes anything red, then starts M02.
+User action needed:
+  1. Extract all-projects.zip into D:\111111111111111111111\ (gives ...\clarent and ...\upload_all.ps1).
+  2. In PowerShell: cd D:\111111111111111111111 ; powershell -ExecutionPolicy Bypass -File .\upload_all.ps1
+  3. Wait for CI (Actions tab) to finish.
+  4. cd D:\111111111111111111111\clarent ; powershell -ExecutionPolicy Bypass -File .\checker\setup.ps1
+  5. powershell -ExecutionPolicy Bypass -File .\checker\check.ps1
+  6. New chat: attach clarent-response-M01-*.txt and say "Continue Clarent from clarent/ROADMAP.md."
+
+------------------------------------------------------------
+
+[2026-12-20] Chat: Planning Clarent
+Milestone: none (planning)
+Done:
+  - Chose the idea: translate JP/CN manga downloaded by Mihon on the phone, output as CBZ to Mihon's
+    Local source folder.
+  - Agreed the user workflow (ROADMAP.md §1).
+  - Wrote clarent/ROADMAP.md (15 milestones), clarent/DESIGN.md (architecture, UI, memory, security,
+    logging), clarent/TESTING.md (test layers + PowerShell output checker), this log.
+  - Added the Android exception to GITHUB_PLAYBOOK.md.
+  - Added the chat verification loop: check.ps1 writes clarent-response-*.txt; each chat delivers a claims
+    manifest; every run also regression-tests all earlier milestones; the next chat must verify first.
+Decisions:
+  - Android app (Kotlin + Compose + Material 3), minSdk 31 (Android 12+).
+  - Source languages: Japanese, Chinese simplified + traditional.
+  - Translation: Gemini (user key, live model list picker) + on-device LLM via LiteRT-LM, fallback chain.
+  - OCR candidate: PP-OCRv5 mobile (ONNX), compared later with a Japanese manga OCR model.
+  - UI inspired by Mihon, settings by SpotiFLAC; theming ideas from adaptive-theming.md, not copied.
+  - Name "Clarent" kept in brand.properties only; Kotlin packages use neutral dev.rrachitp.mtl.
+  - Checker: PowerShell + adb on the user's PC (phone S25 over USB or wireless debugging).
+Open issues:
+  - Detector and inpainting models still to be chosen (ADRs in M05 and M09).
+  - Evaluation dataset licence to be checked in M15.
+Next step: M01 Foundation.

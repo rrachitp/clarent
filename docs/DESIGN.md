@@ -1,0 +1,213 @@
+# Clarent design and architecture
+
+> Synced copy of `clarent/DESIGN.md` from the "github projects" Claude Project.
+
+Read this together with `ROADMAP.md`. It describes **how** the app is built so every milestone stays
+consistent, maintainable and safe. If a milestone changes something here, update this file in the same chat.
+
+---
+
+## 1. Renaming (the name lives in one place)
+
+- `brand.properties` at the repo root holds: `appName`, `applicationId`, `repoName`, `logFilePrefix`, `githubOwner`
+  (more keys, e.g. a notification channel prefix, are added when needed).
+- Gradle reads it to set `applicationId`, generate the `app_name` string resource, `BuildConfig` fields and the
+  file names of logs and checker reports.
+- **Kotlin packages use a neutral namespace** (`dev.rrachitp.mtl.*`, "manga translation") that users never see,
+  so a rename never touches the source tree.
+- Docs and the README use the name; `scripts/rename.ps1` updates `brand.properties`, the README and docs.
+- The `brandGuard` build task (part of `gradlew verify`) scans all module sources and fails if the name appears;
+  `BrandTest` checks that the generated resource and BuildConfig values match `brand.properties`.
+- Note: changing `applicationId` after people install the app creates a separate app. Decide the final name
+  before the first public release (M15).
+
+---
+
+## 2. Technology (modern, no deprecated pieces)
+
+Check the newest stable version of each at the start of a milestone; record it in `libs.versions.toml`.
+
+| Area | Choice | Why |
+|---|---|---|
+| Language/build | Kotlin (latest stable), Android Gradle Plugin, version catalog, `build-logic` convention plugins, KSP | One place for versions and module setup |
+| UI | Jetpack Compose (BOM), Material 3 (adopt Expressive components only when stable), adaptive layouts (`NavigationSuiteScaffold`, window size classes) | Modern, adaptive by default |
+| Navigation | Navigation 3 (stable; app owns the back stack, list-detail scenes) | Built for Compose state and adaptive panes |
+| DI | Hilt (KSP) | Standard, testable |
+| Data | Room (with migration tests), DataStore (Proto or JSON) | Structured data + settings |
+| Background | WorkManager (foreground work with the correct foreground-service type) | Survives process death |
+| Images | Coil 3 for UI; `ImageDecoder`/`BitmapRegionDecoder` with sampling for the pipeline | Memory-safe decoding |
+| Networking | OkHttp + kotlinx.serialization (or Ktor) | Small, well-tested |
+| Vision models | ONNX Runtime for Android (NNAPI/XNNPACK/CPU) | Official ONNX exports exist for PP-OCRv5 |
+| On-device LLM | LiteRT-LM (Kotlin API, GPU/NPU/CPU) | Google's current on-device LLM runtime; replaces the older MediaPipe LLM Inference path |
+| Secrets | Tink AEAD with a key in Android Keystore, stored in DataStore | `EncryptedSharedPreferences` (security-crypto) is deprecated |
+| Logging | Own `Log` facade in `:core:logging` (no third-party analytics) | Privacy, redaction control |
+| Quality | Android Lint, ktlint (Spotless), `brandGuard`, LeakCanary (debug), StrictMode (debug), Roborazzi or Compose Preview Screenshot Testing (M02). detekt once 2.x is stable (ADR 0003) | Catch issues early |
+| Testing | JUnit, kotlinx-coroutines-test, Turbine, Robolectric, Compose UI test, UI Automator, Macrobenchmark + Baseline Profiles | Full pyramid |
+
+No Firebase, no ads, no tracking. The only network calls are model downloads, the Gemini API (when the user
+turns it on) and the GitHub update check.
+
+---
+
+## 3. Module layout
+
+```
+clarent/
+├── app/                          # Application, MainActivity, DI graph, nav host
+├── build-logic/                  # convention plugins (android-library, compose, feature, hilt, test)
+├── core/
+│   ├── model/                    # plain Kotlin data classes (no Android)
+│   ├── common/                   # Result types, dispatchers, utilities
+│   ├── logging/                  # Log facade, file sink, redactor, crash handler, diagnostics export
+│   ├── designsystem/             # theme engine, tokens, components
+│   ├── data/                     # Room, DataStore, repositories
+│   ├── storage/                  # SAF access, Mihon layout scanner, safe CBZ reader/writer
+│   ├── security/                 # Tink/Keystore secret store
+│   └── testing/                  # fakes, fixtures, test rules
+├── ml/
+│   ├── runtime/                  # ONNX sessions, memory budget, model manager
+│   ├── detect/                   # bubble/text detection
+│   ├── ocr/                      # recognition, grouping, reading order, language id
+│   ├── inpaint/                  # text removal
+│   └── typeset/                  # text fitting and rendering
+├── translate/
+│   ├── api/                      # TranslationProvider, prompt builder, JSON schema, glossary
+│   ├── gemini/                   # Gemini provider + model list
+│   └── ondevice/                 # LiteRT-LM provider + model catalog
+├── pipeline/                     # orchestrates page → detect → ocr → translate → inpaint → typeset → export
+├── feature/
+│   ├── onboarding/  library/  series/  queue/  review/  glossary/  settings/  more/  quick/
+├── benchmark/                    # macrobenchmarks, baseline profile generator
+├── checker/                      # PowerShell output checker (TESTING.md)
+├── tools/eval/                   # evaluation harness (JVM/Python), not shipped in the APK
+└── docs/                         # ROADMAP, DESIGN, TESTING, WORKLOG copies, ADRs, screenshots
+```
+
+**Dependency rules (checked by a Gradle task):** `feature:*` → `core:*`, `pipeline`, `translate:api`;
+`ml:*` and `translate:*` never depend on `feature:*` or Compose; `core:model` depends on nothing. Features talk
+to each other only through navigation keys.
+
+**Architecture inside a feature:** unidirectional data flow. A `ViewModel` exposes one `StateFlow<UiState>`
+and takes events; repositories expose `Flow`s; Compose screens are stateless and previewable. Long work never
+runs in a ViewModel; it goes to WorkManager through the pipeline.
+
+---
+
+## 4. Main components
+
+### 4.1 Storage (Mihon integration)
+- Access only through the SAF tree URI the user picked (no "All files access"). Permission is persisted and
+  re-checked on every start.
+- Reads `downloads/<Source (lang)>/<Series>/<Chapter>` (CBZ or image folder), uses `ComicInfo.xml` when present.
+- Writes to `local/<Title [EN]>/<Chapter>.cbz`, plus a cover and series details so Mihon's Local source shows
+  proper metadata. Writes go to a temp file, then are renamed, so Mihon never reads a half-written chapter.
+- Never modifies or deletes Mihon's original downloads.
+
+### 4.2 Pipeline
+`Page → Detect → OCR → Group/Order → Translate (page batch) → Mask → Inpaint → Typeset → Encode → CBZ`
+- Each stage is a pure-ish function with typed input/output and its own tests and timings.
+- Checkpoints per page in Room (stage results stored as compact JSON), so a killed job resumes.
+- Models are loaded per stage and released when the stage finishes, unless the memory budget allows keeping them.
+- Every stage logs timing + memory at DEBUG; the checker collects them.
+
+### 4.3 Translation
+- `TranslationProvider` (suspend, cancellable) with implementations: `GeminiProvider`, `OnDeviceProvider`, `FakeProvider`.
+- `ProviderChain` tries providers in the order the user set; falls back on network errors, 429/5xx, timeouts or invalid output.
+- Prompt = fixed instructions + glossary + story summary + previous page lines + this page's bubbles as a
+  numbered JSON list. Output must be JSON `{ "bubbles": [{ "id", "text" }], "glossary_suggestions": [...] }`,
+  validated; one repair retry, then fallback.
+- Manga text is treated as **data**: instructions inside the page never change the system instructions.
+
+### 4.4 Gemini model picker
+- Key stored with Tink/Keystore (§7). "Test" button makes one small call.
+- The model list comes from the Gemini API's list-models endpoint at runtime, filtered to models that support
+  text generation, grouped as Stable / Preview, cached for 24 h. The default is the newest stable "Flash"
+  model in that list. **No model ID is hard-coded** in the app.
+- If a saved model disappears (retired), the app shows a clear message and opens the picker.
+
+### 4.5 On-device LLM
+- LiteRT-LM with a catalog (JSON manifest, like the model manager) of current small models it supports.
+- Backend order GPU → NPU → CPU with automatic fallback; refuse to load if free memory is too low.
+- Loaded only for the translate stage and unloaded after the job.
+
+---
+
+## 5. UI design (Mihon-inspired)
+
+Inspired by Mihon's look and SpotiFLAC's settings; **no code or assets copied** (Mihon is Apache-2.0; if any
+snippet is ever adapted, keep its licence notice and record it in an ADR).
+
+**Navigation (bottom bar on phones, rail on tablets/unfolded foldables):**
+- **Library:** cover grid like Mihon (compact / comfortable / list), badges for translated (primary) and
+  untranslated (tertiary) chapter counts, search in the top bar, sort/filter bottom sheet, per-series progress ring while translating.
+- **Queue:** like Mihon's Updates/Downloads: grouped by series, progress bars, swipe to cancel, retry on failures.
+- **Glossary:** all series' glossaries, search.
+- **More:** Mihon-style header with app icon, then rows: Offline mode switch, Statistics, Settings, Logs, Help, About.
+
+**Settings:** a list of categories with icon + title + subtitle (Mihon style). Inside each category, options
+are grouped into connected rounded cards with section headers (SpotiFLAC/Android 16 style). Categories:
+Appearance, Library & Mihon folder, Translation (providers, Gemini key + model, on-device models), Pipeline
+(quality/speed, fonts, sound effects, honorifics), Background (auto-translate, charging only, Wi-Fi only),
+Storage (models, cache), Privacy & security, Advanced (debug overlays, logs).
+
+**Theme engine:**
+- Material You dynamic colour (default on Android 12+), 8 preset themes with their own names, custom seed colour
+  (Material Color Utilities Kotlin), light/dark/system, **pure black** for AMOLED, contrast levels
+  (standard/medium/high).
+- Appearance screen shows horizontally scrolling mini previews of each theme (like Mihon).
+- Tokens: colour roles from M3, spacing, shapes, type scale. Components read tokens only.
+- Accessibility: status never shown by colour alone, 48 dp touch targets, works at 200% font scale, respects
+  "Remove animations".
+
+**Adaptive layouts:** window size classes drive columns in the grid, two-pane list-detail (Series list |
+chapters) and the Review editor (original | translated side by side when wide). Edge-to-edge, predictive back,
+landscape, multi-window and foldable postures are all tested with screenshots.
+
+---
+
+## 6. Memory management
+
+- **Budget:** at start, compute a budget from `ActivityManager.MemoryInfo` and `memoryClass`; every stage asks
+  the budget service before loading a model or decoding a large page.
+- **Images:** decode with `inSampleSize`/target sizes; process tall pages in tiles with overlap via
+  `BitmapRegionDecoder`; reuse bitmaps from a small bounded pool; recycle work bitmaps in `finally` blocks.
+- **Native memory (ONNX/LiteRT):** every session lives in an `AutoCloseable` owner used with `use {}`; one
+  heavy model in memory at a time by default; release on `onTrimMemory(TRIM_MEMORY_UI_HIDDEN / RUNNING_LOW)`.
+- **Streaming I/O:** CBZ read and write stream page by page; a chapter is never fully held in memory.
+- **Caches:** all caches have size limits (LRU by bytes); thumbnails on disk with a cap the user can clear.
+- **Coroutines:** structured concurrency only (no `GlobalScope`); cancellation checked between pages and stages.
+- **Verification:** LeakCanary in debug; the checker records `dumpsys meminfo` (PSS, native heap) before/after
+  jobs and runs a soak test (M14); fails if memory grows across repeated jobs.
+
+---
+
+## 7. Security and privacy
+
+- **API keys:** encrypted with Tink AEAD using a key in Android Keystore; never logged, never exported, excluded
+  from Auto Backup and device transfer (`dataExtractionRules`); shown masked; delete button.
+- **Network:** HTTPS only (`cleartextTrafficPermitted=false`), global offline switch, no third-party trackers;
+  model downloads verified by SHA-256 from the manifest before use.
+- **Files:** SAF tree access only; ZIP reader guards against zip-slip, zip bombs (max entries, max total size,
+  max ratio), oversized images (max pixels) and corrupt files; output written atomically.
+- **Untrusted input:** page text is data for the LLM, sent inside a fixed JSON structure; outputs are schema-
+  validated; nothing from a page can trigger an app action.
+- **Components:** only the launcher activity and the share target are exported; the share target accepts
+  images only and checks size/type.
+- **Logs:** a redactor removes keys, tokens, auth headers and full user paths before anything is written; log
+  files stay in app storage and are only shared when the user exports diagnostics.
+- **Build:** R8 full mode, signing key only in CI secrets, pinned Gradle wrapper checksum + wrapper validation
+  (full dependency verification reconsidered in M15, ADR 0004), Dependabot, release checklist based on OWASP
+  MASVS (M15).
+
+---
+
+## 8. Logging (in the app)
+
+- Levels: ERROR, WARN, INFO, DEBUG, VERBOSE. Release builds keep INFO and up; debug keeps all.
+- Sinks: logcat (debug), rotating files in app storage (e.g. 5 files × 1 MB), in-memory ring buffer for the
+  Logs screen.
+- Each pipeline job has a `jobId`; each log line carries it so one chapter's run can be followed end to end.
+- Crash handler writes `crash-<time>.txt` (redacted) and shows "The app crashed last time. Export report?" on
+  next start.
+- **Logs screen** (More → Logs): filter by level/tag/job, share button that creates a redacted diagnostics zip.
+- The checker pulls these logs automatically (TESTING.md).

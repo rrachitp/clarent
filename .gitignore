@@ -1,0 +1,29 @@
+# Gradle / Android (based on GitHub's Android template)
+.gradle/
+build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.log
+*.hprof
+.kotlin/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Signing (never commit keys)
+*.jks
+*.keystore
+keystore.properties
+
+# Checker output on the user's PC
+checker/baselines/
