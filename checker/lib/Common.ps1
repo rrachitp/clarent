@@ -260,3 +260,32 @@ function Save-Screenshot {
     [void](Invoke-AdbShell $Ctx "rm -f $remote")
     return (Test-Path $local)
 }
+
+# Groups StrictMode logcat lines into violations: "<Type> at <first app frame>" when one of our classes
+# (dev.rrachitp.*) is on the stack, otherwise "<Type> (no app frame; first frame <frame>)". Used for the
+# WARNINGS section and for M02.fix.strictmode, so the next chat sees each violation without the evidence zip.
+function Get-StrictModeViolations {
+    param([string[]]$Lines)
+    $found = @()
+    $current = $null
+    foreach ($line in $Lines) {
+        $i = $line.IndexOf('StrictMode: ')
+        if ($i -lt 0) { continue }
+        $text = $line.Substring($i + 12)
+        if ($text -match 'policy violation.*?([A-Za-z]+Violation)') {
+            if ($current) { $found += $current }
+            $current = [pscustomobject]@{ Type = $Matches[1]; AppFrame = $null; FirstFrame = $null }
+        } elseif ($current -and $text -match '^\s*at\s+(\S+)') {
+            $frame = $Matches[1]
+            if (-not $current.FirstFrame -and $frame -notmatch '^(android\.|java\.|javax\.|libcore\.|dalvik\.|com\.android\.internal\.|sun\.|kotlin\.)') { $current.FirstFrame = $frame }
+            if (-not $current.AppFrame -and $frame -match '^dev\.rrachitp\.') { $current.AppFrame = $frame }
+        }
+    }
+    if ($current) { $found += $current }
+    return @($found | ForEach-Object {
+        if ($_.AppFrame) { $s = "{0} at {1}" -f $_.Type, $_.AppFrame }
+        elseif ($_.FirstFrame) { $s = "{0} (no app frame; first frame {1})" -f $_.Type, $_.FirstFrame }
+        else { $s = "{0} (no app frame)" -f $_.Type }
+        [pscustomobject]@{ Summary = $s; FromApp = [bool]$_.AppFrame }
+    })
+}

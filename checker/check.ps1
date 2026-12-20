@@ -168,8 +168,11 @@ if ($installed -and -not $ctx.DryRun) {
     $lc = (Invoke-Adb $ctx 'logcat' '-d' '-t' '4000').Output
     $mine = @($lc -split "`n" | Where-Object { $_ -match [regex]::Escape($brand['logFilePrefix']) -or $_ -match 'AndroidRuntime|StrictMode|LeakCanary|ANR in' })
     Write-Utf8File (Join-Path $ctx.EvidenceDir 'logcat.txt') (Protect-Text ($mine -join "`n"))
-    $strict = @($mine | Where-Object { $_ -match 'StrictMode policy violation' }).Count
-    if ($strict -gt 0) { Add-Warning $ctx "$strict StrictMode violation line(s) in logcat (see evidence logcat.txt)" }
+    $strict = @(Get-StrictModeViolations -Lines $mine)
+    if ($strict.Count -gt 0) {
+        $kinds = @($strict | Group-Object Summary | Sort-Object Count -Descending | Select-Object -First 6 | ForEach-Object { "{0}x {1}" -f $_.Count, $_.Name })
+        Add-Warning $ctx ("{0} StrictMode violation(s) in logcat: {1} (stacks in evidence logcat.txt)" -f $strict.Count, ($kinds -join '; '))
+    }
     $leaks = @($mine | Where-Object { $_ -match 'LeakCanary.*(\d+) (APPLICATION|retained)' })
     if ($leaks.Count -gt 0) { Add-Warning $ctx ('LeakCanary: ' + $leaks[-1]) }
     if (@($mine | Where-Object { $_ -match 'ANR in' }).Count -gt 0) { [void]$ctx.Crashes.Add('ANR reported in logcat (see logcat.txt)') }

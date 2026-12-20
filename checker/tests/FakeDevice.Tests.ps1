@@ -32,6 +32,11 @@ try {
     Assert ($r1.Text -match 'coldStartMs = 612') 'cold start parsed'
     Assert ($r1.Text -match 'pssIdleMb = 100') 'PSS parsed'
     Assert ($r1.Text -match 'StrictMode violation') 'StrictMode warning reported'
+    Assert ($r1.Text -match 'DiskReadViolation \(no app frame; first frame androidx\.profileinstaller') 'StrictMode warning names the violation and its first non-platform frame'
+    Assert ($r1.Text -match '\[PASS\] M02\.app\.tabs-themes') 'M02 tabs in light + dark pass'
+    Assert ($r1.Text -match '\[PASS\] M02\.app\.theme-screens\s+14 screenshots') 'M02 screenshots pulled'
+    Assert ($r1.Text -match '\[PASS\] M02\.fix\.strictmode\s+no violation from app code \(1 from') 'system StrictMode violations do not fail M02'
+    Assert ($r1.Text -match 'mode: verify M02 \+ regression M01') 'newest manifest verified, M01 regression-tested'
     Assert ($r1.Text -match 'device: SM-S931B, Android 16 \(API 36\)') 'device info'
 
     # 1b) M01.fix.all-skip-not-good: the first real run (2026-12-20 12:54). Phone fine, but gh fails because
@@ -39,8 +44,9 @@ try {
     $env:FAKE_GH = '404'
     $r1b = Run-Check 'run1b' -Install
     $env:FAKE_GH = ''
-    $m01Count = @((Get-Content -Raw -Encoding UTF8 (Join-Path $here '..\manifests\M01.json') | ConvertFrom-Json).claims).Count
-    Assert ($r1b.Text -match "PASS 0 \| FAIL 0 \| SKIP $m01Count ") "gh 404 run skips all $m01Count M01 claims"
+    $allCount = 0
+    foreach ($mf in (Get-ChildItem (Join-Path $here '..\manifests') -Filter 'M*.json')) { $allCount += @((Get-Content -Raw -Encoding UTF8 $mf.FullName | ConvertFrom-Json).claims).Count }
+    Assert ($r1b.Text -match "PASS 0 \| FAIL 0 \| SKIP $allCount ") "gh 404 run skips all $allCount claims"
     Assert ($r1b.Text -notmatch 'ALL GOOD') 'all-SKIP run never says ALL GOOD'
     Assert ($r1b.Text -match 'RESULT: NOT VERIFIED') 'all-SKIP run says NOT VERIFIED'
     Assert ($r1b.Text -match 'app was not installed') 'NOT VERIFIED gives the reason'
@@ -56,7 +62,11 @@ try {
 
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'
+    $env:FAKE_STRICT_APP = '1'
     $r2 = Run-Check 'run2'
+    $env:FAKE_STRICT_APP = ''
+    Assert ($r2.Text -match '\[REGRESSION\] M02\.fix\.strictmode') 'StrictMode violation from app code fails M02.fix.strictmode (REGRESSION)'
+    Assert ($r2.Text -match 'DiskWriteViolation at dev\.rrachitp\.mtl\.logging\.AppLogging') 'the app frame of the violation is named'
     Assert ($r2.Code -eq 1) 'failing run exits 1'
     Assert ($r2.Text -match '\[REGRESSION\] M01\.app\.rotation') 'rotation marked as REGRESSION (baseline kept through NOT VERIFIED runs)'
     Assert ($r2.Text -match 'AssertionError: node screen_queue not displayed') 'failure stack included'

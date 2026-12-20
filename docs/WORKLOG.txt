@@ -30,6 +30,90 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-20 14:35] Chat: M02 Design system and adaptive shell (continue Clarent)
+Milestone: M02 (built and delivered; waiting for CI green + checker ALL GOOD on the S25)
+Verified previous chat: yes (clarent-response-M01-2026-12-20_1339.txt, commit 4ee0680, CI run 50599422695):
+  ALL GOOD, PASS 16 | FAIL 0 | SKIP 0 | REGRESSIONS 0. Every M01 claim PASS.
+Regressions found/fixed: none. The M01 warning (9 StrictMode lines) was handled without the evidence zip:
+  the likely cause (Context.filesDir read on the main thread while Hilt built AppLogging) is fixed, and the
+  checker now names every violation and its app frame, so the next response file shows any that remain.
+Done:
+  - :core:model (ThemeSettings, ThemeMode, ColorSource, ContrastLevel, PaletteStyle).
+  - :core:designsystem: SchemeFactory on Material Color Utilities (5 palette styles), 8 presets, custom seed
+    (swatches + hue), pure black transform, MtlTheme + LocalThemeInfo, tokens (spacing, shapes, type);
+    components: CoverCard (compact/comfortable/list) + LibraryGrid (cell width grows with font size), badges,
+    progress ring, MoreHeader, SettingsRow/SettingsSwitchRow/SettingsGroup, ChoiceChips, EmptyState/ErrorState
+    (scroll instead of clipping), ProgressItem, MtlSnackbarHost, MtlTopAppBar, ThemePreviewCard,
+    allowTruncation() semantics; 18 Material Symbols icons as vector drawables.
+  - :core:data: DataStoreAppearanceRepository (+ Hilt DataModule, corruption handler, lazy file on IO).
+  - :core:navigation: @Serializable NavKeys (4 tabs, Settings, SettingsCategory) + Navigator interface.
+  - :core:testing: assertNoClippedText/findClippedText, ScreenshotConfig matrix (18 cells), ScreenshotFrame,
+    BeforeRule.
+  - :feature:more (More tab), :feature:settings (Settings list, category placeholders, Appearance screen +
+    AppearanceViewModel with a pure reducer).
+  - :app: AppNavState (one NavBackStack per tab, decorated per tab so state survives tab switches, back to
+    Library before exit), AppShell on NavigationSuiteScaffold (bar hidden on deeper phone screens) + NavDisplay +
+    ListDetailSceneStrategy, MainActivity waits for settings (no colour flash) and sets system bar icons from the
+    app theme, AppEntryPoint (main-code Hilt entry point for device tests). Old ui/theme/Theme.kt removed.
+  - Build: mtl.android.feature and mtl.screenshot convention plugins; test JVM heap 2 GB.
+  - CI: uploads the `screenshots` artifact (ubuntu build job).
+  - Checker: Get-StrictModeViolations (lib/Common.ps1), better StrictMode warning in check.ps1,
+    milestones/M02.ps1, manifests/M02.json (14 claims), fake adb: new test classes, screenshot listing,
+    FAKE_STRICT_APP; FakeDevice.Tests.ps1: 6 new assertions, run 1b now counts claims of all manifests.
+  - apply_M02.ps1 rehearsed end to end against a throwaway remote (apply, commit with trailer, push, refuses a
+    second run). The rehearsal found and fixed a bug: a helper named Git called itself (PowerShell names are
+    case-insensitive); it is now Invoke-Git.
+  - Docs: ADR 0005 (theme engine + icons), ADR 0006 (screenshot tests), CHANGELOG, README, FUTURE_ADDONS,
+    ROADMAP/DESIGN/TESTING/WORKLOG (Project + docs/ copies; docs/ copies were also brought level with the Project).
+Files/modules changed: new core/model, core/designsystem, core/data, core/navigation, core/testing, feature/more,
+  feature/settings; app (shell, activity, view model, entry point, tests), core/logging (lazy directories),
+  build-logic (2 plugins), gradle/libs.versions.toml, settings.gradle.kts, .github/workflows/ci.yml, checker/*.
+Versions added/updated: navigation3 1.2.2, adaptive-navigation3 1.3.0 (material3 1.5.0 / adaptive 1.3.0 via BOM
+  2026.12.00), lifecycle-viewmodel-navigation3 2.11.1, datastore-preferences 1.3.0,
+  com.materialkolor:material-color-utilities 6.1.0, Roborazzi 1.82.0, Material Symbols SVG 0.51.0 (npm, build
+  time only). All latest stable on Google Maven / Maven Central on 2026-12-20.
+Tests: sandbox `gradlew verify assembleDebug assembleDebugAndroidTest` BUILD SUCCESSFUL, 0 compiler warnings,
+  Lint 0 issues. 272 JVM/Robolectric tests, 0 failures (app 152, core:designsystem 82, core:logging 22,
+  core:data 4, core:common 3, core:model 3, feature:more 3, feature:settings 3). 216 screenshot renders, all
+  without clipped text. FakeDevice.Tests.ps1 all asserts pass (pwsh 7.6.11); PSScriptAnalyzer 0 issues;
+  -DryRun NOT VERIFIED exit 0. Device tests (5 new) compile but did not run here (no KVM): CI emulators API 31 +
+  36 and the checker run them first.
+  The clipping check found real bugs that were fixed: two badges did not fit a cover at 200%, placeholder
+  initials were cut. Visual review of the renders found more (fixed): preview names broke mid-word at 200%,
+  the progress ring covered a badge, compact covers were too narrow at 200%.
+Checker: not run on this build yet.
+Manifest delivered: checker/manifests/M02.json (14 claims)
+Last delivered commit: made on the PC by apply_M02.ps1 on top of 4ee0680 (the checker reads it from CI).
+Numbers measured: none on the phone yet (contrast/screenshot results above are from the sandbox).
+Decisions: ADR 0005, ADR 0006; Library/Queue/Glossary stay placeholders until M03/M11/M13.
+Open issues / risks:
+  - Robolectric native graphics on the Windows CI runner is untested; if the screenshot tests fail only there,
+    limit them to Linux (ADR 0006 note).
+  - Device tests are new and unrun; if one fails, the response file shows its stack.
+  - Material You preview in screenshots uses Robolectric's default palette (not a real wallpaper).
+Next step: next chat reads the new response file; fix anything red first; if ALL GOOD, start M03.
+User action needed:
+  1. Extract clarent-M02.zip anywhere, then run: powershell -ExecutionPolicy Bypass -File .\apply_M02.ps1
+  2. Wait for the new CI run to finish (Actions tab).
+  3. In D:\111111111111111111111\clarent: powershell -ExecutionPolicy Bypass -File .\checker\check.ps1
+  4. Upload clarent-response-M02-*.txt to the Project and say "Continue Clarent from clarent/ROADMAP.md."
+
+------------------------------------------------------------
+
+[2026-12-20 13:42] Note: M01 VERIFIED (clarent-response-M01-2026-12-20_1339.txt, in the Project)
+  - Commit 4ee0680 (made on the PC by apply_M01fix.ps1), CI run 50599422695 success.
+  - RESULT: ALL GOOD. PASS 16 | FAIL 0 | SKIP 0 | REGRESSIONS 0. All 15 M01 claims + CORE.install PASS.
+  - Numbers on the S25 (SM-S931B, Android 17 / API 37), debug build 0.0.1: cold start best of 3 = 327 ms
+    (532, 353, 327); idle PSS 111.2 MB; native heap idle 10.6 MB; battery 35.0 C. These are the first
+    baseline (checker/baselines/latest.json on the PC).
+  - Warning only: 9 StrictMode violation lines in logcat (debug build, details in the evidence zip
+    clarent-evidence-2026-12-20_1339.zip). Look at them at the start of M02: ask the user for the zip,
+    fix real ones (likely disk reads on the main thread during logging/crash-notice startup).
+  - Repo docs/ copies of ROADMAP/WORKLOG don't include this note yet; the M02 delivery refreshes them.
+  - Next: M02 (Design system and adaptive shell) in a new chat.
+
+------------------------------------------------------------
+
 [2026-12-20 13:50] Chat: M01 fixes after CI #1 (continue Clarent)
 Milestone: M01 (fixes delivered; waiting for CI green + checker ALL GOOD)
 Verified previous chat: no (from clarent-response-M01-2026-12-20_1314.txt, commit f0c739b): CI #1

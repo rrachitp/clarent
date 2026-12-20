@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_summary">Theme, colours, pure black, contrast</string>
+    <string name="settings_library">Library and Mihon folder</string>
+    <string name="settings_library_summary">Mihon storage folder, library layout</string>
+    <string name="settings_translation">Translation</string>
+    <string name="settings_translation_summary">Gemini key and model, on-device models</string>
+    <string name="settings_pipeline">Pipeline</string>
+    <string name="settings_pipeline_summary">Quality and speed, fonts, sound effects, honorifics</string>
+    <string name="settings_background">Background</string>
+    <string name="settings_background_summary">Auto-translate, charging only, Wi-Fi only</string>
+    <string name="settings_storage">Storage</string>
+    <string name="settings_storage_summary">Downloaded models and cache</string>
+    <string name="settings_privacy">Privacy and security</string>
+    <string name="settings_privacy_summary">API keys, network, backups</string>
+    <string name="settings_advanced">Advanced</string>
+    <string name="settings_advanced_summary">Debug overlays and logs</string>
+    <string name="settings_placeholder_title">Nothing to set here yet</string>
+    <string name="settings_placeholder_hint">These options arrive in a later version.</string>
+    <string name="settings_choose_title">Choose a category</string>
+    <string name="settings_choose_hint">Pick a category on the left to see its options.</string>
+
+    <string name="appearance_group_theme">Theme</string>
+    <string name="appearance_dark_theme">Dark theme</string>
+    <string name="appearance_mode_system">Follow system</string>
+    <string name="appearance_mode_light">Light</string>
+    <string name="appearance_mode_dark">Dark</string>
+    <string name="appearance_system_now_dark">Your phone is using dark theme right now.</string>
+    <string name="appearance_system_now_light">Your phone is using light theme right now.</string>
+    <string name="appearance_pure_black">Pure black</string>
+    <string name="appearance_pure_black_summary">Black background in dark theme. Saves power on AMOLED screens.</string>
+    <string name="appearance_group_colour">Colours</string>
+    <string name="appearance_dynamic">Material You</string>
+    <string name="appearance_custom">Custom</string>
+    <string name="appearance_custom_pick">Pick a colour</string>
+    <string name="appearance_swatch">Colour %1$d</string>
+    <string name="appearance_hue">Hue: %1$d°</string>
+    <string name="appearance_group_contrast">Contrast</string>
+    <string name="appearance_contrast_standard">Standard</string>
+    <string name="appearance_contrast_medium">Medium</string>
+    <string name="appearance_contrast_high">High</string>
+    <string name="appearance_contrast_summary">Higher contrast makes text and outlines stand out more.</string>
+    <string name="appearance_contrast_dynamic">Material You follows your phone\'s contrast setting.</string>
+</resources>

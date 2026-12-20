@@ -1,0 +1,16 @@
+package dev.rrachitp.mtl.ui
+
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import dev.rrachitp.mtl.core.data.AppearanceRepository
+
+/**
+ * Singletons that device tests read to save and restore the user's settings around a test. Declared in main
+ * code so it is part of the app's real Hilt component (a test-only entry point is not; see M01 fix).
+ */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface AppEntryPoint {
+    fun appearance(): AppearanceRepository
+}

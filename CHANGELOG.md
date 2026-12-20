@@ -5,6 +5,33 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added (M02 Design system and adaptive shell)
+- `:core:designsystem`: theme engine on Material Color Utilities (ADR 0005): Material You, 8 presets (Indigo,
+  Sakura, Matcha, Vermilion, Tide, Amber, Wisteria, Ink), custom colour (12 swatches + hue slider),
+  light/dark/system, pure black (AMOLED), standard/medium/high contrast. Spacing, shape and type tokens.
+- Components: cover cards (compact grid, comfortable grid, list) with badges and progress ring, adaptive library
+  grid, Mihon-style More header, settings rows and switch rows, grouped settings cards, choice chips, empty and
+  error states, progress items, snackbar host, theme preview cards. Material Symbols icons.
+- Navigation 3 shell: one back stack per tab (kept when switching tabs), bottom bar on phones (hidden on deeper
+  screens), rail on tablets and unfolded foldables, Settings as a list-detail scene on wide screens, back returns to
+  Library before leaving, edge-to-edge with system bar icons that follow the app's own theme.
+- More tab, Settings (8 categories; Appearance works, the others say when they arrive) and Appearance screen with
+  live theme previews. Settings stored with DataStore (`:core:data`); the app waits for them before the first frame,
+  so there is no colour flash.
+- New modules `:core:model`, `:core:navigation`, `:core:testing`, `:feature:more`, `:feature:settings`;
+  `mtl.android.feature` and `mtl.screenshot` convention plugins.
+- Tests: contrast for every preset and 19 custom seeds; 216-render screenshot matrix with a no-clipped-text check
+  (ADR 0006); shell, adaptive and DataStore tests; device tests for themes, pure black, persistence, back
+  navigation and 200% font size. CI uploads the `screenshots` artifact.
+- Checker: `milestones/M02.ps1` and `manifests/M02.json` (14 claims); pulls the device tests' screenshots into the
+  evidence zip.
+
+### Fixed
+- StrictMode (from the M01 phone run): the log and crash directories were resolved (`Context.filesDir`, a disk
+  access) on the main thread while Hilt built `AppLogging`. They are now resolved on first use, off the main thread.
+- Checker: the WARNINGS section now names each StrictMode violation type and the app frame (or first library frame)
+  that caused it, and `M02.fix.strictmode` fails on any violation caused by app code.
+
 ### Fixed
 - Checker: a run where nothing could be tested (no phone, CI not found, app not installed) now says
   `RESULT: NOT VERIFIED` with the reasons and exits 2, instead of `ALL GOOD`. Such runs no longer replace the

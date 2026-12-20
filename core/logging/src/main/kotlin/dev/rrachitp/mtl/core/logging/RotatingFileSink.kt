@@ -10,14 +10,25 @@ import java.io.OutputStreamWriter
  * `-0` becomes `-1`, and so on, keeping at most [maxFiles] files. Disk use is bounded by
  * `maxFileBytes * maxFiles` (plus one line).
  *
- * Writes are synchronous; wrap it in [AsyncSink] so the UI thread never touches the disk.
+ * Writes are synchronous; wrap it in [AsyncSink] so the UI thread never touches the disk. The directory is
+ * resolved on first use (from [directoryProvider]), so creating the sink on the main thread does no disk access
+ * (StrictMode, M02.fix.strictmode).
  */
 class RotatingFileSink(
-    private val directory: File,
+    private val directoryProvider: () -> File,
     private val prefix: String,
     private val maxFileBytes: Long = 1_000_000,
     private val maxFiles: Int = 5,
 ) : LogSink {
+    constructor(
+        directory: File,
+        prefix: String,
+        maxFileBytes: Long = 1_000_000,
+        maxFiles: Int = 5,
+    ) : this({ directory }, prefix, maxFileBytes, maxFiles)
+
+    private val directory: File by lazy(directoryProvider)
+
     init {
         require(maxFiles >= 1) { "maxFiles must be at least 1" }
         require(maxFileBytes >= 1024) { "maxFileBytes must be at least 1 KB" }

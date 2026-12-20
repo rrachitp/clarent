@@ -1,6 +1,5 @@
 package dev.rrachitp.mtl.ui
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -8,8 +7,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import dev.rrachitp.mtl.core.designsystem.theme.MtlTheme
+import dev.rrachitp.mtl.core.navigation.LibraryKey
+import dev.rrachitp.mtl.core.navigation.MoreKey
+import dev.rrachitp.mtl.core.navigation.QueueKey
+import dev.rrachitp.mtl.core.navigation.SettingsCategory
+import dev.rrachitp.mtl.core.navigation.SettingsCategoryKey
+import dev.rrachitp.mtl.core.navigation.SettingsKey
+import dev.rrachitp.mtl.ui.shell.AppNavState
 import dev.rrachitp.mtl.ui.shell.AppShell
 import dev.rrachitp.mtl.ui.shell.TopLevelDestination
+import dev.rrachitp.mtl.ui.shell.rememberAppNavState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,9 +29,23 @@ class AppShellTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private lateinit var nav: AppNavState
+
+    private fun launch(
+        tab: dev.rrachitp.mtl.core.navigation.TopLevelKey = LibraryKey,
+        stack: List<androidx.navigation3.runtime.NavKey>? = null,
+        crash: Boolean = false,
+        onDismiss: () -> Unit = {},
+    ) {
+        compose.setContent {
+            nav = rememberAppNavState(tab, if (stack != null) mapOf(tab to stack) else emptyMap())
+            MtlTheme { AppShell(showCrashNotice = crash, onDismissCrashNotice = onDismiss, navState = nav) }
+        }
+    }
+
     @Test
     fun everyTabOpensItsScreen() {
-        compose.setContent { MaterialTheme { AppShell(showCrashNotice = false, onDismissCrashNotice = {}) } }
+        launch()
         compose.onNodeWithTag("screen_library").assertIsDisplayed()
         TopLevelDestination.entries.forEach { dest ->
             val name = dest.name.lowercase()
@@ -35,17 +57,56 @@ class AppShellTest {
     @Test
     fun crashNoticeShowsAndDismisses() {
         var dismissed = false
-        compose.setContent { MaterialTheme { AppShell(showCrashNotice = true, onDismissCrashNotice = { dismissed = true }) } }
+        launch(crash = true, onDismiss = { dismissed = true })
         compose.onNodeWithText("The app closed unexpectedly last time").assertIsDisplayed()
         compose.onNodeWithTag("crash_dismiss").performClick()
         assertThat(dismissed).isTrue()
     }
 
     @Test
-    fun railLayoutOnTabletStillNavigates() {
-        // Wide window: NavigationSuiteScaffold switches to a rail; navigation must still work.
-        compose.setContent { MaterialTheme { AppShell(showCrashNotice = false, onDismissCrashNotice = {}) } }
-        compose.onNodeWithTag("nav_more").performClick()
+    fun moreOpensSettingsAndCategoriesThenBackWalksUp() {
+        launch(MoreKey)
+        compose.onNodeWithTag("more_settings").performClick()
+        compose.onNodeWithTag("screen_settings").assertIsDisplayed()
+        compose.onNodeWithTag("settings_category_library").performClick()
+        compose.onNodeWithTag("screen_settings_library").assertIsDisplayed()
+        // Phone: the bar hides on deeper screens.
+        assertThat(compose.onAllNodesWithTagCount("nav_library")).isEqualTo(0)
+        compose.onNodeWithTag("top_bar_back").performClick()
+        compose.onNodeWithTag("screen_settings").assertIsDisplayed()
+        compose.onNodeWithTag("top_bar_back").performClick()
+        compose.onNodeWithTag("screen_more").assertIsDisplayed()
+        compose.onNodeWithTag("nav_library").assertIsDisplayed()
+    }
+
+    @Test
+    fun backFromAnotherTabRootGoesToLibraryThenLeaves() {
+        launch(QueueKey)
+        compose.runOnIdle { assertThat(nav.handleBack()).isTrue() }
+        compose.onNodeWithTag("screen_library").assertIsDisplayed()
+        compose.runOnIdle { assertThat(nav.handleBack()).isFalse() }
+    }
+
+    @Test
+    fun eachTabKeepsItsOwnBackStack() {
+        launch(MoreKey, listOf(MoreKey, SettingsKey))
+        compose.runOnIdle { nav.selectTab(QueueKey) }
+        compose.onNodeWithTag("screen_queue").assertIsDisplayed()
+        compose.runOnIdle { nav.selectTab(MoreKey) }
+        compose.onNodeWithTag("screen_settings").assertIsDisplayed()
+        // Selecting the current tab again returns to its first screen.
+        compose.runOnIdle { nav.selectTab(MoreKey) }
         compose.onNodeWithTag("screen_more").assertIsDisplayed()
     }
+
+    @Test
+    fun switchingCategoryReplacesTheDetailInsteadOfStacking() {
+        launch(MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.LIBRARY)))
+        compose.runOnIdle {
+            nav.navigate(SettingsCategoryKey(SettingsCategory.STORAGE), replaceSameType = true)
+            assertThat(nav.currentStack).containsExactly(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.STORAGE)).inOrder()
+        }
+    }
+
+    private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithTagCount(tag: String): Int = onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().size
 }

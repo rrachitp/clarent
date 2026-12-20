@@ -31,6 +31,12 @@ then builds the next milestone and delivers its own manifest. Repeat.
   say why and give a `[device-manual]` step. Those should be rare.
 - **Default run = verify + regress:** with no switches, `check.ps1` runs the newest milestone's manifest
   **and every earlier milestone's checks**. A change that breaks M03 shows up while you are on M07.
+- **Device tests that change phone settings** (theme inside the app, font size 200% in `FontScaleDeviceTest`) save
+  the user's values first and always restore them. Tests that need screenshots save PNGs to the app's external files
+  folder (`Android/data/<app>/files/checker/`); the checker pulls them into the evidence zip and deletes them.
+- **StrictMode:** the WARNINGS section lists each StrictMode violation as `<type> at <app frame>` or
+  `<type> (no app frame; first frame <library frame>)`, so a chat never needs the evidence zip for them. From M02 a
+  violation caused by app code fails `M02.fix.strictmode`.
 - **Baselines:** each run saves its numbers to `checker/baselines/` on your PC. The next run compares memory,
   speed and accuracy, and flags regressions beyond the tolerance in `expectations.json`.
 
@@ -42,7 +48,7 @@ then builds the next milestone and delivers its own manifest. Repeat.
 |---|---|---|
 | Unit tests (JVM) | CI + local | Pipeline logic, prompt builder, JSON validation, glossary, ZIP guards, redactor, theme maths |
 | Robolectric | CI | ViewModels, Room, DataStore, WorkManager logic |
-| Screenshot tests | CI | Every screen on phone / foldable / tablet × light / dark / AMOLED × font 1.0 / 2.0 |
+| Screenshot tests | CI | Every screen on phone / foldable / tablet × light / dark / AMOLED × font 1.0 / 2.0 (Roborazzi on Robolectric native graphics, record-only; every render must have no clipped text; images in the `screenshots` CI artifact; ADR 0006) |
 | Emulator tests | CI (API 31 + newest) | UI flows (Compose UI test + UI Automator), fake translation provider, fixture chapters |
 | Eval harness | CI (small) + on demand | OCR error rate, translation scores, ablations |
 | **Output checker** | **Your phone via adb** | Real hardware: GPU/NPU models, memory, speed, Mihon folder, real Gemini key (optional), claims + regression |

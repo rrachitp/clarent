@@ -22,12 +22,12 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M01 uploaded (20 Dec 2026, commit `f0c739b`). CI #1 failed (one emulator test file + checker job exit code); fixes delivered as `apply_M01fix.ps1`.** Waiting for CI green + a checker run that says ALL GOOD. Next up: **M02** |
+| Status | **M02 delivered (20 Dec 2026) as `apply_M02.ps1` on top of `4ee0680`; sandbox `gradlew verify` green (272 JVM/Robolectric tests, 216 screenshot renders).** Waiting for CI green + a checker run that says ALL GOOD. M01 verified on the S25 (commit `4ee0680`, checker ALL GOOD 16/16). Next up after verification: **M03** |
 | Version | none yet (first tag will be `v0.1.0` after M03) |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
 | Translation | Gemini API (your key + model picker filled from the live model list) and on-device LLM (LiteRT-LM), with a fallback chain |
-| Stack | Kotlin, Jetpack Compose + Material 3, Navigation 3, Hilt, Room, DataStore, WorkManager, ONNX Runtime (vision models), LiteRT-LM (on-device LLM), Tink + Android Keystore (secrets) |
+| Stack | Kotlin, Jetpack Compose + Material 3, Navigation 3, Material Color Utilities (theme engine), Hilt, Room, DataStore, WorkManager, ONNX Runtime (vision models), LiteRT-LM (on-device LLM), Tink + Android Keystore (secrets) |
 | Testing | JVM unit tests, Robolectric, screenshot tests (phone/foldable/tablet × light/dark), emulator tests in CI, and the **PowerShell output checker** on your phone over adb (TESTING.md) |
 | Playbook | Follows `GITHUB_PLAYBOOK.md` except the Windows desktop rule (approved Android exception, Dec 2026) |
 
@@ -97,8 +97,8 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 
 | # | Milestone | Status |
 |---|---|---|
-| M01 | Foundation: repo, build, CI, logging, checker v0 | 🔨 uploaded + CI #1 fixes, awaiting CI green + checker ALL GOOD |
-| M02 | Design system and adaptive app shell | ⏳ |
+| M01 | Foundation: repo, build, CI, logging, checker v0 | ✅ verified 2026-12-20 |
+| M02 | Design system and adaptive app shell | 🔨 delivered 2026-12-20, awaiting CI green + checker ALL GOOD |
 | M03 | Mihon storage integration and library | ⏳ |
 | M04 | Model manager and ML runtime | ⏳ |
 | M05 | Text and bubble detection | ⏳ |
@@ -127,12 +127,14 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - AC: CI green on first push; checker v0 PASS on the S25.
 
 ### M02 · Design system and adaptive shell
-- [ ] `:core:designsystem`: Material 3 theme built with Material Color Utilities (Kotlin): Material You dynamic colour, 8 preset themes, custom seed, light/dark/system, **pure black (AMOLED)** toggle, contrast levels. Tokens for spacing, shape and type (ideas from `adaptive-theming.md`, not copied).
-- [ ] Mihon-style components: cover card grid (compact/comfortable/list), badges, Mihon-style "More" tab header, settings list rows with icon + title + subtitle, SpotiFLAC-style grouped settings cards, chips, empty and error states, snackbars, progress items.
-- [ ] Adaptive shell: `NavigationSuiteScaffold` (bottom bar on phones, rail on tablets/unfolded), Navigation 3 back stack, edge-to-edge, predictive back, list-detail scenes on wide screens.
-- [ ] Appearance settings with live theme preview cards (like Mihon's).
-- [ ] Screenshot tests: phone / foldable / tablet × light / dark / AMOLED × font scale 1.0 and 2.0.
-- AC: no clipped text at 200% font scale; contrast checks pass for every preset; checker runs through all tabs on the phone in both themes.
+- [x] `:core:designsystem`: Material 3 theme built with Material Color Utilities (`com.materialkolor:material-color-utilities` 6.1.0 = Google's upstream MCU Kotlin source, ADR 0005): Material You dynamic colour, 8 preset themes (Indigo, Sakura, Matcha, Vermilion, Tide, Amber, Wisteria, Ink), custom seed (12 swatches + hue slider), light/dark/system, **pure black (AMOLED)** toggle, standard/medium/high contrast. Tokens for spacing, shape and type (ideas from `adaptive-theming.md`, not copied). Settings in DataStore (`:core:data`); first frame waits for them (no colour flash).
+- [x] Mihon-style components: cover cards (compact/comfortable/list) + adaptive grid, badges (text + colour, never colour alone), progress ring, More header, settings rows with icon + title + subtitle, grouped settings cards, choice chips, empty and error states, snackbar host, progress items, theme preview cards. Material Symbols icons (Apache-2.0).
+- [x] Adaptive shell: `NavigationSuiteScaffold` (short bar on phones, hidden on deeper screens; wide rail on tablets/unfolded), Navigation 3 with one back stack per tab (`AppNavState`, keys in `:core:navigation`), back returns to Library before leaving, edge-to-edge with system bar icons following the app theme, predictive back, Settings as a list-detail scene on wide screens (open category highlighted).
+- [x] Appearance settings with live theme preview cards (like Mihon's); More tab; Settings with 8 categories (only Appearance has options yet).
+- [x] Screenshot tests: phone / foldable / tablet × light / dark / pure black × font scale 1.0 and 2.0 (Roborazzi record-only, ADR 0006): 8 app screens + 4 component galleries = 216 renders, each with a no-clipped-text check (`:core:testing`, proven by `TextClippingDetectorTest`); CI artifact `screenshots`.
+- [x] Fix (M01 phone run warning): log/crash directories resolved lazily off the main thread (StrictMode); checker names each StrictMode violation and its app frame in WARNINGS.
+- [x] Checker: `milestones/M02.ps1`, `manifests/M02.json` (14 claims: 7 CI-proven, 7 on the phone), device tests `ThemeDeviceTest`, `NavigationDeviceTest`, `FontScaleDeviceTest`, screenshots pulled into the evidence zip.
+- AC: no clipped text at 200% font scale (ScreenshotMatrixTest in CI, FontScaleDeviceTest on the phone at the real 200% setting); contrast checks pass for every preset (ThemeContrastTest: 8 presets + 19 custom seeds × light/dark/pure black × 3 contrast levels); checker runs through all tabs on the phone in both themes (ThemeDeviceTest, plus pure black). Sandbox: all green; phone: pending.
 
 ### M03 · Mihon storage integration and library
 - [ ] Onboarding: explain, pick Mihon's storage folder (SAF tree, persisted permission), detect `downloads/` and `local/`, re-ask cleanly if permission is revoked.
@@ -245,3 +247,6 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | 2026-12-20 | detekt deferred until 2.x is stable (ADR 0003); full Gradle dependency verification deferred (ADR 0004). |
 | 2026-12-20 | Local working copy on the PC: `D:\111111111111111111111\clarent`; later milestones are delivered as `apply_Mxx.ps1` + patch applied there. |
 | 2026-12-20 | Checker verdicts: ALL GOOD (0), NEEDS FIXES (1), NOT VERIFIED (2). Commits made by apply scripts carry a `Co-Authored-By: Claude <noreply@anthropic.com>` trailer (user's choice). |
+| 2026-12-20 | M02 versions: Navigation 3 1.2.2, adaptive-navigation3 1.3.0, lifecycle-viewmodel-navigation3 2.11.1, DataStore 1.3.0, material-color-utilities (MaterialKolor build) 6.1.0, Roborazzi 1.82.0. Theme engine on MCU, Material Symbols icons (ADR 0005). |
+| 2026-12-20 | Screenshot tests record images and fail on clipped text; golden comparison deferred (ADR 0006). |
+| 2026-12-20 | New modules: `:core:model`, `:core:designsystem`, `:core:data`, `:core:navigation`, `:core:testing`, `:feature:more`, `:feature:settings`. Library/Queue/Glossary stay placeholders in `:app` until their milestones. |

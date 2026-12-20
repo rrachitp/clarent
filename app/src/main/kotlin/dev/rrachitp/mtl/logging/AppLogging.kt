@@ -27,17 +27,20 @@ class AppLogging
 constructor(
     @param:ApplicationContext private val context: Context,
 ) {
-    val logDir: File get() = File(context.filesDir, "logs")
-    val crashDir: File get() = File(context.filesDir, "crashes")
+    // context.filesDir touches the disk, so it is only resolved on first use: by the log writer thread, or by
+    // the crash check on Dispatchers.IO. Hilt builds this class on the main thread (StrictMode, M02.fix.strictmode).
+    private val filesDir: File by lazy { context.filesDir }
+    val logDir: File get() = File(filesDir, "logs")
+    val crashDir: File get() = File(filesDir, "crashes")
 
     val redactor = Redactor()
     val ringBuffer = RingBufferSink(capacity = 2_000)
-    val fileSink = RotatingFileSink(logDir, BuildConfig.LOG_FILE_PREFIX, maxFileBytes = 1_000_000, maxFiles = 5)
+    val fileSink = RotatingFileSink({ logDir }, BuildConfig.LOG_FILE_PREFIX, maxFileBytes = 1_000_000, maxFiles = 5)
     private val asyncFileSink = AsyncSink(fileSink)
 
     val crashReporter =
         CrashReporter(
-            directory = crashDir,
+            directoryProvider = { crashDir },
             redactor = redactor,
             buildInfo = buildInfo(),
             beforeWrite = { asyncFileSink.flush(1_000) },

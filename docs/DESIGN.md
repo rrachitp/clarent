@@ -59,11 +59,12 @@ clarent/
 │   ├── model/                    # plain Kotlin data classes (no Android)
 │   ├── common/                   # Result types, dispatchers, utilities
 │   ├── logging/                  # Log facade, file sink, redactor, crash handler, diagnostics export
-│   ├── designsystem/             # theme engine, tokens, components
+│   ├── designsystem/             # theme engine (MCU), tokens, components, Material Symbols icons
+│   ├── navigation/               # Navigation 3 keys + Navigator interface (features know only these)
 │   ├── data/                     # Room, DataStore, repositories
 │   ├── storage/                  # SAF access, Mihon layout scanner, safe CBZ reader/writer
 │   ├── security/                 # Tink/Keystore secret store
-│   └── testing/                  # fakes, fixtures, test rules
+│   └── testing/                  # fakes, fixtures, test rules, screenshot matrix, no-clipped-text check
 ├── ml/
 │   ├── runtime/                  # ONNX sessions, memory budget, model manager
 │   ├── detect/                   # bubble/text detection
@@ -150,16 +151,26 @@ Appearance, Library & Mihon folder, Translation (providers, Gemini key + model, 
 (quality/speed, fonts, sound effects, honorifics), Background (auto-translate, charging only, Wi-Fi only),
 Storage (models, cache), Privacy & security, Advanced (debug overlays, logs).
 
-**Theme engine:**
-- Material You dynamic colour (default on Android 12+), 8 preset themes with their own names, custom seed colour
-  (Material Color Utilities Kotlin), light/dark/system, **pure black** for AMOLED, contrast levels
-  (standard/medium/high).
+**Theme engine (built in M02, ADR 0005):**
+- Material You dynamic colour (default on Android 12+), 8 preset themes with their own names (Indigo, Sakura, Matcha,
+  Vermilion, Tide, Amber, Wisteria, Ink), custom seed colour (12 swatches + hue slider), all through Material Color
+  Utilities (`SchemeFactory`), light/dark/system, **pure black** for AMOLED (a transformation of the dark scheme, so
+  it works with Material You too), contrast levels (standard/medium/high; Material You follows the system setting).
+- `ThemeSettings` (`:core:model`) is stored in DataStore (`:core:data`, `AppearanceRepository`); `MtlTheme` resolves
+  it. MainActivity draws nothing until the settings are loaded, so the theme never flashes. System bar icons follow
+  the app's own light/dark choice.
 - Appearance screen shows horizontally scrolling mini previews of each theme (like Mihon).
 - Tokens: colour roles from M3, spacing, shapes, type scale. Components read tokens only.
 - Accessibility: status never shown by colour alone, 48 dp touch targets, works at 200% font scale, respects
   "Remove animations".
 
-**Adaptive layouts:** window size classes drive columns in the grid, two-pane list-detail (Series list |
+**Navigation (M02):** Navigation 3 with one `NavBackStack` per tab (`AppNavState` in `:app`, keys in
+`:core:navigation`, all `@Serializable` so stacks survive process death). Each tab's entries are decorated
+separately, so a tab keeps its screens and ViewModels when the user switches away. Back pops the current tab, then
+returns to Library, then leaves the app. On phones the bar hides on deeper screens; features navigate only through the
+`Navigator` interface. Settings uses `ListDetailSceneStrategy` (list | detail on wide windows).
+
+**Adaptive layouts:** window size classes drive columns in the grid (cell width also grows with the font size), two-pane list-detail (Series list |
 chapters) and the Review editor (original | translated side by side when wide). Edge-to-edge, predictive back,
 landscape, multi-window and foldable postures are all tested with screenshots.
 

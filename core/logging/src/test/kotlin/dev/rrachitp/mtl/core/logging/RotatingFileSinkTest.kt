@@ -67,4 +67,33 @@ class RotatingFileSinkTest {
         assertThat(async.dropped.get()).isAtLeast(40L)
         gate.countDown()
     }
+
+    @Test
+    fun directoryIsResolvedOnFirstWriteNotAtConstruction() {
+        // M02.fix.strictmode: the sink is built on the main thread, so it must not touch the disk until it writes.
+        var calls = 0
+        val sink = RotatingFileSink({
+            calls++
+            tmp.root
+        }, "lazy")
+        assertThat(calls).isEqualTo(0)
+        sink.write(entry(1))
+        sink.write(entry(2))
+        sink.flush()
+        assertThat(calls).isEqualTo(1)
+        assertThat(sink.files()).hasSize(1)
+    }
+
+    @Test
+    fun crashReporterResolvesItsDirectoryLazily() {
+        var calls = 0
+        val reporter = CrashReporter({
+            calls++
+            tmp.root.resolve("crashes")
+        }, Redactor(), emptyMap())
+        reporter.install()
+        assertThat(calls).isEqualTo(0)
+        assertThat(reporter.pendingCrashes()).isEmpty()
+        assertThat(calls).isEqualTo(1)
+    }
 }

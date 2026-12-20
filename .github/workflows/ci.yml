@@ -51,6 +51,15 @@ jobs:
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/androidTest/debug/*.apk
           retention-days: 30
+      # Screenshot matrix (M02): every screen on phone/foldable/tablet x light/dark/pure black x font 100%/200%.
+      - name: Upload screenshots
+        if: matrix.os == 'ubuntu-latest' && always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: '**/build/outputs/roborazzi/*.png'
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v7

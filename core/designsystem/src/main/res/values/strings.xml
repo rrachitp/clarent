@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Theme preset names (our own; ink and paint colours). -->
+    <string name="theme_preset_ai">Indigo</string>
+    <string name="theme_preset_sakura">Sakura</string>
+    <string name="theme_preset_matcha">Matcha</string>
+    <string name="theme_preset_shu">Vermilion</string>
+    <string name="theme_preset_nami">Tide</string>
+    <string name="theme_preset_kohaku">Amber</string>
+    <string name="theme_preset_fuji">Wisteria</string>
+    <string name="theme_preset_sumi">Ink</string>
+    <string name="ds_navigate_up">Navigate up</string>
+</resources>

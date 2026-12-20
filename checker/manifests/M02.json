@@ -1,0 +1,21 @@
+{
+  "milestone": "M02",
+  "chatDate": "2026-12-20",
+  "commit": "made on the PC by apply_M02.ps1",
+  "claims": [
+    {"id": "M02.theme.contrast", "story": "Theme engine (Material Color Utilities): every text/on-colour pair >= 4.5:1 and outlines >= 3:1 for all 8 presets and 19 custom seeds, light/dark/pure black, 3 contrast levels", "check": "CI: ThemeContrastTest (core:designsystem)"},
+    {"id": "M02.screens.matrix", "story": "Screenshot matrix: 8 app screens + 4 component galleries x phone/foldable/tablet x light/dark/pure black x font 100%/200% (216 renders); no clipped text anywhere; images are the CI 'screenshots' artifact", "check": "CI: ScreenshotMatrixTest (app) + ComponentGalleryScreenshotTest (core:designsystem)"},
+    {"id": "M02.screens.clip-detector", "story": "The no-clipped-text check really detects clipped, cut, ellipsized and too-wide text (and ignores marked truncation)", "check": "CI: TextClippingDetectorTest"},
+    {"id": "M02.nav.list-detail", "story": "Adaptive shell: Navigation 3 back stack per tab, bar hidden on deeper phone screens, rail + Settings list-detail scene on tablets", "check": "CI: AdaptiveShellTest + AppShellTest (Robolectric)"},
+    {"id": "M02.settings.datastore", "story": "Appearance settings stored in DataStore; unknown values fall back to defaults; Appearance actions keep the other choices", "check": "CI: AppearanceRepositoryTest + AppearanceReducerTest"},
+    {"id": "M02.fix.strictmode-lazy-dirs", "story": "Fix (StrictMode warning from the M01 run): log and crash directories are resolved on first use off the main thread, not when Hilt builds AppLogging", "check": "CI: RotatingFileSinkTest (lazy directory tests)"},
+    {"id": "M02.fix.checker-strictmode-detail", "story": "Checker: the response file names each StrictMode violation type and the app frame that caused it (no evidence zip needed)", "check": "CI: FakeDevice.Tests.ps1 runs 1 and 2"},
+    {"id": "M02.app.tabs-themes", "story": "Every tab opens in light and dark theme chosen on the Appearance screen; background measured", "check": "instrumented:ThemeDeviceTest#everyTabOpensInLightAndDark", "needsDevice": true},
+    {"id": "M02.theme.pure-black", "story": "Pure black switch makes every tab's background #000000 in dark theme", "check": "instrumented:ThemeDeviceTest#pureBlackMakesEveryTabBlack", "needsDevice": true},
+    {"id": "M02.theme.persisted", "story": "Theme choice (dark + Vermilion preset) survives activity recreation and is stored", "check": "instrumented:ThemeDeviceTest#themeChoiceSurvivesRecreate", "needsDevice": true},
+    {"id": "M02.nav.back", "story": "System back walks Settings category > Settings > More > Library (predictive back enabled)", "check": "instrumented:NavigationDeviceTest#backWalksUpThenToLibrary", "needsDevice": true},
+    {"id": "M02.a11y.font-200", "story": "No clipped text on any tab, Settings or Appearance with the phone's font size at 200% (restored afterwards)", "check": "instrumented:FontScaleDeviceTest#noClippedTextAt200Percent", "needsDevice": true},
+    {"id": "M02.app.theme-screens", "story": "Screenshots of every tab in light, dark and pure black plus Settings/Appearance at 200% font", "check": "adb pull of the PNGs the device tests saved (>= 12) into the evidence zip", "needsDevice": true},
+    {"id": "M02.fix.strictmode", "story": "No StrictMode violation caused by app code (a dev.rrachitp frame on the stack) during the whole checker run", "check": "logcat -d -s StrictMode, grouped by Get-StrictModeViolations", "needsDevice": true}
+  ]
+}

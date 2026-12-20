@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.mtl.android.application)
     alias(libs.plugins.mtl.compose)
     alias(libs.plugins.mtl.hilt)
+    alias(libs.plugins.mtl.screenshot)
 }
 
 android {
@@ -17,6 +18,12 @@ android {
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:logging"))
+    implementation(project(":core:model"))
+    implementation(project(":core:designsystem"))
+    implementation(project(":core:data"))
+    implementation(project(":core:navigation"))
+    implementation(project(":feature:more"))
+    implementation(project(":feature:settings"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -27,17 +34,19 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.compose.material3.adaptive.navigation.suite)
+    implementation(libs.compose.material3.adaptive.navigation3)
+    implementation(libs.navigation3.runtime)
+    implementation(libs.navigation3.ui)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
 
     debugImplementation(libs.leakcanary)
     debugImplementation(libs.compose.ui.test.manifest)
-
-    testImplementation(libs.robolectric)
-    testImplementation(libs.compose.ui.test.junit4)
-    testImplementation(libs.androidx.test.ext.junit)
 
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.uiautomator)
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.truth)
+    androidTestImplementation(project(":core:testing"))
+    androidTestImplementation(project(":core:data"))
 }

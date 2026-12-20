@@ -11,12 +11,14 @@ text (OCR), translates whole pages with context (Gemini or an on-device model), 
 the English in the bubbles and saves the result as a new CBZ in Mihon's **Local source**, where you read it
 like any other series.
 
-> **Status: early development (milestone M01 of 15).** The app shell, logging and the test/checker system
-> exist; translation arrives in later milestones. See the [roadmap](docs/ROADMAP.md).
+> **Status: early development (milestone M02 of 15).** The app shell, design system, themes, logging and the
+> test/checker system exist; translation arrives in later milestones. See the [roadmap](docs/ROADMAP.md).
 
 ## Screenshots
 
-Screenshots are added from M02, when the real design system lands (light and dark).
+Every CI run renders all screens on phone, foldable and tablet in light, dark and pure black at 100% and 200% font
+size (the `screenshots` artifact of the [CI workflow](https://github.com/rrachitp/clarent/actions/workflows/ci.yml)).
+Phone screenshots for this README are added once the Library tab has real content (M03).
 
 ## Features
 
@@ -25,7 +27,7 @@ Screenshots are added from M02, when the real design system lands (light and dar
 | App shell: adaptive navigation (bottom bar on phones, rail on tablets), edge-to-edge, Material You colour | ✅ M01 |
 | Logging: rotating log files, secret/path redaction, crash reports, diagnostics export (engine) | ✅ M01 |
 | Output checker: one PowerShell command tests the app on your phone and writes a report | ✅ M01 |
-| Mihon-style design system, themes, AMOLED black | ⏳ M02 |
+| Mihon-style design system: Material You, 8 presets, custom colour, pure black, contrast levels; adaptive shell (Navigation 3, list-detail on tablets) | ✅ M02 |
 | Reads Mihon downloads, library grid | ⏳ M03 |
 | Bubble detection, OCR (JP + CN, vertical text) | ⏳ M05–M06 |
 | Translation: Gemini (your key + live model picker) and on-device LLM | ⏳ M07–M08 |
@@ -68,6 +70,13 @@ Build locally (needs JDK 21 and the Android SDK): `gradlew verify assembleDebug`
 app/                 Application, MainActivity, app shell, logging wiring
 core/common/         Clock, ResourceScope (owner for native resources)
 core/logging/        Log facade, redactor, rotating file sink, crash reporter, diagnostics exporter
+core/model/          Plain data classes (theme settings)
+core/designsystem/   Theme engine (Material Color Utilities), tokens, components, icons
+core/data/           DataStore settings repositories
+core/navigation/     Navigation 3 keys and the Navigator interface
+core/testing/        Test helpers: screenshot matrix, no-clipped-text check
+feature/more/        More tab
+feature/settings/    Settings and Appearance screens
 build-logic/         Gradle convention plugins, brand guard
 checker/             PowerShell output checker (setup, check, milestone checks, manifests, fake-adb tests)
 docs/                Roadmap, design, testing guide, work log, ADRs
@@ -80,6 +89,9 @@ brand.properties     The app's public name and ids (rename here)
   neutral package `dev.rrachitp.mtl`. A build check fails if the name is hard-coded anywhere else.
 - **Logs never hold secrets.** Every message, stack trace, crash file and export passes through a redactor
   (API keys, tokens, e-mails, user paths). Disk use is bounded (5 × 1 MB) and writes happen off the main thread.
+- **Readable in every theme.** Colours come from Material Color Utilities; a test checks every text colour pair
+  reaches WCAG AA in all presets, light/dark/pure black and all contrast levels, and every screen is rendered at
+  200% font size and fails the build if any text is cut off.
 - **Every claim is checked.** Each milestone ships a claims manifest; the checker verifies them on a real phone
   and re-runs all earlier milestones' checks, so regressions show up immediately.
 - **Modern stack only.** AGP 9 with built-in Kotlin, Compose BOM 2026.12, Hilt, Material 3 adaptive navigation;

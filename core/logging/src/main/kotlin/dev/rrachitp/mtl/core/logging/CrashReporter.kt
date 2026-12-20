@@ -8,16 +8,28 @@ import java.time.format.DateTimeFormatter
 /**
  * Records uncaught exceptions as redacted `crash-<time>.txt` files and then hands the crash to the previous
  * handler (so Android still shows its normal crash behaviour). On the next start the app asks
- * [pendingCrashes] and offers to export them.
+ * [pendingCrashes] and offers to export them. The directory is resolved on first use (from [directoryProvider]),
+ * so installing the reporter on the main thread does no disk access.
  */
 class CrashReporter(
-    private val directory: File,
+    private val directoryProvider: () -> File,
     private val redactor: Redactor,
     private val buildInfo: Map<String, String>,
     private val clock: Clock = Clock.System,
     private val maxCrashFiles: Int = 10,
     private val beforeWrite: () -> Unit = {},
 ) {
+    constructor(
+        directory: File,
+        redactor: Redactor,
+        buildInfo: Map<String, String>,
+        clock: Clock = Clock.System,
+        maxCrashFiles: Int = 10,
+        beforeWrite: () -> Unit = {},
+    ) : this({ directory }, redactor, buildInfo, clock, maxCrashFiles, beforeWrite)
+
+    private val directory: File by lazy(directoryProvider)
+
     fun install() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->

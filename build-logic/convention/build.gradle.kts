@@ -38,6 +38,14 @@ gradlePlugin {
             id = "mtl.root"
             implementationClass = "RootConventionPlugin"
         }
+        register("androidFeature") {
+            id = "mtl.android.feature"
+            implementationClass = "AndroidFeatureConventionPlugin"
+        }
+        register("screenshot") {
+            id = "mtl.screenshot"
+            implementationClass = "ScreenshotTestConventionPlugin"
+        }
         register("hilt") {
             id = "mtl.hilt"
             implementationClass = "HiltConventionPlugin"
