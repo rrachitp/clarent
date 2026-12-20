@@ -23,6 +23,8 @@ captures/
 # Signing (never commit keys)
 *.jks
 *.keystore
+# The public debug key (password "android") is committed on purpose: stable signatures across CI builds (M02).
+!config/debug.keystore
 keystore.properties
 
 # Checker output on the user's PC

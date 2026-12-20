@@ -10,3 +10,4 @@ checker/tests/fake-adb/gh text eol=lf
 *.png binary
 *.webp binary
 checker/tests/fixtures/*.txt text eol=lf
+*.keystore binary

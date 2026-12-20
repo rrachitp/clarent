@@ -27,6 +27,18 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                     buildConfig = true
                     resValues = true
                 }
+                // A fixed debug key (config/debug.keystore, the standard public debug password "android") so every CI
+                // build installs over the previous one on the phone. Without it each CI runner makes a new random key
+                // and the checker's install fails with INSTALL_FAILED_UPDATE_INCOMPATIBLE (M02.fix.stable-debug-key).
+                // Release signing is separate and stays out of the repo (M15).
+                signingConfigs {
+                    getByName("debug") {
+                        storeFile = rootProject.file("config/debug.keystore")
+                        storePassword = "android"
+                        keyAlias = "androiddebugkey"
+                        keyPassword = "android"
+                    }
+                }
                 buildTypes {
                     getByName("release") {
                         isMinifyEnabled = true

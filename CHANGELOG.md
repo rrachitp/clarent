@@ -27,6 +27,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
   evidence zip.
 
 ### Fixed
+- Checker run 2026-12-20 15:25: every CI run signed the debug APK with a new random key, so the checker could not
+  install a new build over the previous one (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Debug builds now use a fixed key
+  in `config/debug.keystore` (public debug password), and CI checks the APK's certificate.
 - CI run 50606717128 (M02, API 36 emulator): `FontScaleDeviceTest` could not tap the Settings row at 200% font
   because it was scrolled out of view (lazy lists only create visible rows). Device tests now scroll the More and
   Settings lists to a row before tapping it.

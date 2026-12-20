@@ -43,6 +43,14 @@ jobs:
       - name: Verify (format, brand guard, lint, unit + Robolectric tests)
         run: bash ./gradlew verify assembleDebug assembleDebugAndroidTest --continue --stacktrace
         shell: bash
+      # M02.fix.stable-debug-key: the APK must be signed with config/debug.keystore, or the phone checker can't
+      # install it over the previous build.
+      - name: Check debug signing key
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | tee signer.txt
+          grep -q "SHA-256 digest: 02629b19aa5f173e28849073417f86f85552df7a81e01c683e8532a57a0decc9" signer.txt || { echo "::error::app-debug.apk is not signed with config/debug.keystore"; exit 1; }
       - name: Upload debug APKs (used by the phone checker)
         if: matrix.os == 'ubuntu-latest' && success()
         uses: actions/upload-artifact@v7
