@@ -25,6 +25,7 @@ function Invoke-MilestoneM04 {
         'M04.screens.matrix'        = 'ScreenshotMatrixTest (2 new M04 screens x 18 = 36 renders, no clipped text)'
         'M04.ci.emulator'           = 'Emulator tests API 31 + 36 (ModelRuntimeDeviceTest, ModelDownloadDeviceTest, StorageScreenDeviceTest)'
         'M04.checker.args'          = 'FakeDevice.Tests.ps1 run 1 (instrumentation arguments) + run 2 (leak and telemetry failures)'
+        'M04.fix.windows-path'      = 'Build + unit tests (windows-latest): ModelStoreTest path check'
     }
     foreach ($id in $ciProven.Keys) {
         if ($Ctx.DryRun) { Add-Result $Ctx $id 'SKIP' 'dry run' }

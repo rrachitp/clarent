@@ -30,6 +30,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - Only `arm64-v8a` and `x86_64` native code is packaged.
 - Checker: a skipped phone check of an earlier milestone (not only the newest) now makes the run NOT VERIFIED.
 
+### Fixed (M04)
+- `ModelStoreTest` compared a file path with `/` separators and failed on the Windows CI runner (test only).
+
 ### Added (M03 Mihon storage integration and library)
 - Onboarding on first run: what the app does, then the system folder picker for Mihon's storage folder (persisted
   permission). Picking `downloads/` or `local/` itself, or an unrelated folder, gets its own explanation; "Later"

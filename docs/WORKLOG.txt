@@ -30,6 +30,18 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-21 01:35] Note: M04 CI run 50671324291 (commit 64243db): every job green except Build + unit tests
+  (windows-latest): ModelStoreTest > installMovesTheVerifiedFileIntoPlaceAndRecordsIt (line 35) compared File.path
+  with "models/m/1/model.onnx"; Windows paths use "\". Test bug, app code unchanged. Emulator jobs were skipped
+  (they wait for both builds), so the device tests have not run yet.
+  - Also: apply_M04.ps1 failed at first on Windows PowerShell 5.1 ($PSScriptRoot is empty in param() defaults);
+    fixed in a re-sent zip (patch path resolved after param()); the user applied M04 as 64243db (tree identical).
+  - Fix delivered as apply_M04fix.ps1 (+ M04fix.patch): the test compares invariantSeparatorsPath. New claim
+    M04.fix.windows-path (CI-proven); M04 manifest now has 23 claims. No other path checks in the new tests.
+  - User action: run apply_M04fix.ps1, wait for CI, then checker\check.ps1, upload the response file.
+
+------------------------------------------------------------
+
 [2026-12-21 01:05] Chat: M04 Model manager and ML runtime (continue Clarent)
 Milestone: M04 (built and delivered; waiting for CI green + checker 1.4.0 ALL GOOD on the S25)
 Verified previous chat: yes (clarent-response-M03-2026-12-20_2358.txt, commit 3630c2b, CI run 50661464006,

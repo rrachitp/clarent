@@ -32,7 +32,8 @@ class ModelStoreTest {
         val m = store.install(s, part)
         assertThat(part.exists()).isFalse()
         assertThat(m.file.readBytes()).isEqualTo(bytes)
-        assertThat(m.file.path).endsWith("models/m/1/model.onnx")
+        // invariantSeparatorsPath: Windows CI writes "\\" (fix M04.fix.windows-path, CI run 50671324291).
+        assertThat(m.file.invariantSeparatorsPath).endsWith("models/m/1/model.onnx")
         assertThat(store.installed("m")).isEqualTo(m)
         assertThat(store.isCurrent(s)).isTrue()
         assertThat(store.isCurrent(s.copy(version = "2"))).isFalse()
