@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Fake adb used only by checker/tests/FakeDevice.Tests.ps1 (Linux CI). Prints realistic output so the
 # checker's parsing, regression and report logic can be tested without a phone.
-# Env: FAKE_FAIL=<test method to fail>, FAKE_PSS_KB=<total pss>, FAKE_CRASH=1, FAKE_KEY_IN_LOG=1
+# Env: FAKE_FAIL=<test method to fail>, FAKE_PSS_KB=<total pss>, FAKE_CRASH=1, FAKE_KEY_IN_LOG=1,
+#      FAKE_NO_DEVICE=1 (adb devices lists nothing)
 if [ "$1" = "-s" ]; then shift 2; fi
 cmd="$1"; shift
 case "$cmd" in
-  devices) printf 'List of devices attached\nFAKE123\tdevice\n' ;;
+  devices) if [ "$FAKE_NO_DEVICE" = "1" ]; then printf 'List of devices attached\n\n'; else printf 'List of devices attached\nFAKE123\tdevice\n'; fi ;;
   logcat)
     if [ "$1" = "-c" ]; then exit 0; fi
     printf '12-20 10:00:00.000 I clarent/App: app started version=0.0.1\n12-20 10:00:01.000 D StrictMode: StrictMode policy violation; ~duration=5 ms: android.os.strictmode.DiskReadViolation\n' ;;

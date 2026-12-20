@@ -30,6 +30,73 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-20 13:50] Chat: M01 fixes after CI #1 (continue Clarent)
+Milestone: M01 (fixes delivered; waiting for CI green + checker ALL GOOD)
+Verified previous chat: no (from clarent-response-M01-2026-12-20_1314.txt, commit f0c739b): CI #1
+  (run 50596708175) failed, no green build existed, so all 10 phone claims were SKIP and M01.ci.green FAIL.
+  (The 12:54 response had all 11 SKIP because upload_all.ps1 had not been run yet.)
+Regressions found/fixed: none (nothing had passed before).
+Diagnosis (read from the CI logs + emulator report artifacts):
+  - Emulator API 31 + 36: SmokeTest 2/2 passed; LoggingDeviceTest 0/2: ClassCastException, the test asked
+    Hilt for a test-only @EntryPoint (TestEntryPoint) that is not in the app's component (the app runs
+    with the real MtlApplication, not HiltTestApplication).
+  - Checker scripts (ubuntu): every assertion passed, but FakeDevice.Tests.ps1 had no final exit, so the
+    exit code 1 of a deliberately failing inner run leaked out and failed the step.
+  - Checker weakness: the response file kept the last 60 lines of one failed job = Gradle stack frames;
+    the real error and the second failed job were missing.
+Done:
+  - M01.fix.logging-entry-point: LoggingDeviceTest reads ApplicationProvider.getApplicationContext<
+    MtlApplication>().appLogging; TestEntryPoint removed.
+  - M01.fix.checker-exit-code: FakeDevice.Tests.ps1 ends with exit 0.
+  - M01.fix.ci-error-lines: Select-CiErrorLines (lib/Common.ps1) keeps What went wrong (+ reason lines),
+    Caused by, ##[error], TEST FAILED, ASSERT FAILED, e:, BUILD FAILED per failed job, drops "at" frames
+    and duplicates, falls back to a job's last 10 lines; full log -> evidence ci-failed-log.txt. When no
+    green CI run exists it says so (was: "using the last successful build"). CI emulator jobs got a
+    "Print failed tests" step (TEST FAILED: Class#method: message from the XML results) and upload the XML.
+    Fake gh FAKE_GH=failed replays CI #1 (fixture checker/tests/fixtures/ci-failed-log.txt, from the real
+    log); FakeDevice.Tests.ps1 run 3 asserts both jobs, the Gradle reason and test names appear and no
+    stack frames do.
+  - M01.fix.all-skip-not-good (prepared earlier in this chat): ALL GOOD (0) / NEEDS FIXES (1) /
+    NOT VERIFIED (2) verdicts; NOT VERIFIED runs keep the baseline; fake gh 404 + no-device tests.
+  - M01.ps1: the four fix claims are CI-proven (PASS exactly when the CI run is green).
+  - apply_M01fix.ps1 commits with a "Co-Authored-By: Claude <noreply@anthropic.com>" trailer (user asked
+    why Claude isn't shown as a contributor; trailer agreed for future commits).
+  - Docs: CHANGELOG (Fixed), ROADMAP (status, M01 ticks, decision), TESTING (CI error lines, fake gh);
+    docs/ copies refreshed.
+Files changed: app/src/androidTest/.../LoggingDeviceTest.kt, .github/workflows/ci.yml, .gitattributes,
+  checker/check.ps1, checker/lib/Common.ps1, checker/milestones/M01.ps1, checker/manifests/M01.json,
+  checker/tests/FakeDevice.Tests.ps1, checker/tests/fake-adb/adb, checker/tests/fake-adb/gh (new),
+  checker/tests/fixtures/ci-failed-log.txt (new), CHANGELOG.md, docs/ROADMAP.md, docs/TESTING.md,
+  docs/WORKLOG.txt.
+Versions added/updated: none. Sandbox tools: Android SDK platform 37.2, cmdline-tools 24.0, pwsh 7.5.
+Tests: sandbox `gradlew verify assembleDebug assembleDebugAndroidTest` BUILD SUCCESSFUL (27 unit +
+  Robolectric tests, 0 failures; Spotless, brandGuard, Lint). FakeDevice.Tests.ps1 all asserts pass
+  (34 ok lines). PSScriptAnalyzer 0 issues. -DryRun: NOT VERIFIED, exit 0. Instrumented tests not run in
+  the sandbox (no emulator); CI emulator jobs + the checker prove them.
+Checker: not run on this build yet.
+Manifest delivered: checker/manifests/M01.json (15 claims)
+Last delivered commit: made on the PC by apply_M01fix.ps1 on top of f0c739b (the checker reads it from CI).
+Numbers measured: none on the phone yet.
+Open issues / risks:
+  - Windows PowerShell 5.1 not runnable in the sandbox; CI's dry run covers it.
+  - The Claude GitHub App is not installed on the account, so Claude can read the repo but not push;
+    delivery stays apply-script based.
+Next step: next chat reads the new response file. If anything is red, fix it first; if ALL GOOD, start M02.
+User action needed:
+  1. Extract clarent-M01fix.zip anywhere, then run: powershell -ExecutionPolicy Bypass -File .\apply_M01fix.ps1
+  2. Wait for the new CI run to finish (Actions tab).
+  3. In D:\111111111111111111111\clarent: checker\setup.ps1 (once), then checker\check.ps1.
+  4. Upload clarent-response-M01-*.txt to the Project and say "Continue Clarent from clarent/ROADMAP.md."
+
+------------------------------------------------------------
+
+[2026-12-20 12:56] Note: first checker run (clarent-response-M01-2026-12-20_1254.txt, in the Project)
+  - Phone OK (SM-S931B, Android 17 / API 37), but gh reported "workflow ci.yml not found on the default
+    branch" -> no APK downloaded, nothing installed, all 11 M01 claims SKIP. M01 is NOT verified yet.
+  - Cause: upload_all.ps1 had not been run yet (user ran it at ~13:05).
+
+------------------------------------------------------------
+
 [2026-12-20] Chat: M01 Foundation (same chat as planning)
 Milestone: M01 (built; waiting for first upload, CI run and checker run)
 Verified previous chat: n/a (first code; no checker existed yet)

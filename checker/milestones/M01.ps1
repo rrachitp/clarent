@@ -7,7 +7,22 @@ function Invoke-MilestoneM01 {
     if ($Ctx.DryRun) { Add-Result $Ctx 'M01.ci.green' 'SKIP' 'dry run' }
     elseif ($null -eq $Ctx.CiRun) { Add-Result $Ctx 'M01.ci.green' 'SKIP' 'CI status not available (local APKs or gh problem)' }
     elseif ($Ctx.CiRun.conclusion -eq 'success') { Add-Result $Ctx 'M01.ci.green' 'PASS' ("run {0}" -f $Ctx.CiRun.databaseId) }
-    else { Add-Result $Ctx 'M01.ci.green' 'FAIL' ("latest run {0} is '{1}' (log tail in CI section)" -f $Ctx.CiRun.databaseId, $Ctx.CiRun.conclusion) }
+    else { Add-Result $Ctx 'M01.ci.green' 'FAIL' ("latest run {0} is '{1}' (error lines in CI section)" -f $Ctx.CiRun.databaseId, $Ctx.CiRun.conclusion) }
+
+    # --- fixes proven by CI on every push (the checker job runs checker/tests/FakeDevice.Tests.ps1, the emulator
+    #     jobs run LoggingDeviceTest on API 31 + 36), so they pass exactly when the CI run is green ---
+    $ciProven = [ordered]@{
+        'M01.fix.all-skip-not-good'   = 'fake-phone runs 1b (gh 404) + 1c (no phone)'
+        'M01.fix.checker-exit-code'   = 'checker job exits 0 when all assertions pass'
+        'M01.fix.ci-error-lines'      = 'fake-phone run 3 (failed CI #1 log)'
+        'M01.fix.logging-entry-point' = 'LoggingDeviceTest on emulators API 31 + 36'
+    }
+    foreach ($id in $ciProven.Keys) {
+        if ($Ctx.DryRun) { Add-Result $Ctx $id 'SKIP' 'dry run' }
+        elseif ($null -eq $Ctx.CiRun) { Add-Result $Ctx $id 'SKIP' 'CI status not available' }
+        elseif ($Ctx.CiRun.conclusion -eq 'success') { Add-Result $Ctx $id 'PASS' ('{0}: passed in CI run {1}' -f $ciProven[$id], $Ctx.CiRun.databaseId) }
+        else { Add-Result $Ctx $id 'FAIL' ('{0}: CI run not green (see CI section)' -f $ciProven[$id]) }
+    }
 
     $deviceClaims = @('M01.brand.package', 'M01.app.cold-start', 'M01.app.tabs', 'M01.app.rotation', 'M01.app.screens',
         'M01.logging.file-redacted', 'M01.logging.crash-file', 'M01.logging.pulled', 'M01.app.no-crashes', 'M01.memory.idle')

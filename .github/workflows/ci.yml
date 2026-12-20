@@ -90,12 +90,26 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash ./gradlew connectedDebugAndroidTest --stacktrace
+      # Prints "TEST FAILED: Class#method: message" lines so the failed-job log (and the checker's response
+      # file) names the failing tests; Gradle itself only points at the HTML report.
+      - name: Print failed tests
+        if: failure()
+        shell: python
+        run: |
+          import glob, xml.etree.ElementTree as ET
+          for f in glob.glob('app/build/outputs/androidTest-results/connected/**/TEST-*.xml', recursive=True):
+              for case in ET.parse(f).getroot().iter('testcase'):
+                  for bad in list(case.findall('failure')) + list(case.findall('error')):
+                      text = (bad.get('message') or bad.text or '').strip().splitlines()
+                      print('TEST FAILED: %s#%s: %s' % (case.get('classname'), case.get('name'), text[0][:300] if text else '?'))
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: emulator-reports-api${{ matrix.api }}
-          path: app/build/reports/androidTests/**
+          path: |
+            app/build/reports/androidTests/**
+            app/build/outputs/androidTest-results/**
           retention-days: 14
 
   checker:

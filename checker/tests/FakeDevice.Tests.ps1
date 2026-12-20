@@ -7,16 +7,17 @@ $out = Join-Path ([IO.Path]::GetTempPath()) ("checker-test-" + [guid]::NewGuid()
 New-Item -ItemType Directory -Path $out | Out-Null
 $fakeAdb = Join-Path $here 'fake-adb'
 # Files uploaded from Windows lose the executable bit, so set it here (Linux/macOS only).
-if ($IsLinux -or $IsMacOS) { & chmod +x (Join-Path $fakeAdb 'adb') }
+if ($IsLinux -or $IsMacOS) { & chmod +x (Join-Path $fakeAdb 'adb') (Join-Path $fakeAdb 'gh') }
 $env:PATH = $fakeAdb + [IO.Path]::PathSeparator + $env:PATH
 $baselines = Join-Path $here '..\baselines'
 $backup = $null
 if (Test-Path $baselines) { $backup = "$baselines.bak-test"; Move-Item $baselines $backup }
 $failures = @()
 function Assert([bool]$cond, [string]$msg) { if (-not $cond) { $script:failures += $msg; Write-Host "ASSERT FAILED: $msg" -ForegroundColor Red } else { Write-Host "ok: $msg" -ForegroundColor Green } }
-function Run-Check([string]$sub) {
+function Run-Check([string]$sub, [switch]$Install) {
     $dir = Join-Path $out $sub; New-Item -ItemType Directory -Path $dir | Out-Null
-    & pwsh -NoProfile -File $check -SkipInstall -NoOpen -OutDir $dir | Out-Host
+    if ($Install) { & pwsh -NoProfile -File $check -NoOpen -OutDir $dir | Out-Host }
+    else { & pwsh -NoProfile -File $check -SkipInstall -NoOpen -OutDir $dir | Out-Host }
     $code = $LASTEXITCODE
     $file = Get-ChildItem $dir -Filter '*-response-*.txt' | Select-Object -First 1
     return [pscustomobject]@{ Code = $code; Text = (Get-Content -Raw -Encoding UTF8 $file.FullName); Dir = $dir }
@@ -33,11 +34,31 @@ try {
     Assert ($r1.Text -match 'StrictMode violation') 'StrictMode warning reported'
     Assert ($r1.Text -match 'device: SM-S931B, Android 16 \(API 36\)') 'device info'
 
+    # 1b) M01.fix.all-skip-not-good: the first real run (2026-12-20 12:54). Phone fine, but gh fails because
+    #     ci.yml is not on main yet, so nothing is installed and every claim is SKIP. Must not say ALL GOOD.
+    $env:FAKE_GH = '404'
+    $r1b = Run-Check 'run1b' -Install
+    $env:FAKE_GH = ''
+    $m01Count = @((Get-Content -Raw -Encoding UTF8 (Join-Path $here '..\manifests\M01.json') | ConvertFrom-Json).claims).Count
+    Assert ($r1b.Text -match "PASS 0 \| FAIL 0 \| SKIP $m01Count ") "gh 404 run skips all $m01Count M01 claims"
+    Assert ($r1b.Text -notmatch 'ALL GOOD') 'all-SKIP run never says ALL GOOD'
+    Assert ($r1b.Text -match 'RESULT: NOT VERIFIED') 'all-SKIP run says NOT VERIFIED'
+    Assert ($r1b.Text -match 'app was not installed') 'NOT VERIFIED gives the reason'
+    Assert ($r1b.Code -eq 2) 'NOT VERIFIED run exits 2'
+    Assert ($r1b.Text -match 'workflow ci.yml not found') 'gh error shown under environment problems'
+
+    # 1c) no phone connected at all
+    $env:FAKE_NO_DEVICE = '1'
+    $r1c = Run-Check 'run1c'
+    $env:FAKE_NO_DEVICE = ''
+    Assert ($r1c.Text -match 'RESULT: NOT VERIFIED') 'no phone says NOT VERIFIED'
+    Assert ($r1c.Code -eq 2) 'no phone exits 2'
+
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'
     $r2 = Run-Check 'run2'
     Assert ($r2.Code -eq 1) 'failing run exits 1'
-    Assert ($r2.Text -match '\[REGRESSION\] M01\.app\.rotation') 'rotation marked as REGRESSION'
+    Assert ($r2.Text -match '\[REGRESSION\] M01\.app\.rotation') 'rotation marked as REGRESSION (baseline kept through NOT VERIFIED runs)'
     Assert ($r2.Text -match 'AssertionError: node screen_queue not displayed') 'failure stack included'
     Assert ($r2.Text -match 'pssIdleMb = 160.*REGRESSED') 'memory regression flagged'
     Assert ($r2.Text -match '\[REGRESSION\] M01\.logging\.pulled') 'API key in logs is a failure'
@@ -46,6 +67,22 @@ try {
     Assert ($r2.Text -notmatch 'supersecret') 'secrets redacted in response'
     Assert ($r2.Text -notmatch 'AIzaSyLEAKED') 'API key never copied into response'
     Assert ($r2.Text -match 'RESULT: NEEDS FIXES') 'says NEEDS FIXES'
+
+    # 3) CI #1 (2026-12-20 13:14): latest CI run failed and no green run exists. The response file must show the
+    #    real error of EVERY failed job, not the tail of a Gradle stack trace. Runs last because a NEEDS FIXES
+    #    run saves a baseline.
+    $env:FAKE_GH = 'failed'; $env:FAKE_FAIL = ''; $env:FAKE_PSS_KB = '102400'; $env:FAKE_CRASH = ''; $env:FAKE_KEY_IN_LOG = ''
+    $r3 = Run-Check 'run3' -Install
+    $env:FAKE_GH = ''
+    Assert ($r3.Code -eq 1) 'failed CI run exits 1'
+    Assert ($r3.Text -match '\[FAIL\] M01\.ci\.green') 'failed CI marks M01.ci.green FAIL'
+    Assert ($r3.Text -match "Execution failed for task ':app:connectedDebugAndroidTest'") 'Gradle "What went wrong" reason included'
+    Assert ($r3.Text -match 'TEST FAILED: dev\.rrachitp\.mtl\.LoggingDeviceTest#logFileIsWrittenAndRedacted') 'failed test names included'
+    Assert ($r3.Text -match '\[Checker scripts \(ubuntu-latest\)\]') 'second failed job included'
+    Assert ($r3.Text -match 'All checker tests passed') 'checker job shows its last useful line'
+    Assert ($r3.Text -notmatch 'ResolveMutableCachingStateStep') 'stack frames left out'
+    Assert ($r3.Text -match 'no green CI run exists yet') 'says why nothing was installed'
+    Assert (Test-Path (Join-Path $r3.Dir '*evidence*.zip')) 'evidence zip written'
 } finally {
     $gen = Join-Path $here '..\baselines'
     if (Test-Path $gen) { Remove-Item -Recurse -Force $gen }
@@ -54,3 +91,6 @@ try {
 }
 if ($failures.Count -gt 0) { Write-Host "$($failures.Count) assertion(s) failed" -ForegroundColor Red; exit 1 }
 Write-Host 'All checker tests passed' -ForegroundColor Green
+# Set the exit code on purpose: otherwise the last native command's exit code (run 2 exits 1 by design) leaks out
+# and fails the CI step even though every assertion passed (CI #1, Checker scripts (ubuntu-latest)).
+exit 0

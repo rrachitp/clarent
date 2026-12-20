@@ -3,29 +3,19 @@ package dev.rrachitp.mtl
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import dev.rrachitp.mtl.core.logging.Log
 import dev.rrachitp.mtl.logging.AppLogging
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
-@EntryPoint
-@InstallIn(SingletonComponent::class)
-interface TestEntryPoint {
-    fun appLogging(): AppLogging
-}
-
 /** M01.logging.*: logs reach disk on the device, secrets never do, crash files are written redacted. */
 @RunWith(AndroidJUnit4::class)
 class LoggingDeviceTest {
+    // The real MtlApplication already holds the injected AppLogging. A test-only Hilt @EntryPoint is not part of
+    // the app's component (no HiltTestApplication here), so EntryPoints.get() threw ClassCastException in CI #1.
     private val logging: AppLogging =
-        EntryPointAccessors
-            .fromApplication(ApplicationProvider.getApplicationContext(), TestEntryPoint::class.java)
-            .appLogging()
+        ApplicationProvider.getApplicationContext<MtlApplication>().appLogging
 
     private val fakeKey = "AIza" + "SyCHECKERfakekey0000000000000000000"
 

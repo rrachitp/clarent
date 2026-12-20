@@ -13,6 +13,10 @@
     { "id": "M01.logging.crash-file", "story": "Crash handler writes redacted crash files", "check": "instrumented:LoggingDeviceTest#crashReporterWritesRedactedFile", "needsDevice": true },
     { "id": "M01.logging.pulled", "story": "Checker can read the app's log files", "check": "run-as ls/cat files/logs contains 'app started', no API key", "needsDevice": true },
     { "id": "M01.app.no-crashes", "story": "No crash files after the run", "check": "run-as ls files/crashes is empty", "needsDevice": true },
-    { "id": "M01.memory.idle", "story": "Idle memory is bounded", "check": "dumpsys meminfo TOTAL PSS <= expectations.pssIdleMb.max", "needsDevice": true }
+    { "id": "M01.memory.idle", "story": "Idle memory is bounded", "check": "dumpsys meminfo TOTAL PSS <= expectations.pssIdleMb.max", "needsDevice": true },
+    { "id": "M01.fix.all-skip-not-good", "story": "Fix (2026-12-20): a run where nothing could be tested says NOT VERIFIED (exit 2), never ALL GOOD, and keeps the last real baseline", "check": "CI checker job runs FakeDevice.Tests.ps1 runs 1b (gh 404) and 1c (no phone)" },
+    { "id": "M01.fix.checker-exit-code", "story": "Fix (2026-12-20, CI #1): FakeDevice.Tests.ps1 ends with exit 0, so the Linux checker job no longer fails after all assertions pass", "check": "CI checker job (ubuntu-latest) green" },
+    { "id": "M01.fix.ci-error-lines", "story": "Fix (2026-12-20, CI #1): the response file shows the real error lines (What went wrong, Caused by, TEST FAILED, ##[error]) of every failed CI job instead of the tail of one stack trace; CI prints failed emulator test names", "check": "CI checker job runs FakeDevice.Tests.ps1 run 3 (fake gh replays CI #1's failed log)" },
+    { "id": "M01.fix.logging-entry-point", "story": "Fix (2026-12-20, CI #1): LoggingDeviceTest reads AppLogging from MtlApplication instead of a test-only Hilt @EntryPoint that threw ClassCastException", "check": "CI emulator jobs API 31 + 36 green; on the phone M01.logging.file-redacted + M01.logging.crash-file" }
   ]
 }

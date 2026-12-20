@@ -90,6 +90,14 @@ Evidence zip:  C:\Users\<you>\Downloads\clarent-evidence-2026-12-28_1432.zip   (
 
 Then it opens the Downloads folder.
 
+The `RESULT:` line has three values (and the exit code matches):
+
+| Result | Exit | Meaning |
+|---|---|---|
+| `ALL GOOD` | 0 | Every claim that needs the phone ran and passed; no FAIL, REGRESSION or crash. |
+| `NEEDS FIXES` | 1 | At least one FAIL, REGRESSION or crash. The next chat fixes these first. |
+| `NOT VERIFIED` | 2 | Nothing real was tested (no phone, CI build not found, app not installed, or a phone claim was skipped). The reasons are listed under the line. Fix the environment problem and run again; such a run never replaces the saved baseline. |
+
 ### The response file (`clarent-response-*.txt`)
 One plain UTF-8 text file, written **for the next chat to read**, so you never paste anything by hand. It is
 kept under about 150 KB; full logs and screenshots go in the evidence zip.
@@ -130,7 +138,10 @@ cold start 412 ms (prev 398) · library scan 9.4 s (prev 4.1 s, REGRESSED) · PS
    screen unlocked.
 2. **Install:** downloads the `debug-apks` artifact (debug + androidTest APKs) from the latest green CI run on
    `main` (`gh run download`), or uses `-ApkDir`; installs with `adb install -r -t`. If the latest CI run failed,
-   its failed-job log tail goes into the response file's CI section, so CI logs never need copying by hand.
+   the response file's CI section lists the real error lines of **every** failed job (`What went wrong`,
+   `Caused by`, `TEST FAILED: Class#method`, `##[error]`, without stack frames) and the full log goes into the
+   evidence zip, so CI logs never need copying by hand. The emulator jobs print one `TEST FAILED:` line per
+   failed instrumented test for this.
 3. **Run tests on the phone:** `adb shell am instrument -w -e class <suite>` for each milestone's instrumented
    suite (UI Automator + Compose tests that tap through screens, run fixture chapters with the fake or real
    provider, and check the results).
@@ -197,5 +208,8 @@ Safety rules for the checker:
 - The checker has its own tests: `checker/tests/FakeDevice.Tests.ps1` runs it against a fake `adb`
   (`checker/tests/fake-adb/adb`) with a healthy run and then a run with a failing test, memory growth, a crash
   file and a leaked key, and asserts the response file reports each correctly (REGRESSION, redaction, exit code).
+  A fake `gh` (`checker/tests/fake-adb/gh`) replays real CI situations: `FAKE_GH=404` (no workflow yet) and
+  `FAKE_GH=failed` (CI #1's failed log, `checker/tests/fixtures/ci-failed-log.txt`). The test script ends with
+  `exit 0` so a deliberately failing inner run can't fail the CI job.
   CI runs it on Linux, runs PSScriptAnalyzer, and does a `-DryRun` under Windows PowerShell 5.1. When a
   milestone adds checks, extend the fake `adb` so its new parsing is tested too.

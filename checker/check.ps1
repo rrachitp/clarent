@@ -106,12 +106,15 @@ function Get-CiApks {
     $ctx.Commit = $run.headSha
     $ctx.Info['ciRun'] = "$($run.databaseId) ($($run.status)/$($run.conclusion)) $($run.url)"
     if ($run.conclusion -ne 'success') {
-        $log = & gh run view $run.databaseId -R "$owner/$repo" --log-failed 2>&1 | Select-Object -Last 80
-        Write-Utf8File (Join-Path $ctx.EvidenceDir 'ci-failed-log.txt') (Protect-Text (($log | ForEach-Object { "$_" }) -join "`n"))
-        $ctx | Add-Member -NotePropertyName CiFailedLog -NotePropertyValue (@($log | ForEach-Object { Protect-Text "$_" }) | Select-Object -Last 60) -Force
-        Add-EnvProblem $ctx "Latest CI run on main is '$($run.conclusion)'; using the last successful build for the phone tests."
+        $log = @(& gh run view $run.databaseId -R "$owner/$repo" --log-failed 2>&1 | ForEach-Object { "$_" })
+        Write-Utf8File (Join-Path $ctx.EvidenceDir 'ci-failed-log.txt') (Protect-Text ($log -join "`n"))
+        $ctx | Add-Member -NotePropertyName CiFailedLog -NotePropertyValue @(Select-CiErrorLines -Lines $log | ForEach-Object { Protect-Text $_ }) -Force
         $ok = (& gh run list -R "$owner/$repo" --workflow ci.yml --branch main --status success --limit 1 --json databaseId,headSha | ConvertFrom-Json)
-        if (@($ok).Count -eq 0) { return $null }
+        if (@($ok).Count -eq 0) {
+            Add-EnvProblem $ctx "Latest CI run on main is '$($run.conclusion)' and no green CI run exists yet, so nothing was installed."
+            return $null
+        }
+        Add-EnvProblem $ctx "Latest CI run on main is '$($run.conclusion)'; using the last successful build for the phone tests."
         $runId = @($ok)[0].databaseId; $ctx.Commit = @($ok)[0].headSha
     } else { $runId = $run.databaseId }
     $dir = Join-Path $ctx.EvidenceDir 'apks'
@@ -228,6 +231,26 @@ $pass = @($ctx.Results | Where-Object { $_.Status -eq 'PASS' }).Count
 $fail = @($ctx.Results | Where-Object { $_.Status -eq 'FAIL' }).Count
 $skip = @($ctx.Results | Where-Object { $_.Status -eq 'SKIP' }).Count
 
+# ---------- verdict ----------
+# NEEDS FIXES (exit 1): any FAIL, REGRESSION or crash.
+# NOT VERIFIED (exit 2): the target milestone was not really tested: dry run, the app was not installed,
+#   no target claim passed, or a target claim that needs the phone was skipped. A run where nothing could
+#   be checked must never read as ALL GOOD (M01.fix.all-skip-not-good).
+# ALL GOOD (exit 0): otherwise.
+$targetIds = @($target.claims | ForEach-Object { $_.id })
+$deviceIds = @($target.claims | Where-Object { ($_.PSObject.Properties.Name -contains 'needsDevice') -and $_.needsDevice } | ForEach-Object { $_.id })
+$targetResults = @($ctx.Results | Where-Object { $targetIds -contains $_.Id })
+$targetPass = @($targetResults | Where-Object { $_.Status -eq 'PASS' }).Count
+$unverified = @($targetResults | Where-Object { $_.Status -eq 'SKIP' -and $deviceIds -contains $_.Id } | ForEach-Object { $_.Id })
+$notVerifiedReasons = @()
+if ($ctx.DryRun) { $notVerifiedReasons += 'dry run (no phone, no CI)' }
+elseif (-not $installed) { $notVerifiedReasons += 'the app was not installed on the phone (see ENVIRONMENT PROBLEMS)' }
+if ($targetPass -eq 0) { $notVerifiedReasons += "no $Milestone claim passed" }
+if ($unverified.Count -gt 0) { $notVerifiedReasons += ("{0} phone claim(s) skipped: {1}" -f $unverified.Count, ($unverified -join ', ')) }
+if ($fail -gt 0 -or $regressions.Count -gt 0 -or $ctx.Crashes.Count -gt 0) { $verdict = 'NEEDS FIXES'; $exitCode = 1 }
+elseif ($notVerifiedReasons.Count -gt 0) { $verdict = 'NOT VERIFIED'; $exitCode = 2 }
+else { $verdict = 'ALL GOOD'; $exitCode = 0 }
+
 # ---------- response file ----------
 $sb = New-Object System.Text.StringBuilder
 function L { param([string]$s = '') [void]$sb.AppendLine($s) }
@@ -239,7 +262,8 @@ L ("mode: {0}" -f $mode)
 L ''
 L '== SUMMARY =='
 L ("PASS {0} | FAIL {1} | SKIP {2} | REGRESSIONS {3} | MISSING CHECKS {4}" -f $pass, $fail, $skip, $regressions.Count, $claimsMissing.Count)
-if ($fail -eq 0 -and $regressions.Count -eq 0 -and $ctx.Crashes.Count -eq 0) { L 'RESULT: ALL GOOD' } else { L 'RESULT: NEEDS FIXES' }
+L ("RESULT: {0}" -f $verdict)
+if ($verdict -eq 'NOT VERIFIED') { foreach ($why in $notVerifiedReasons) { L ("  - " + $why) } }
 L ''
 function Write-Section { param([string]$Title, $Items)
     L $Title
@@ -251,7 +275,6 @@ function Write-Section { param([string]$Title, $Items)
     }
     L ''
 }
-$targetIds = @($target.claims | ForEach-Object { $_.id })
 Write-Section ("== CLAIMS FROM LAST CHAT ({0} manifest, {1} claims, chat {2}) ==" -f $Milestone, $targetIds.Count, $target.chatDate) @($ctx.Results | Where-Object { $targetIds -contains $_.Id })
 $core = @($ctx.Results | Where-Object { $_.Id -like 'CORE.*' -or $_.Id -like '*.script' })
 if ($core.Count -gt 0) { Write-Section '== CHECKER CORE ==' $core }
@@ -262,7 +285,7 @@ if ($numberLines.Count -eq 0) { L '(none)' } else { foreach ($n in $numberLines)
 L ''
 L '== CI =='
 if ($ctx.CiRun) { L ("latest run on main: {0} {1} {2}" -f $ctx.CiRun.databaseId, $ctx.CiRun.conclusion, $ctx.CiRun.url) } else { L '(not checked)' }
-if ($ctx.PSObject.Properties.Name -contains 'CiFailedLog') { L 'failed job log (last lines):'; foreach ($ln in $ctx.CiFailedLog) { L ("  | " + $ln) } }
+if ($ctx.PSObject.Properties.Name -contains 'CiFailedLog') { L 'failed jobs (error lines; full log in the evidence zip as ci-failed-log.txt):'; foreach ($ln in $ctx.CiFailedLog) { L ("  | " + $ln) } }
 L ''
 L '== CRASHES / ANR =='
 if ($ctx.Crashes.Count -eq 0) { L 'none' } else { foreach ($c in $ctx.Crashes) { L $c; L '' } }
@@ -284,7 +307,8 @@ Write-Utf8File (Join-Path $ctx.EvidenceDir 'response.txt') (Protect-Text $sb.ToS
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Compress-Archive -Path (Join-Path $ctx.EvidenceDir '*') -DestinationPath $zipPath -Force
 
-if (-not $ctx.DryRun) {
+# A run that tested nothing must not replace the last real baseline, or the next run could not spot regressions.
+if (-not $ctx.DryRun -and $verdict -ne 'NOT VERIFIED') {
     $save = [ordered]@{
         date    = (Get-Date -Format 'o'); commit = $ctx.Commit; milestone = $Milestone
         results = @($ctx.Results | ForEach-Object { [ordered]@{ id = $_.Id; status = $_.Status } })
@@ -296,8 +320,13 @@ if (-not $ctx.DryRun) {
 }
 
 Write-Host ''
-Write-Host ("PASS {0} | FAIL {1} | SKIP {2} | REGRESSIONS {3}" -f $pass, $fail, $skip, $regressions.Count) -ForegroundColor $(if ($fail -eq 0) { 'Green' } else { 'Red' })
+$verdictColor = switch ($verdict) { 'ALL GOOD' { 'Green' } 'NOT VERIFIED' { 'Yellow' } default { 'Red' } }
+Write-Host ("PASS {0} | FAIL {1} | SKIP {2} | REGRESSIONS {3}" -f $pass, $fail, $skip, $regressions.Count) -ForegroundColor $verdictColor
+Write-Host ("RESULT: {0}" -f $verdict) -ForegroundColor $verdictColor
+if ($verdict -eq 'NOT VERIFIED') { foreach ($why in $notVerifiedReasons) { Write-Host ("  - " + $why) -ForegroundColor Yellow } }
 Write-Host ("Response file: {0}   <- attach this in the next chat" -f $responsePath) -ForegroundColor Green
 Write-Host ("Evidence zip:  {0}   (only if asked)" -f $zipPath)
 if (-not $NoOpen -and -not $DryRun -and $env:OS -eq 'Windows_NT') { Start-Process explorer.exe "/select,`"$responsePath`"" }
-if ($fail -gt 0) { exit 1 } else { exit 0 }
+# Dry runs (CI) only exercise the report pipeline, so they exit 0 even though they say NOT VERIFIED.
+if ($ctx.DryRun -and $exitCode -eq 2) { $exitCode = 0 }
+exit $exitCode

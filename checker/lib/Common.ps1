@@ -43,6 +43,51 @@ function Write-Utf8File {
     [IO.File]::WriteAllText($Path, $Text, $enc)
 }
 
+# ---------- CI logs ----------
+
+# Picks the useful lines out of `gh run view --log-failed` output (lines are "job<TAB>step<TAB>timestamp text").
+# The tail of a Gradle log is mostly stack frames, so the real error ("What went wrong", "Caused by",
+# "TEST FAILED", "##[error]") was cut off in the 13:14 run. This keeps those lines for EVERY failed job,
+# drops "at ..." frames and duplicates, and falls back to a job's last lines if nothing matched.
+function Select-CiErrorLines {
+    param([AllowEmptyCollection()][string[]]$Lines, [int]$PerJob = 20, [int]$Total = 120)
+    $jobs = [ordered]@{}
+    foreach ($raw in @($Lines)) {
+        if ($null -eq $raw) { continue }
+        $parts = "$raw".Split("`t")
+        if ($parts.Count -ge 3) { $job = $parts[0].Trim(); $text = ($parts[2..($parts.Count - 1)] -join ' ') }
+        else { $job = '(log)'; $text = "$raw" }
+        $text = [regex]::Replace($text, '^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z ?', '')
+        $text = [regex]::Replace($text, '\x1B\[[0-9;]*m', '').TrimEnd()
+        if (-not $jobs.Contains($job)) { $jobs[$job] = New-Object System.Collections.ArrayList }
+        [void]$jobs[$job].Add($text)
+    }
+    $keep = '(?i)(What went wrong|^Caused by:|^##\[error\]|TEST FAILED:|ASSERT FAILED:|assertion\(s\) failed|^e: |: error:|^FAILURE:|^Execution failed|There were failing tests|BUILD FAILED|All checker tests passed)'
+    $out = New-Object System.Collections.ArrayList
+    foreach ($job in $jobs.Keys) {
+        $all = $jobs[$job]
+        $picked = New-Object System.Collections.ArrayList
+        $seen = @{}
+        for ($i = 0; $i -lt $all.Count -and $picked.Count -lt $PerJob; $i++) {
+            $t = $all[$i]
+            if ($t -match '^\s+at ' -or $t -notmatch $keep) { continue }
+            $block = @($t)
+            if ($t -match 'What went wrong') {   # Gradle prints the reason on the next lines
+                $j = $i + 1
+                while ($j -lt $all.Count -and $block.Count -lt 4 -and $all[$j].Trim() -ne '' -and $all[$j] -notmatch '^\* ') { $block += $all[$j]; $j++ }
+            }
+            foreach ($b in $block) {
+                $k = $b.Trim()
+                if ($k -ne '' -and -not $seen.ContainsKey($k) -and $picked.Count -lt $PerJob) { $seen[$k] = $true; [void]$picked.Add($k) }
+            }
+        }
+        if ($picked.Count -eq 0) { $picked = @($all | Where-Object { $_.Trim() -ne '' -and $_ -notmatch '^\s+at ' } | Select-Object -Last 10) }
+        [void]$out.Add("[$job]")
+        foreach ($p in $picked) { [void]$out.Add("  " + $p) }
+    }
+    return @($out | Select-Object -First $Total)
+}
+
 # ---------- results ----------
 
 function New-CheckContext {

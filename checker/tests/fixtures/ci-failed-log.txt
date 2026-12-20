@@ -1,0 +1,67 @@
+Checker scripts (ubuntu-latest)	Fake-phone end-to-end tests (Linux)	2026-12-20T07:31:22.3007730Z ok: crash contents included
+Checker scripts (ubuntu-latest)	Fake-phone end-to-end tests (Linux)	2026-12-20T07:31:22.3008272Z ok: secrets redacted in response
+Checker scripts (ubuntu-latest)	Fake-phone end-to-end tests (Linux)	2026-12-20T07:31:22.3008771Z ok: API key never copied into response
+Checker scripts (ubuntu-latest)	Fake-phone end-to-end tests (Linux)	2026-12-20T07:31:22.3009325Z ok: says NEEDS FIXES
+Checker scripts (ubuntu-latest)	Fake-phone end-to-end tests (Linux)	2026-12-20T07:31:22.3022523Z All checker tests passed
+Checker scripts (ubuntu-latest)	Fake-phone end-to-end tests (Linux)	2026-12-20T07:31:22.3541133Z ##[error]Process completed with exit code 1.
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.7785619Z > Task :app:connectedDebugAndroidTest FAILED
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.7796423Z gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__reactivecircus_android-emulator-runner-1797752425012.json
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8829408Z 
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8899925Z FAILURE: Build failed with an exception.
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8934817Z 
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8935740Z * What went wrong:
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8936445Z Execution failed for task ':app:connectedDebugAndroidTest'.
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8937531Z > There were failing tests. See the report at: file:///home/runner/work/clarent/clarent/app/build/reports/androidTests/connected/debug/index.html
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8938320Z 
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8938565Z * Try:
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8939063Z > Run with --info or --debug option to get more log output.
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8939843Z > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8940587Z > Get more help at https://help.gradle.org.
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8940968Z 
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8941242Z * Exception is:
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8941952Z org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:connectedDebugAndroidTest'.
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8943058Z 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.lambda$doExecute$1(DefaultTaskNodeExecutor.java:367)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8943936Z 	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8944955Z 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.doExecute(DefaultTaskNodeExecutor.java:365)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8946118Z 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeTrackingTaskIdentity(DefaultTaskNodeExecutor.java:332)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8947347Z 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeFinalizingProperties(DefaultTaskNodeExecutor.java:318)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8948592Z 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeSkippingWithNoActions(DefaultTaskNodeExecutor.java:289)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8949809Z 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeSkippingOnlyIf(DefaultTaskNodeExecutor.java:272)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8951334Z 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeCatchingFailures(DefaultTaskNodeExecutor.java:228)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8952556Z 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeWithFallbackOperationId(DefaultTaskNodeExecutor.java:197)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8953782Z 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeWithLifecycle(DefaultTaskNodeExecutor.java:171)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8955013Z 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.access$000(DefaultTaskNodeExecutor.java:67)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8956029Z 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor$1.run(DefaultTaskNodeExecutor.java:136)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8957012Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8958005Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.8959019Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.9012247Z Caused by: org.gradle.api.tasks.VerificationException: There were failing tests. See the report at: file:///home/runner/work/clarent/clarent/app/build/reports/androidTests/connected/debug/index.html
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.9150881Z 	... 55 more
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.9151142Z 
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.9151258Z 
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.9151476Z BUILD FAILED in 48s
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.9151893Z 90 actionable tasks: 34 executed, 56 from cache
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:06.9152379Z Configuration cache entry stored.
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3763356Z ##[error]The process '/usr/bin/sh' failed with exit code 1
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3773333Z ##[group]Terminate Emulator
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3774153Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 emu kill
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3800013Z OK: killing emulator, bye bye
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3800580Z OK
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3803335Z INFO         | Wait for emulator (pid 2747) 20 seconds to shutdown gracefully before kill;you can set environment variable ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL(in seconds) to change the default value (20 seconds)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3804531Z 
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3805809Z ##[endgroup]
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3951769Z USER_INFO    | Snapshots have been disabled by the user, save request is ignored.
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3953398Z INFO         | Saving snapshot 'default_boot' took 0 ms
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.8290422Z WARNING      | Emulator client has not yet been configured.. Call configure me first!
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.8391664Z INFO         | removeAll
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.8760431Z WARNING      | Netsim Wifi dns:///localhost:40029 is gone due to Stream removed (CANCELLED)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3803335Z INFO         | Wait for emulator (pid 2747) 20 seconds to shutdown gracefully before kill;you can set environment variable ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL(in seconds) to change the default value (20 seconds)
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3804531Z 
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3805809Z ##[endgroup]
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3951769Z USER_INFO    | Snapshots have been disabled by the user, save request is ignored.
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.3953398Z INFO         | Saving snapshot 'default_boot' took 0 ms
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.8290422Z WARNING      | Emulator client has not yet been configured.. Call configure me first!
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.8391664Z INFO         | removeAll
+Emulator tests (API 31)	Instrumented tests	2026-12-20T07:41:07.8760431Z WARNING      | Netsim Wifi dns:///localhost:40029 is gone due to Stream removed (CANCELLED)
+Emulator tests (API 31)	Print failed tests	2026-12-20T07:41:06.9200000Z TEST FAILED: dev.rrachitp.mtl.LoggingDeviceTest#logFileIsWrittenAndRedacted: java.lang.ClassCastException: Cannot cast ...ComponentImpl to dev.rrachitp.mtl.TestEntryPoint
+Emulator tests (API 31)	Print failed tests	2026-12-20T07:41:06.9200000Z TEST FAILED: dev.rrachitp.mtl.LoggingDeviceTest#crashReporterWritesRedactedFile: java.lang.ClassCastException: Cannot cast ...ComponentImpl to dev.rrachitp.mtl.TestEntryPoint

@@ -22,7 +22,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M01 built (20 Dec 2026), waiting for the first upload, CI run and checker run.** Next up: verify M01 with the checker, then **M02** |
+| Status | **M01 uploaded (20 Dec 2026, commit `f0c739b`). CI #1 failed (one emulator test file + checker job exit code); fixes delivered as `apply_M01fix.ps1`.** Waiting for CI green + a checker run that says ALL GOOD. Next up: **M02** |
 | Version | none yet (first tag will be `v0.1.0` after M03) |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -97,7 +97,7 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 
 | # | Milestone | Status |
 |---|---|---|
-| M01 | Foundation: repo, build, CI, logging, checker v0 | 🔨 built, awaiting first CI + checker run |
+| M01 | Foundation: repo, build, CI, logging, checker v0 | 🔨 uploaded + CI #1 fixes, awaiting CI green + checker ALL GOOD |
 | M02 | Design system and adaptive app shell | ⏳ |
 | M03 | Mihon storage integration and library | ⏳ |
 | M04 | Model manager and ML runtime | ⏳ |
@@ -121,7 +121,9 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] App shell launches with empty tabs (adaptive bottom bar/rail), crash notice on next start; StrictMode and LeakCanary in debug builds.
 - [x] CI: wrapper validation; build + lint + unit tests on Ubuntu and Windows; emulator tests API 31 and 36; `debug-apks` artifact; checker job (PSScriptAnalyzer, fake-phone tests, Windows PowerShell 5.1 dry run); Dependabot. detekt deferred (ADR 0003).
 - [x] **Checker v0:** `setup.ps1`, `check.ps1`, `milestones/M01.ps1`, `manifests/M01.json` (11 claims), `expectations.json`, response file, evidence zip, baselines, REGRESSION detection, CI failed-log capture, fake-adb test suite.
-- [ ] Verified on the S25: first CI run green and the checker response says ALL GOOD (next chat).
+- [x] Fix: a checker run where nothing could be tested says `NOT VERIFIED` (exit 2), never `ALL GOOD`, and keeps the last real baseline (`M01.fix.all-skip-not-good`).
+- [x] Fixes from CI #1: `LoggingDeviceTest` Hilt entry point (`M01.fix.logging-entry-point`), checker job exit code (`M01.fix.checker-exit-code`), response file shows the real error lines of every failed CI job and CI names failed emulator tests (`M01.fix.ci-error-lines`). Manifest now has 15 claims.
+- [ ] Verified on the S25: CI run green and the checker response says ALL GOOD (next chat).
 - AC: CI green on first push; checker v0 PASS on the S25.
 
 ### M02 · Design system and adaptive shell
@@ -242,3 +244,4 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | 2026-12-20 | M01 versions: AGP 9.5.3 (built-in Kotlin), Kotlin 2.5.0, Gradle 9.9.4, compileSdk 37.2, Compose BOM 2026.12.00, Hilt 2.61 (+ kotlin-metadata workaround, ADR 0002). |
 | 2026-12-20 | detekt deferred until 2.x is stable (ADR 0003); full Gradle dependency verification deferred (ADR 0004). |
 | 2026-12-20 | Local working copy on the PC: `D:\111111111111111111111\clarent`; later milestones are delivered as `apply_Mxx.ps1` + patch applied there. |
+| 2026-12-20 | Checker verdicts: ALL GOOD (0), NEEDS FIXES (1), NOT VERIFIED (2). Commits made by apply scripts carry a `Co-Authored-By: Claude <noreply@anthropic.com>` trailer (user's choice). |

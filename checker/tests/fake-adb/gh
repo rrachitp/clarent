@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Fake GitHub CLI used only by checker/tests/FakeDevice.Tests.ps1 (Linux CI).
+# Env FAKE_GH:
+#   404    -> fail like the first real run (2026-12-20 12:54): no ci.yml on main yet, every gh call fails.
+#   failed -> like CI #1 (2026-12-20 13:14): the latest run failed, no green run exists yet, and
+#             `run view --log-failed` prints checker/tests/fixtures/ci-failed-log.txt (taken from that run).
+#   other  -> "no runs" (empty JSON list).
+here="$(cd "$(dirname "$0")" && pwd)"
+if [ "$FAKE_GH" = "404" ]; then
+  echo "HTTP 404: workflow ci.yml not found on the default branch (https://api.github.com/repos/rrachitp/clarent/actions/workflows/ci.yml)" >&2
+  exit 1
+fi
+if [ "$FAKE_GH" = "failed" ]; then
+  case "$1 $2" in
+    "run list")
+      for a in "$@"; do [ "$a" = "success" ] && { echo "[]"; exit 0; }; done
+      echo '[{"databaseId":50596708175,"headSha":"f0c739bc7d6e7d294cf8f4c18d305da7ebab8829","conclusion":"failure","status":"completed","url":"https://github.com/rrachitp/clarent/actions/runs/50596708175"}]'
+      exit 0 ;;
+    "run view")
+      cat "$here/../fixtures/ci-failed-log.txt"
+      exit 0 ;;
+  esac
+  echo "fake gh: unexpected call: $*" >&2
+  exit 1
+fi
+echo "[]"
+exit 0
