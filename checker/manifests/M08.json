@@ -134,6 +134,22 @@
       "id": "M08.cloud.compare",
       "story": "AC: quality compared with Gemini on the same lines. Optional: runs only with -WithCloud and a key saved in the app; a SKIP does not make the run NOT VERIFIED",
       "check": "instrumented: OnDeviceLlmDeviceTest#geminiTranslatesTheSameEvaluationSet"
+    },
+    {
+      "id": "M08.fix.gemini-503",
+      "story": "First M08 phone run: Google answered \"overloaded, come back in 30 s\" and the app gave the page up at once because it waited 20 s at most. It now waits up to 60 s for an overloaded service (90 s in all); while an outage lasts, the next pages do not wait again",
+      "check": "CI: GeminiProviderTest#anOverloadedServiceIsAskedAgainWhenItSaysSo + aLongOutageDoesNotHoldUpEveryPage"
+    },
+    {
+      "id": "M08.fix.failure-reason",
+      "story": "The response file shows the whole message of a failed test, not only its first line",
+      "check": "CI: FakeDevice.Tests.ps1 run 1n"
+    },
+    {
+      "id": "M08.fix.screen-on",
+      "story": "First M08 phone run: the route test found no app window after the 11 minutes of the model test (screen most likely off). The M08 tests keep the screen on, and say so if it is off or locked",
+      "check": "instrumented: OnDeviceLlmDeviceTest#theRouteIsChosenAndSaved",
+      "needsDevice": true
     }
   ]
 }

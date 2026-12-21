@@ -277,6 +277,43 @@ class GeminiProviderTest {
         assertThat(f.retryAfter).isEqualTo(41.5.seconds)
     }
 
+    /** M08.fix.gemini-503: what lost a page on the phone on 2026-12-22. */
+    @Test
+    fun anOverloadedServiceIsAskedAgainWhenItSaysSo() {
+        signIn()
+        error(503, "service_unavailable", "Retry-After" to "30")
+        reply()
+        assertThat(check()).isInstanceOf(CheckOutcome.Works::class.java)
+        assertThat(waits).containsExactly(30.seconds)
+    }
+
+    @Test
+    fun aLongOutageDoesNotHoldUpEveryPage() {
+        signIn()
+        repeat(4) { error(503, "service_unavailable", "Retry-After" to "30") }
+        assertThat(failure().reason).isEqualTo(Reason.SERVER)
+        assertThat(waits).containsExactly(30.seconds, 30.seconds, 30.seconds)
+        // The next page moves on at once, so that the phone can take over.
+        error(503, "service_unavailable", "Retry-After" to "30")
+        assertThat(failure().reason).isEqualTo(Reason.SERVER)
+        assertThat(waits).hasSize(3)
+        // Answered again: back to normal.
+        reply()
+        assertThat(check()).isInstanceOf(CheckOutcome.Works::class.java)
+        error(503, "service_unavailable", "Retry-After" to "30")
+        reply()
+        assertThat(check()).isInstanceOf(CheckOutcome.Works::class.java)
+        assertThat(waits).hasSize(4)
+    }
+
+    @Test
+    fun aVeryLongWaitIsNotWaitedFor() {
+        signIn()
+        error(503, "service_unavailable", "Retry-After" to "300")
+        assertThat(failure().reason).isEqualTo(Reason.SERVER)
+        assertThat(waits).isEmpty()
+    }
+
     @Test
     fun itStopsAfterThreeRetries() {
         signIn()

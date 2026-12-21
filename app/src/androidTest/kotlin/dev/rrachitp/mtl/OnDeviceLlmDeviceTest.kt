@@ -13,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import dagger.hilt.android.EntryPointAccessors
+import dev.rrachitp.mtl.DeviceTestSupport.keepScreenOn
 import dev.rrachitp.mtl.DeviceTestSupport.openCategory
 import dev.rrachitp.mtl.DeviceTestSupport.openSettings
 import dev.rrachitp.mtl.DeviceTestSupport.saveScreenshot
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertThrows
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,6 +64,9 @@ class OnDeviceLlmDeviceTest {
     private fun f(v: Double) = "%.1f".format(Locale.ROOT, v)
 
     private fun text(s: String) = s.replace("\\", "").replace("\"", "'").replace("\n", " ")
+
+    @Before
+    fun screenOn() = compose.keepScreenOn()
 
     /** M08.device.library: the native library is there and loads, and a file that is no model is an error, not a crash. */
     @Test
@@ -214,16 +219,22 @@ class OnDeviceLlmDeviceTest {
         assumeTrue("run the checker with -WithCloud to compare with Gemini", InstrumentationRegistry.getArguments().getString("mtlCloud") == "true")
         assumeTrue("no Gemini key saved in the app (Settings > Translation)", runBlocking { entry.gemini().state.first() }.hasKey)
         val r = runBlocking { TranslationEval.run(PromptedProvider(entry.geminiModel())) }
-        r.failures.values.firstOrNull { it.reason in ACCOUNT }?.let { assumeTrue("Google: ${it.reason}", false) }
+        // The Google account, or Google's service being down after the app has waited: not a fault of the app, and scores with
+        // a page missing would compare nothing.
+        val why = r.failures.entries.joinToString("; ") { "${it.key} ${it.value.reason} ${it.value.detail.orEmpty()}" }
+        assumeTrue("Google: $why", r.failures.isEmpty() || !r.failures.values.all(::outside))
+        assertWithMessage("pages without a translation: $why").that(r.failures).isEmpty()
         val model = runBlocking { entry.gemini().state.first() }.inUse?.id.orEmpty()
         DeviceTestSupport.saveCheckerJson(
             "M08-gemini.json",
-            """{"model":"${text(model)}","pages":${r.pages},"ms":${r.ms},"input":${r.usage.input},"output":${r.usage.output},"chrf":${f(r.chrf)},"meaning":${f(r.meaning)},"failed":${r.failures.size},"missed":"${r.missed.joinToString(" ")}"}""",
+            """{"model":"${text(model)}","pages":${r.pages},"ms":${r.ms},"input":${r.usage.input},"output":${r.usage.output},"chrf":${f(r.chrf)},"meaning":${f(r.meaning)},"missed":"${r.missed.joinToString(" ")}"}""",
         )
-        assertWithMessage("pages without a translation").that(r.failures).isEmpty()
     }
 
     private companion object {
+        /** SERVER also stands for an answer the app could not read, which may be our fault: only Google's own HTTP 5xx counts. */
+        fun outside(f: ProviderFailure) = f.reason in ACCOUNT || (f.reason == ProviderFailure.Reason.SERVER && f.detail.orEmpty().startsWith("HTTP 5"))
+
         val ACCOUNT =
             setOf(
                 ProviderFailure.Reason.PAYMENT_NEEDED,

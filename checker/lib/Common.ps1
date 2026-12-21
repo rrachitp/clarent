@@ -187,6 +187,8 @@ function Invoke-InstrumentedClass {
     # The phone's lines are shown while they arrive, so a long test (a model download) never looks like a stuck checker.
     $short = $Class -replace '^.*\.', ''
     Write-Host ("  running {0} on the phone ..." -f $short) -ForegroundColor DarkGray
+    # A long class before this one may have outlasted the screen timeout. This wakes the screen; it can't unlock it.
+    [void](Invoke-AdbShell $Ctx 'input keyevent KEYCODE_WAKEUP')
     $adbArgs = @()
     if ($Ctx.Serial) { $adbArgs += @('-s', $Ctx.Serial) }
     $adbArgs += @('shell', "am instrument -w -r $extra-e class $Class $runner")
@@ -206,6 +208,7 @@ function Invoke-InstrumentedClass {
     $r = [pscustomobject]@{ Output = ($out -join "`n") }
     $results = @{}
     $current = @{}
+    $inStack = $false
     foreach ($line in ($r.Output -split "`n")) {
         if ($line -match '^INSTRUMENTATION_STATUS: (\w+)=(.*)$') {
             $k = $Matches[1]; $v = $Matches[2]
@@ -220,9 +223,11 @@ function Invoke-InstrumentedClass {
                 $results[$current['test']] = [pscustomobject]@{ Status = $status; Stack = $stack }
             }
             if ($code -ne 1) { $current = @{} }
-        } elseif ($current.ContainsKey('stack') -and $line -match '^\s+at |^Caused by|^\S+Exception|^\S+Error') {
+        } elseif ($line -notmatch '^INSTRUMENTATION_' -and $inStack -and $line.Trim()) {
+            # Every line until the next field: an assertion explains itself on the lines after its first (M08.fix.failure-reason).
             $current['stack'] += "`n" + $line
         }
+        if ($line -match '^INSTRUMENTATION_') { $inStack = ($line -match '^INSTRUMENTATION_STATUS: stack=') }
     }
     $raw = Join-Path $Ctx.EvidenceDir ("instrument-{0}.txt" -f ($Class -replace '[^A-Za-z0-9]', '_'))
     Write-Utf8File $raw (Protect-Text $r.Output)

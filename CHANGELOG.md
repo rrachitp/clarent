@@ -19,6 +19,10 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ### Fixed (M08)
 - The checker's reason for a refused Gemini key was blanked by its own redaction.
+- When Gemini is overloaded and names a time to come back (30 seconds was seen), the app waits for it instead of giving the page up.
+  During a longer outage only the first page waits; the next engine takes over quickly.
+- Checker 1.8.1: the M08 device tests keep the screen on, a failed test's whole message is in the response file, and a comparison
+  Google did not answer completely is skipped with the reason instead of scored.
 
 ### Added (M07 Translation core and Gemini provider)
 - Translation core (`:translate:api`): whole pages with context, checked answers with one repair request, and a chain of engines

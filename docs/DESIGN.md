@@ -143,7 +143,8 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
 
 ### 4.4 Gemini (built in M07, ADR 0011)
 - `GeminiApi`: list models, and one Interactions request (`store=false`, JSON schema, low thinking). `GeminiTextModel` waits and
-  retries (3 times, up to 20 s each). `DefaultGeminiAccount`: key, live model list (24 h), the choice.
+  retries (3 times, up to 20 s each; up to 60 s when Google is overloaded and names a time, 90 s in all, and only for the first
+  page of an outage, so that the next engine takes over quickly). `DefaultGeminiAccount`: key, live model list (24 h), the choice.
 - **No model ID is hard-coded.** Automatic = Google's "latest Flash" name in the list, else the newest stable Flash, else the first
   stable model. A retired chosen model shows a clear message and the picker.
 - **Several keys:** one encrypted list, tried in order. A key without credit, over its limit or refused rests (an hour, until

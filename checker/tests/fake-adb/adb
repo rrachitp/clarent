@@ -156,12 +156,14 @@ case "$cmd" in
           elif [ "$t" = "theModelTranslatesTheEvaluationSetOnThePhone" ] && [ "$FAKE_NO_LLM" = "1" ]; then
             printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: no translation model on the phone\nINSTRUMENTATION_STATUS_CODE: -4\n'
           elif [ "$t" = "geminiTranslatesTheSameEvaluationSet" ] && { [[ "$s" != *"-e mtlCloud true"* ]] || [ "$FAKE_CLOUD" != "1" ]; }; then
-            why='no Gemini key saved in the app'; if [ "$FAKE_CLOUD" = "broke" ]; then why='Google: PAYMENT_NEEDED'; fi
+            why='no Gemini key saved in the app'; if [ "$FAKE_CLOUD" = "broke" ]; then why='Google: ja-glossary SERVER HTTP 503 service_unavailable'; fi
             printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: %s\nINSTRUMENTATION_STATUS_CODE: -4\n' "$why"
           elif [ "$t" = "readingUsesTheFasterCpuAndMemoryComesBack" ] && [ "$FAKE_OCR_KEEPS" = "1" ]; then
             printf 'INSTRUMENTATION_STATUS: stack=com.google.common.truth.AssertionErrorWithFacts: memory kept from the first to the last round\nINSTRUMENTATION_STATUS_CODE: -2\n'
           elif [ "$t" = "scanRealMihonFolderReadOnly" ] && [ "$FAKE_NO_MIHON" = "1" ]; then
             printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: no Mihon folder picked in the app yet\nINSTRUMENTATION_STATUS_CODE: -4\n'
+          elif [ "$t" = "$FAKE_FAIL" ] && [ "$t" = "theRouteIsChosenAndSaved" ]; then
+            printf 'INSTRUMENTATION_STATUS: stack=pages without a translation\nexpected to be empty\nbut was: {ja-glossary=SERVER}\n\tat dev.rrachitp.mtl.X.y(X.kt:1)\n\nINSTRUMENTATION_STATUS: stream=\nError in y\nINSTRUMENTATION_STATUS: test=%s\nINSTRUMENTATION_STATUS_CODE: -2\n' "$t"
           elif [ "$t" = "$FAKE_FAIL" ]; then
             printf 'INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: node screen_queue not displayed\n\tat dev.rrachitp.mtl.SmokeTest.%s(SmokeTest.kt:33)\n\tat java.lang.reflect.Method.invoke(Native Method)\nINSTRUMENTATION_STATUS_CODE: -2\n' "$t"
           else

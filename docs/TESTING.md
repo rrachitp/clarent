@@ -87,8 +87,11 @@ then builds the next milestone and delivers its own manifest. Repeat.
   `llmPromptTokensPerSecond`, `llmCpuTokensPerSecond`, `llmLoadMs`, `llmMsPerPage`, `llmPeakMb` (PSS), `llmFreeDropMb` (how far the
   phone's free memory fell, which also shows graphics memory), `llmChrf`, `llmMeaningPct`. Limits: 5 tokens/s, 5000 MB, chrF 60, meaning 85%, less than
   300 MB kept after the job. If the app dies (graphics driver), the class runs once more, which shows whether the app then leaves the
-  GPU out. `-WithCloud` also sends the set to Gemini (about 12 000 tokens): `geminiChrf`, `geminiMeaningPct`. In CI, the job "On-device
+  GPU out. `-WithCloud` also sends the set to Gemini (about 12 000 tokens): `geminiChrf`, `geminiMeaningPct`. If Google does not translate every
+  page (account, or HTTP 5xx after the app waited), the claim is SKIP with the pages and the reason, and no scores are recorded; an
+  answer the app cannot read stays a FAIL. The class keeps the screen on and fails with "screen is off/locked" if it is not usable. In CI, the job "On-device
   model (real)" does the same on the CPU with `RealModelTest` (artifact `llm-evaluation`).
+- **Whole failure message (checker 1.8.1):** every line of a failed test's message and stack is in the response file.
 - **Questions first (checker 1.8.0):** a milestone script may define `Invoke-PrepareMxx`; it runs before the first test.
 - **Live progress and downloads (checker 1.7.1):** the console shows each running test with its time and download progress, so a
   quiet minute is visible as what it is. Models a test needs are downloaded once per run, kept for the next classes and

@@ -27,6 +27,9 @@ class GeminiTextModel(
 ) : TextModel {
     override val id = ID
 
+    /** The last request found the service down in spite of waiting: the next ones don't wait as long, until one is answered. */
+    @Volatile private var outage = false
+
     /** Keys rest by themselves, so the chain must not lock Gemini out as a whole: a key added now has to work now. */
     override val managesPauses = true
 
@@ -73,6 +76,7 @@ class GeminiTextModel(
     ): Generation {
         var go = first
         var retries = 0
+        var waited = Duration.ZERO
         var thinking: String? = "low"
         var switched = false
         while (true) {
@@ -81,6 +85,7 @@ class GeminiTextModel(
                     is ApiResult.Failed -> r
 
                     is ApiResult.Ok -> {
+                        outage = false
                         record(r.value.usage)
                         return Generation.Text(r.value.text, r.value.model, r.value.usage)
                     }
@@ -103,15 +108,22 @@ class GeminiTextModel(
 
                 f.transient && retries < MAX_RETRIES -> {
                     val wait = f.retryAfter ?: (1.seconds * (1 shl retries) + random.nextInt(500).milliseconds)
-                    if (wait > MAX_WAIT) return Generation.Failed(f)
+                    val limit = if (f.reason == Reason.SERVER && !outage) MAX_SERVER_WAIT else MAX_WAIT
+                    if (wait > limit || waited + wait > MAX_WAIT_IN_ALL) return giveUp(f)
+                    waited += wait
                     retries++
                     Log.i(TAG, "${f.reason} (${f.detail}), retry $retries in $wait")
                     pause(wait)
                 }
 
-                else -> return Generation.Failed(f)
+                else -> return giveUp(f)
             }
         }
+    }
+
+    private fun giveUp(f: ProviderFailure): Generation {
+        if (f.reason == Reason.SERVER) outage = true
+        return Generation.Failed(f)
     }
 
     companion object {
@@ -119,5 +131,9 @@ class GeminiTextModel(
         private const val TAG = "Gemini"
         const val MAX_RETRIES = 3
         val MAX_WAIT = 20.seconds
+
+        /** An overloaded service names 30 seconds (seen 2026-12-22); giving up sooner loses the page (M08.fix.gemini-503). */
+        val MAX_SERVER_WAIT = 60.seconds
+        val MAX_WAIT_IN_ALL = 90.seconds
     }
 }

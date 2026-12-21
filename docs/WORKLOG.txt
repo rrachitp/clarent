@@ -30,6 +30,31 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-22 00:45] Note: checker run clarent-response-M08-2026-12-22_0005.txt (checker 1.8.0, commit e071845, CI run
+  50862252199 green after a re-run: Maven Central had answered 429 to the API 31 job): PASS 179 | FAIL 3 | SKIP 0 |
+  REGRESSIONS 0 -> NEEDS FIXES.
+  - THE GPU WORKS. Gemma 4 E2B on the S25: 42.1 tokens/s written, 1255 read, CPU alone 18.7; load 8646 ms; 6262 ms a page;
+    PSS 109.8 -> peak 3103.1 -> 185.5 MB after the job (+75.7); free memory -1632 MB; chrF 69.8, meaning 100%, 0 failed pages.
+    The 2.5 GB download with notification worked on the phone.
+  - FAIL M08.cloud.compare: Google answered HTTP 503 service_unavailable, "come back in 30 s", for 1 of 8 pages (ja-glossary).
+    APP BUG: the app waited at most 20 s, so it gave the page up at once. All 5 missed lines are on that page; Gemini kept the
+    meaning in all 32 checked lines of the other 7. The recorded 86.5% / chrF 69.9 count the page as empty: not a comparison.
+  - FAIL M08.device.route: "No compose hierarchies found" right after the long model test (class: 699 s). Most likely the screen
+    had gone off; NOT PROVEN, the log does not say. Passed on both emulators. FAIL M08.app.screens follows from it.
+  Fix delivered as apply_M08fix.ps1 (+ M08fix.patch, on top of e071845), checker 1.8.1, M08 manifest now 28 claims:
+  - GeminiTextModel: waits up to 60 s for an overloaded service, 90 s in all; after giving up once, later pages wait 20 s at most
+    until Google answers again. Both new tests failed on the old code (M08.fix.gemini-503).
+  - Device tests: FLAG_KEEP_SCREEN_ON on the app's window, a clear message if the screen is off or locked; the checker wakes the
+    screen before each class (M08.fix.screen-on).
+  - Checker: whole failure message in the response file (M08.fix.failure-reason). Comparison is SKIP with the reason if Google's
+    account or an HTTP 5xx is to blame; unreadable answers stay FAIL.
+  - Tests: sandbox verify + both APKs BUILD SUCCESSFUL, 1138 JVM/Robolectric tests, 0 failures (1 skipped: the real-model class); FakeDevice
+    124 asserts pass; script lint 0 issues; device tests compile only (no emulator here).
+  - Next: ALL GOOD -> tick M08 verified, M09 in a new chat.
+  - To watch, not failures: detectCpuMs 388 (prev 295), ocrReadCpuMs 1165 (prev 899).
+
+------------------------------------------------------------
+
 [2026-12-21 23:15] Chat: M08 On-device LLM provider (continue Clarent)
 Milestone: M08 (built and delivered; waiting for CI green + checker 1.8.0 ALL GOOD on the S25)
 Verified previous chat: yes (clarent-response-M07-2026-12-21_2136.txt, commit c1bea5c, CI run 50816103118, checker 1.7.2):

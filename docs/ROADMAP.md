@@ -19,7 +19,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M08 built and delivered (21 Dec 2026, `apply_M08.ps1` on top of `c1bea5c`); waiting for CI green + checker 1.8.0 ALL GOOD on the S25.** M07 verified (`c1bea5c`), M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify M08, then **M09** (new chat) |
+| Status | **M08 works on the S25 (22 Dec 2026, commit `e071845`); fix `apply_M08fix.ps1` delivered for 3 failed checks, waiting for CI green + checker 1.8.1 ALL GOOD.** M07 verified (`c1bea5c`), M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify M08, then **M09** (new chat) |
 | Version | none yet. `v0.1.0` was planned after M03, but no release workflow exists until M15, so no tag was made; tag `3630c2b` or later by hand if wanted |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -101,7 +101,7 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | M05 | Text and bubble detection | ✅ verified 2026-12-21 |
 | M06 | OCR and reading order | ✅ verified 2026-12-21 |
 | M07 | Translation core and Gemini provider | ✅ verified 2026-12-21 |
-| M08 | On-device LLM provider | 🔨 built, waiting for CI + checker |
+| M08 | On-device LLM provider | 🔨 runs on the phone, fix waiting for checker |
 | M09 | Text removal (inpainting) | ⏳ |
 | M10 | Typesetting and CBZ export to Mihon | ⏳ |
 | M11 | Background jobs, queue and auto-translate | ⏳ |
@@ -182,7 +182,7 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] Fix 2 after the second phone run (PASS 149, FAIL 6, all M07 claims PASS; the reading model's download stalled): downloads leave a dead connection after 15 s and continue on a new one, stop at once, one writer per file; tall strip compared by peak memory (checker 1.7.2). Manifest: 32 claims.
 - [x] Verified on the S25: CI run 50816103118 green; `clarent-response-M07-2026-12-21_2136.txt` says ALL GOOD (PASS 156, 0 FAIL, 1 SKIP = the optional Gemini call, checker 1.7.2, commit `c1bea5c`). Took 2 follow-up fixes. Numbers (CPU): reading 899 ms and detection 295 ms a page, true peak 330 MB; CER all 0.40%, 410/410 pairs in order; model downloads 2.1 s and 2.7 s; cold start 257 ms; idle PSS 145 MB.
 - [x] One real Gemini translation (21 Dec, `clarent-response-M07-2026-12-21_1853.txt`): gemini-3.5-flash-lite, 1576 ms, 453 tokens in, 56 out, 1 request.
-- AC: the key never appears in logs, backups or crash files (tests on the JVM and on the phone); a retired model ID shows a clear message and a picker prompt rather than a crash (tests). Both met in tests; phone run pending.
+- AC: the key never appears in logs, backups or crash files (tests on the JVM and on the phone); a retired model ID shows a clear message and a picker prompt rather than a crash (tests). Both met.
 
 ### M08 · On-device LLM provider
 - [x] `:translate:ondevice` on LiteRT-LM 0.21.0 (ADR 0012); five models compared with the app's own prompt. Offered: **Gemma 4 E2B** (2.5 GB, recommended) and **Gemma 4 E4B** (3.5 GB, better and slower), Apache-2.0, pinned. Qwen3.5 0.8B, 2B and 4B were measured and left out.
@@ -192,8 +192,10 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] Downloads of several gigabytes run as a foreground service with a notification; Storage shows and clears the prepared data.
 - [x] Evaluation set (`core/fixtures/.../translate/eval.json`, own text, 8 pages, 41 lines) with chrF and a meaning score; CI job "On-device model (real)" translates it on every push.
 - [x] Checker 1.8.0: `milestones/M08.ps1`, `manifests/M08.json` (25 claims: 17 CI-proven, 7 on the phone, 1 optional with `-WithCloud`); asks once at the start before downloading the model.
-- [ ] Verified on the S25 (tokens/s, peak memory, quality on the GPU, comparison with Gemini).
-- AC: tokens/s and peak memory recorded on the S25 by the checker `[device]` (waiting for the run); quality compared with Gemini on the eval set (needs `check.ps1 -WithCloud`; on a PC Gemma 4 E2B gets chrF 67.9 and 100% meaning, E4B 73.5 and 100%).
+- [x] First phone run (`clarent-response-M08-2026-12-22_0005.txt`, commit `e071845`, CI run 50862252199 green): PASS 179, FAIL 3, no regressions. Gemma 4 E2B on the S25's GPU: 42.1 tokens/s (CPU alone 18.7), 8.6 s to load, 6.3 s a page, peak PSS 3103 MB, +76 MB after the job, chrF 69.8, meaning 100%, no failed page.
+- [x] Fixes after that run (checker 1.8.1, manifest 28 claims): a Gemini page lost to "overloaded, come back in 30 s" is waited for (`M08.fix.gemini-503`); the M08 tests keep the screen on (`M08.fix.screen-on`); the response file shows a failed test's whole message (`M08.fix.failure-reason`).
+- [ ] Verified on the S25 (ALL GOOD), with a complete comparison with Gemini.
+- AC: tokens/s and peak memory recorded on the S25 by the checker `[device]` (met, numbers above); quality compared with Gemini on the eval set (first try incomplete: Google was overloaded for one of 8 pages; needs `check.ps1 -WithCloud` again; on a PC Gemma 4 E2B gets chrF 67.9 and 100% meaning, E4B 73.5 and 100%).
 
 ### M09 · Text removal (inpainting)
 - [ ] Text mask from detection + OCR boxes, with dilation.

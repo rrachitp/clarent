@@ -44,6 +44,8 @@ function Invoke-MilestoneM08 {
         'M08.ui.translation'  = 'TranslationScreenTest: route, model, test, CPU fallback, missing model'
         'M08.screens.matrix'  = 'ScreenshotMatrixTest (90 renders): 5 new M08 screens x 18, no clipped text'
         'M08.ci.emulator'     = 'OnDeviceLlmDeviceTest: API 31 + 36'
+        'M08.fix.gemini-503'  = 'GeminiProviderTest#anOverloadedServiceIsAskedAgainWhenItSaysSo + aLongOutageDoesNotHoldUpEveryPage: a 503 that names 30 s is waited for'
+        'M08.fix.failure-reason' = 'FakeDevice.Tests.ps1 run 1n: the whole message of a failed test is in the response file'
         'M08.checker.m08'     = 'FakeDevice.Tests.ps1 runs 1, 1h, 1l, 1m and 2: M08 numbers, no model, app death, weak translations'
     }
     foreach ($id in $ciProven.Keys) {
@@ -54,7 +56,7 @@ function Invoke-MilestoneM08 {
     }
 
     $modelClaims = @('M08.device.speed', 'M08.device.memory', 'M08.device.quality', 'M08.device.unload')
-    $deviceClaims = @('M08.device.library', 'M08.device.route') + $modelClaims + @('M08.app.screens', 'M08.cloud.compare')
+    $deviceClaims = @('M08.device.library', 'M08.device.route', 'M08.fix.screen-on') + $modelClaims + @('M08.app.screens', 'M08.cloud.compare')
     if ($Ctx.DryRun) { foreach ($id in $deviceClaims) { Add-Result $Ctx $id 'SKIP' 'dry run' }; return }
     if (-not $DeviceReady) { foreach ($id in $deviceClaims) { Add-Result $Ctx $id 'SKIP' 'phone not ready (see environment problems)' }; return }
 
@@ -78,6 +80,8 @@ function Invoke-MilestoneM08 {
     }
     Add-InstrumentedResult $Ctx 'M08.device.library' $cls 'aBrokenModelFailsCleanlyOnEveryBackend' 'LiteRT-LM loads on this phone; a file that is no model is an error on CPU and GPU, not a crash'
     Add-InstrumentedResult $Ctx 'M08.device.route' $cls 'theRouteIsChosenAndSaved' '"Only this phone" chosen on the screen, saved, and Gemini is not asked any more'
+
+    Add-InstrumentedResult $Ctx 'M08.fix.screen-on' $cls 'theRouteIsChosenAndSaved' 'the app window is found right after the long model test'
 
     # --- speed, memory, quality ---
     $llm = Get-M08Json $Ctx 'M08-llm.json'
@@ -124,7 +128,7 @@ function Invoke-MilestoneM08 {
         Add-Result $Ctx 'M08.cloud.compare' 'SKIP' 'optional: save a Gemini key in the app, then run check.ps1 -WithCloud (about 12 000 tokens)'
     } elseif ($res.ContainsKey($cloudTest) -and $res[$cloudTest].Status -eq 'SKIP') {
         $why = 'no Gemini key saved in the app (Settings > Translation)'
-        if ($res[$cloudTest].Stack -match 'Google: (\w+)') { $why = ('Google said {0}' -f $Matches[1]) }
+        if ($res[$cloudTest].Stack -match 'Google: ([^\r\n]+)') { $why = ('Google did not translate every page, the app itself works: {0}. SERVER = overloaded, try again later' -f $Matches[1].Trim()) }
         Add-Result $Ctx 'M08.cloud.compare' 'SKIP' $why
     } else {
         $detail = 'Gemini translated the evaluation set'

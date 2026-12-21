@@ -167,7 +167,7 @@ try {
     Assert ($t1j -match '\[SKIP\] M07\.cloud\.gemini\s+Google refused every saved key, the app itself works: key 1 PAYMENT_NEEDED, key 2 QUOTA_USED_UP' -and $t1j -match 'RESULT: ALL GOOD') 'keys without credit are reported as an account problem'
     Assert ($console -match 'running OcrDeviceTest on the phone' -and $console -match 'fixturePagesAreReadInOrder' -and $console -match 'OcrDeviceTest took') 'running tests are shown live'
     Assert ($console -match 'ppocr-v6s-manga: 5120 of 20648 KB') 'download progress is shown live'
-    Assert ($t1j -match '\[SKIP\] M08\.cloud\.compare\s+Google said PAYMENT_NEEDED') 'no credit skips the comparison with the reason'
+    Assert ($t1j -match '\[SKIP\] M08\.cloud\.compare\s+Google did not translate every page, the app itself works: ja-glossary SERVER HTTP 503') 'an overloaded Google skips the comparison with the reason'
     Assert ($t1j -match '\[PASS\] M06\.device\.cer') 'progress lines are not mistaken for a result'
 
     # 1k) M07.fix.tall-strip-peak: the same peak from a lower start is not a regression.
@@ -190,6 +190,12 @@ try {
     $env:FAKE_LLM_DIES = ''
     Assert ($r1m.Text -match 'M08: the app died while the on-device model ran' -and $r1m.Text -match 'does not run on every part of this phone: GPU: did not work on this phone before') 'a death and the backend left out are warnings'
     Assert ($r1m.Text -match '\[PASS\] M08\.device\.speed\s+Gemma 4 E2B on CPU') 'the second run passes on the CPU'
+
+    # 1n) M08.fix.failure-reason: an assertion's later lines say what went wrong.
+    $env:FAKE_FAIL = 'theRouteIsChosenAndSaved'
+    $r1n = Run-Check 'run1n'
+    $env:FAKE_FAIL = ''
+    Assert ($r1n.Text -match '\| expected to be empty' -and $r1n.Text -match '\| but was: \{ja-glossary=SERVER\}' -and $r1n.Text -notmatch '\| Error in y') 'the whole message of a failed test is in the response file'
 
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'

@@ -1,14 +1,20 @@
 package dev.rrachitp.mtl
 
+import android.app.KeyguardManager
 import android.graphics.Bitmap
+import android.os.PowerManager
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.EntryPointAccessors
 import dev.rrachitp.mtl.core.data.AppearanceRepository
@@ -71,6 +77,18 @@ object DeviceTestSupport {
     fun saveAppearance(): ThemeSettings = runBlocking { appearance().settings.first() }
 
     fun restore(saved: ThemeSettings) = runBlocking { appearance().update { saved } }
+
+    /**
+     * Long tests outlast the phone's screen timeout, and with the screen off no later test finds the app's window
+     * (M08.fix.screen-on). Call it first; it ends with the test's own window and changes no setting of the phone.
+     */
+    fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.keepScreenOn() {
+        val c = InstrumentationRegistry.getInstrumentation().targetContext
+        val on = c.getSystemService(PowerManager::class.java).isInteractive
+        val locked = c.getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        check(on && !locked) { "the phone's screen is ${if (on) "locked" else "off"}: unlock it and run the checker again" }
+        activityRule.scenario.onActivity { it.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
 
     fun ComposeTestRule.waitForTag(
         tag: String,
