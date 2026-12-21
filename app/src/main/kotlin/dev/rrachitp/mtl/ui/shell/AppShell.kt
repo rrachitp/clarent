@@ -90,12 +90,13 @@ fun AppShell(
                 addEntryProvider(dest.key) { PlaceholderTab(dest) }
             }
             with(screens) { featureEntries(navState) }
-            moreEntries(identity, navState)
+            moreEntries(identity, navState, offline = { screens.offline() })
             settingsEntries(
                 navState,
                 customCategories =
                 mapOf(
                     SettingsCategory.LIBRARY to { onBack -> screens.LibrarySettings(onBack) },
+                    SettingsCategory.TRANSLATION to { onBack -> screens.TranslationSettings(onBack) },
                     SettingsCategory.STORAGE to { onBack -> screens.StorageSettings(onBack) },
                     SettingsCategory.ADVANCED to { onBack -> screens.AdvancedSettings(onOpenOverlay = { navState.navigate(DetectionOverlayKey) }, onBack = onBack) },
                 ),

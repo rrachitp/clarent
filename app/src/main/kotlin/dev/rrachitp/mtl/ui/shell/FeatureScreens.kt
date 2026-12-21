@@ -8,8 +8,11 @@ import dev.rrachitp.mtl.feature.devtools.AdvancedSettingsScreen
 import dev.rrachitp.mtl.feature.devtools.devtoolsEntries
 import dev.rrachitp.mtl.feature.library.libraryEntries
 import dev.rrachitp.mtl.feature.models.StorageRoute
+import dev.rrachitp.mtl.feature.more.OfflineControl
+import dev.rrachitp.mtl.feature.more.offlineControl
 import dev.rrachitp.mtl.feature.onboarding.MihonFolderRoute
 import dev.rrachitp.mtl.feature.onboarding.onboardingEntries
+import dev.rrachitp.mtl.feature.translation.TranslationRoute
 
 /**
  * Feature screens backed by Hilt ViewModels. The app uses [HiltFeatureScreens]; Robolectric and screenshot tests
@@ -24,6 +27,14 @@ interface FeatureScreens {
     /** Settings > Storage: on-device models and disk use (M04). */
     @Composable
     fun StorageSettings(onBack: () -> Unit)
+
+    /** Settings > Translation: Gemini key, model, style and token use (M07). */
+    @Composable
+    fun TranslationSettings(onBack: () -> Unit)
+
+    /** More > Offline mode (M07). */
+    @Composable
+    fun offline(): OfflineControl
 
     /** Settings > Advanced: developer tools such as the detection overlay (M05). */
     @Composable
@@ -45,6 +56,12 @@ object HiltFeatureScreens : FeatureScreens {
 
     @Composable
     override fun StorageSettings(onBack: () -> Unit) = StorageRoute(onBack = onBack)
+
+    @Composable
+    override fun TranslationSettings(onBack: () -> Unit) = TranslationRoute(onBack = onBack)
+
+    @Composable
+    override fun offline(): OfflineControl = offlineControl()
 
     @Composable
     override fun AdvancedSettings(

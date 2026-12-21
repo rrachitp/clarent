@@ -8,4 +8,6 @@ plugins {
 // Used by JVM unit tests and by device tests; never by app code.
 dependencies {
     implementation(libs.kotlinx.serialization.json)
+    api(libs.androidx.datastore.preferences.core)
+    api(project(":translate:api"))
 }

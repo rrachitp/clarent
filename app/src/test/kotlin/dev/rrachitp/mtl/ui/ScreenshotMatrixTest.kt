@@ -40,6 +40,10 @@ import dev.rrachitp.mtl.feature.models.StorageSamples
 import dev.rrachitp.mtl.feature.onboarding.FolderUiState
 import dev.rrachitp.mtl.feature.onboarding.OnboardingScreen
 import dev.rrachitp.mtl.feature.settings.AppearanceContent
+import dev.rrachitp.mtl.feature.translation.ModelPickerPreview
+import dev.rrachitp.mtl.feature.translation.TranslationSamples
+import dev.rrachitp.mtl.feature.translation.TranslationScreen
+import dev.rrachitp.mtl.feature.translation.TranslationUiState
 import dev.rrachitp.mtl.ui.shell.AppShell
 import dev.rrachitp.mtl.ui.shell.rememberAppNavState
 import org.junit.Rule
@@ -51,7 +55,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Screenshot matrix (M02, extended in M03 to M06): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
+ * Screenshot matrix (M02, extended in M03 to M07): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
  * Each render is saved under app/build/outputs/roborazzi/ (CI artifact "screenshots") and must have no clipped text.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -198,6 +202,35 @@ class ScreenshotMatrixTest(
         capture("reading_order")
     }
 
+    // ---- M07: Settings > Translation (no key, ready, retired model, offline), the model picker, offline mode in More ----
+    private fun translation(
+        screen: String,
+        state: TranslationUiState,
+        scrollTo: String? = null,
+    ) {
+        compose.setContent { ScreenshotFrame(config) { TranslationScreen(state, onEvent = {}, onBack = {}) } }
+        if (scrollTo != null) compose.onNodeWithTag("translation_list").performScrollToNode(hasTestTag(scrollTo))
+        capture(screen)
+    }
+
+    @Test fun translationInShell() = shell("translation", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.TRANSLATION)))
+
+    @Test fun translationNoKey() = translation("translation_bad_key", TranslationSamples.badKey())
+
+    @Test fun translationResult() = translation("translation_use", TranslationSamples.ready(), scrollTo = "use_total")
+
+    @Test fun translationModelGone() = translation("translation_model_gone", TranslationSamples.modelGone(), scrollTo = "model_gone")
+
+    @Test fun translationOffline() = shell("translation_offline", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.TRANSLATION)), TestFeatureScreens(translation = TranslationSamples.offline()))
+
+    @Test
+    fun translationModels() {
+        compose.setContent { ScreenshotFrame(config) { androidx.compose.material3.Surface { ModelPickerPreview(TranslationSamples.modelGone()) } } }
+        capture("translation_models")
+    }
+
+    @Test fun moreOffline() = shell("offline_more", MoreKey, screens = TestFeatureScreens(offline = true))
+
     @Test fun queue() = shell("queue", QueueKey)
 
     @Test fun glossary() = shell("glossary", GlossaryKey)
@@ -207,7 +240,7 @@ class ScreenshotMatrixTest(
     @Test fun settings() = shell("settings", MoreKey, listOf(MoreKey, SettingsKey))
 
     /** Phones: the category alone; foldable and tablet: list and category side by side. */
-    @Test fun settingsCategory() = shell("settings_category", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.TRANSLATION)))
+    @Test fun settingsCategory() = shell("settings_category", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.PIPELINE)))
 
     @Test
     fun appearance() {
@@ -222,7 +255,9 @@ class ScreenshotMatrixTest(
         capture("appearance_custom")
     }
 
-    private fun prefix(screen: String) = if (screen.startsWith("ocr") || screen.startsWith("reading")) {
+    private fun prefix(screen: String) = if (screen.startsWith("translation") || screen.startsWith("offline")) {
+        "M07"
+    } else if (screen.startsWith("ocr") || screen.startsWith("reading")) {
         "M06"
     } else if (screen.startsWith("advanced") || screen.startsWith("overlay")) {
         "M05"

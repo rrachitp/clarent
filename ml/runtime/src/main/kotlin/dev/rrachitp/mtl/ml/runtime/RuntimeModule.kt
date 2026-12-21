@@ -7,6 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.rrachitp.mtl.core.network.OfflineMode
 import dev.rrachitp.mtl.ml.runtime.download.ModelDownloader
 import dev.rrachitp.mtl.ml.runtime.manifest.ModelCatalog
 import dev.rrachitp.mtl.ml.runtime.memory.AndroidMemoryBudget
@@ -18,7 +19,6 @@ import dev.rrachitp.mtl.ml.runtime.store.ModelStore
 import kotlinx.coroutines.Dispatchers
 import okhttp3.OkHttpClient
 import java.io.File
-import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 /** Where model files are published: the repo's raw-file base (from brand.properties, provided by the app). */
@@ -57,22 +57,13 @@ abstract class RuntimeModule {
             repoRaw = host.repoRaw,
         )
 
-        /** Model downloads only. HTTPS is enforced twice: by the manifest check and by the app's network config. */
-        @Provides
-        @Singleton
-        fun http(): OkHttpClient = OkHttpClient
-            .Builder()
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .retryOnConnectionFailure(true)
-            .build()
-
         @Provides
         @Singleton
         fun downloader(
             http: OkHttpClient,
             store: ModelStore,
-        ): ModelDownloader = ModelDownloader(http, store)
+            offline: OfflineMode,
+        ): ModelDownloader = ModelDownloader(http, store, isOffline = offline::isOn)
 
         @Provides
         @Singleton

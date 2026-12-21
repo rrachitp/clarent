@@ -27,6 +27,7 @@ function Protect-Text {
     if ($null -eq $Text) { return '' }
     $t = $Text
     $t = [regex]::Replace($t, 'AIza[0-9A-Za-z_\-]{30,}', '[REDACTED]')
+    $t = [regex]::Replace($t, '\bAQ\.[0-9A-Za-z_\-]{20,}', '[REDACTED]')
     $t = [regex]::Replace($t, '(?i)\bbearer\s+[A-Za-z0-9._~+/=\-]+', 'Bearer [REDACTED]')
     $t = [regex]::Replace($t, '(?i)("?\b(?:x-goog-api-key|api[_-]?key|key|access[_-]?token|refresh[_-]?token|token|secret|password|passwd)\b"?\s*[:=]\s*"?)([^\s"''&,;}]+)', '$1[REDACTED]')
     $t = [regex]::Replace($t, '(?i)([?&]key=)[^&\s"'']+', '$1[REDACTED]')

@@ -74,6 +74,12 @@ then builds the next milestone and delivers its own manifest. Repeat.
   `ocrCerHantPct`, `ocrCerAllPct` (percent, lower is better), `ocrOrderPct`, `ocrMsPerPage`, `ocrPssGrowthMb`,
   `ocrDownloadMs`. The claims fail above 5% errors in any language or below 98% of bubble pairs in order. In CI,
   `OcrAccuracyTest` does the same on the JVM (`ocr-metrics` artifact; `errors.txt` lists every misread bubble).
+- **Translation (checker 1.7.0, M07):** `TranslationDeviceTest` stores a made-up key in the real Android Keystore and searches the
+  app's files, logs and a crash file for it, and tries offline mode against Gemini and a model download. Your own key is never read
+  out, changed or copied. `check.ps1 -WithCloud` also translates one line with the key saved in the app (about a thousand
+  tokens); without it `M07.cloud.gemini` is SKIP, which does not affect the verdict. `OcrPerformanceDeviceTest` reads 4 pages in
+  4 rounds on XNNPACK and on CPU only: `ocrReadXnnpackMs`, `ocrReadCpuMs`, `detectXnnpackMs`, `detectCpuMs`, `ocrTruePeakMb`,
+  `ocrKeptGrowthMb` (fails at 48 MB kept).
 - **Verdict (checker 1.4.0):** a skipped phone check of *any* milestone in the run (not only the newest) gives
   NOT VERIFIED, because an untested earlier claim is not a pass either.
 - **Baselines:** each run saves its numbers to `checker/baselines/` on your PC. The next run compares memory,

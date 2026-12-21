@@ -24,8 +24,12 @@ import dev.rrachitp.mtl.feature.library.SeriesUiState
 import dev.rrachitp.mtl.feature.models.StorageSamples
 import dev.rrachitp.mtl.feature.models.StorageScreen
 import dev.rrachitp.mtl.feature.models.StorageUiState
+import dev.rrachitp.mtl.feature.more.OfflineControl
 import dev.rrachitp.mtl.feature.onboarding.FolderUiState
 import dev.rrachitp.mtl.feature.onboarding.MihonFolderScreen
+import dev.rrachitp.mtl.feature.translation.TranslationSamples
+import dev.rrachitp.mtl.feature.translation.TranslationScreen
+import dev.rrachitp.mtl.feature.translation.TranslationUiState
 import dev.rrachitp.mtl.ui.shell.FeatureScreens
 
 /** Sample library for Robolectric and screenshot tests (titles chosen to be long, short, Japanese and Chinese). */
@@ -64,6 +68,8 @@ class TestFeatureScreens(
     private val folder: FolderUiState = FolderUiState("Mihon", FolderAccess.OK),
     private val storage: StorageUiState = StorageSamples.all(),
     private val overlay: OverlayUiState = OverlaySamples.done(),
+    private val translation: TranslationUiState = TranslationSamples.ready(),
+    private val offline: Boolean = false,
 ) : FeatureScreens {
     override fun EntryProviderScope<NavKey>.featureEntries(navigator: Navigator) {
         entry<LibraryKey> { LibraryScreen(library, onEvent = {}, onOpenSeries = { navigator.navigate(SeriesKey(it)) }, onChooseFolder = { navigator.navigate(MihonFolderKey) }) }
@@ -77,6 +83,12 @@ class TestFeatureScreens(
 
     @Composable
     override fun StorageSettings(onBack: () -> Unit) = StorageScreen(storage, onEvent = {}, onBack = onBack)
+
+    @Composable
+    override fun TranslationSettings(onBack: () -> Unit) = TranslationScreen(translation, onEvent = {}, onBack = onBack)
+
+    @Composable
+    override fun offline() = OfflineControl(offline) {}
 
     @Composable
     override fun AdvancedSettings(

@@ -14,6 +14,7 @@ android {
 // the JVM; the real ONNX Runtime is exercised by the device tests (CI emulators + the phone checker).
 dependencies {
     implementation(project(":core:logging"))
+    implementation(project(":core:network"))
     api(libs.onnxruntime.android)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)

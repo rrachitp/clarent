@@ -6,10 +6,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.rrachitp.mtl.core.designsystem.component.MoreHeader
@@ -30,16 +33,30 @@ data class AppIdentity(
 fun EntryProviderScope<NavKey>.moreEntries(
     identity: AppIdentity,
     navigator: Navigator,
+    /** The offline switch's state and its action, from the app (Hilt) or a test. */
+    offline: @Composable () -> OfflineControl,
 ) {
     entry<MoreKey> {
-        MoreScreen(identity = identity, onOpenSettings = { navigator.navigate(SettingsKey) })
+        MoreScreen(identity = identity, offline = offline(), onOpenSettings = { navigator.navigate(SettingsKey) })
     }
+}
+
+data class OfflineControl(
+    val on: Boolean,
+    val onChange: (Boolean) -> Unit,
+)
+
+@Composable
+fun offlineControl(viewModel: MoreViewModel = hiltViewModel()): OfflineControl {
+    val on by viewModel.offline.collectAsStateWithLifecycle()
+    return OfflineControl(on, viewModel::setOffline)
 }
 
 /** The More tab (Mihon style): header, quick switches, then rows to the rest of the app. */
 @Composable
 fun MoreScreen(
     identity: AppIdentity,
+    offline: OfflineControl,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -56,11 +73,11 @@ fun MoreScreen(
             item {
                 SettingsSwitchRow(
                     title = stringResource(R.string.more_offline),
-                    subtitle = stringResource(R.string.more_offline_later),
+                    subtitle = stringResource(if (offline.on) R.string.more_offline_on else R.string.more_offline_off),
                     icon = painterResource(DsR.drawable.ic_ms_cloud_off),
-                    checked = false,
-                    onCheckedChange = {},
-                    enabled = false,
+                    checked = offline.on,
+                    onCheckedChange = offline.onChange,
+                    modifier = Modifier.testTag("more_offline"),
                 )
             }
             item {

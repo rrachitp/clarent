@@ -20,6 +20,7 @@ class DownloadWorkTest {
                 DownloadFailure.Http(404),
                 DownloadFailure.Network("SocketTimeoutException: timeout"),
                 DownloadFailure.Checksum(2),
+                DownloadFailure.Offline,
                 DownloadFailure.Size(100, 120),
                 DownloadFailure.NoSpace(1_000_000, 5),
                 DownloadFailure.NotHttps("http://x"),

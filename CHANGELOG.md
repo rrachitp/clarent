@@ -5,6 +5,20 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added (M07 Translation core and Gemini provider)
+- Translation core (`:translate:api`): whole pages with context, checked answers with one repair request, and a chain of engines
+  that falls back when one fails.
+- Gemini (`:translate:gemini`, ADR 0011) with your own API key: live model picker, automatic model choice, test button, waiting and
+  retrying when the service is busy, token use.
+- Settings > Translation: key (encrypted with Android Keystore), model, honorifics, token use.
+- More > Offline mode blocks all network use, including downloads that are already running.
+- Checker 1.7.0: `milestones/M07.ps1`, `manifests/M07.json` (25 claims), `-WithCloud`; reading speed on XNNPACK against CPU only and
+  the true memory peak while reading.
+
+### Changed (M07)
+- Secrets the app holds are removed from logs and crash files by value; Google's new key format is recognised too.
+- A model download stopped by offline mode says so.
+
 ### Added (M06 OCR and reading order)
 - Text recognition (`:ml:ocr`, ADR 0010) with PP-OCRv6 small, fine-tuned on manga (Apache-2.0, 21 MB, downloaded from a
   pinned Hugging Face revision in Settings > Storage): Japanese, simplified and traditional Chinese, vertical and

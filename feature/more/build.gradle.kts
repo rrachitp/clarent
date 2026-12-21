@@ -5,3 +5,7 @@ plugins {
 android {
     namespace = "dev.rrachitp.mtl.feature.more"
 }
+
+dependencies {
+    implementation(project(":core:network"))
+}

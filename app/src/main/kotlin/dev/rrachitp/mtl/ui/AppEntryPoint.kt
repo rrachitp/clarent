@@ -7,6 +7,8 @@ import dev.rrachitp.mtl.core.data.AppearanceRepository
 import dev.rrachitp.mtl.core.data.FolderAccessProvider
 import dev.rrachitp.mtl.core.data.LibraryRepository
 import dev.rrachitp.mtl.core.data.LibrarySettingsRepository
+import dev.rrachitp.mtl.core.network.OfflineMode
+import dev.rrachitp.mtl.core.security.SecretStore
 import dev.rrachitp.mtl.ml.detect.DetectionService
 import dev.rrachitp.mtl.ml.ocr.OcrService
 import dev.rrachitp.mtl.ml.runtime.ModelManager
@@ -14,6 +16,8 @@ import dev.rrachitp.mtl.ml.runtime.ModelSettingsRepository
 import dev.rrachitp.mtl.ml.runtime.manifest.ModelCatalog
 import dev.rrachitp.mtl.ml.runtime.session.ModelRuntime
 import dev.rrachitp.mtl.ml.runtime.store.ModelStore
+import dev.rrachitp.mtl.translate.gemini.GeminiAccount
+import dev.rrachitp.mtl.translate.gemini.GeminiCheck
 
 /**
  * Singletons that device tests read to save and restore the user's settings around a test. Declared in main
@@ -43,4 +47,12 @@ interface AppEntryPoint {
     fun detection(): DetectionService
 
     fun ocr(): OcrService
+
+    fun offline(): OfflineMode
+
+    fun secrets(): SecretStore
+
+    fun gemini(): GeminiAccount
+
+    fun geminiCheck(): GeminiCheck
 }

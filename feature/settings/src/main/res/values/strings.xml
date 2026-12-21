@@ -6,9 +6,9 @@
     <string name="settings_library">Library and Mihon folder</string>
     <string name="settings_library_summary">Mihon storage folder, library layout</string>
     <string name="settings_translation">Translation</string>
-    <string name="settings_translation_summary">Gemini key and model, on-device models</string>
+    <string name="settings_translation_summary">Gemini key and model, honorifics, token use</string>
     <string name="settings_pipeline">Pipeline</string>
-    <string name="settings_pipeline_summary">Quality and speed, fonts, sound effects, honorifics</string>
+    <string name="settings_pipeline_summary">Quality and speed, fonts, sound effects</string>
     <string name="settings_background">Background</string>
     <string name="settings_background_summary">Auto-translate, charging only, Wi-Fi only</string>
     <string name="settings_storage">Storage</string>

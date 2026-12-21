@@ -87,6 +87,16 @@ class ModelDownloaderTest {
         assertThat(server.takeRequest().headers["Range"]).isNull()
     }
 
+    /** M07: with offline mode on a download fails with its own reason and keeps what it has. */
+    @Test
+    fun offlineModeIsNamedAsTheReason() = runBlocking {
+        val blocked = client.newBuilder().addInterceptor { throw java.io.IOException("offline mode is on") }.build()
+        val r = ModelDownloader(blocked, store, freeSpace = { Long.MAX_VALUE }, isOffline = { true }).download(spec(model, url()))
+        assertThat(r).isEqualTo(DownloadResult.Failed(DownloadFailure.Offline))
+        assertThat(DownloadFailure.Offline.retryable).isFalse()
+        assertThat(server.requestCount).isEqualTo(0)
+    }
+
     /** ROADMAP M04 AC: a corrupted download is detected and redone. */
     @Test
     fun corruptedDownloadIsDetectedAndRedone() = runBlocking {

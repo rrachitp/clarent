@@ -51,7 +51,7 @@ try {
     Assert ($r1.Text -match 'mihonScanMs = 2[,.]?350') 'mihonScanMs number recorded'
     Assert ($r1.Text -match '\[PASS\] M03\.app\.screens\s+5 screenshots') 'M03 screenshots pulled'
     Assert ($r1.Text -match 'device: SM-S931B, Android 16 \(API 36\)') 'device info'
-    Assert ($r1.Text -match 'mode: verify M06 \+ regression M01, M02, M03, M04, M05') 'M06 verified, M01-M05 regression-tested'
+    Assert ($r1.Text -match 'mode: verify M07 \+ regression M01, M02, M03, M04, M05, M06') 'M07 verified, M01-M06 regression-tested'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.no-ort-telemetry') 'M04 no ONNX Runtime telemetry provider'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.load-unload-20\s+20 rounds of a 16 MB model on XNNPACK: native heap 24(\.0)? -> 24\.6 MB \(growth 0\.6 MB') 'M04 leak check reported with its numbers'
     Assert ($r1.Text -match 'ortLoadUnloadNativePssGrowthMb = 0[,.]8') 'dumpsys Native Heap growth recorded'
@@ -71,6 +71,14 @@ try {
     Assert ($r1.Text -match 'ocrCerHantPct = 1[.,]1' -and $r1.Text -match 'ocrOrderPct = 100' -and $r1.Text -match 'ocrPssGrowthMb = 90[.,]5') 'M06 numbers recorded'
     Assert ($r1.Text -match '\[PASS\] M06\.device\.override' -and $r1.Text -match '\[PASS\] M06\.device\.overlay' -and $r1.Text -match '\[PASS\] M06\.device\.reading-choice') 'M06 override, overlay and series choice on the phone'
     Assert ($r1.Text -match '\[PASS\] M06\.app\.screens\s+2 screenshots') 'M06 screenshots pulled'
+    Assert ($r1.Text -match '\[PASS\] M07\.device\.key\s+encrypted by Android Keystore.*41 files searched') 'M07 key storage reported'
+    Assert ($r1.Text -match '\[PASS\] M07\.device\.offline' -and $r1.Text -match '\[PASS\] M07\.device\.screen') 'M07 offline mode and Translation screen on the phone'
+    Assert ($r1.Text -match '\[PASS\] M07\.device\.ocr-accelerator\s+median per page over 4 pages x 4 rounds: reading 1210 ms on XNNPACK, 560 ms on CPU only') 'M07 reading speed compared'
+    Assert ($r1.Text -match 'ocrReadCpuMs = 560' -and $r1.Text -match 'ocrTruePeakMb = 452[.,]3') 'M07 numbers recorded'
+    Assert ($r1.Text -match '\[PASS\] M07\.device\.ocr-memory\s+PSS 185[.,]2 MB at the start.*growth 1[.,]2 MB') 'M07 memory over rounds reported'
+    Assert ($r1.Text -match '\[SKIP\] M07\.cloud\.gemini\s+optional') 'the Gemini call is optional: skipped without -WithCloud, and the run is still ALL GOOD'
+    Assert ($r1.Text -match '\[PASS\] M07\.app\.screens\s+2 screenshots') 'M07 screenshots pulled'
+    Assert ((Protect-TextForTest ('sent AQ.' + ('x' * 40) + ' ok')) -eq 'sent [REDACTED] ok') 'Google authorization keys are redacted'
 
     # 1b) M01.fix.all-skip-not-good: the first real run (2026-12-20 12:54). Phone fine, but gh fails because
     #     ci.yml is not on main yet, so nothing is installed and every claim is SKIP. Must not say ALL GOOD.
@@ -131,11 +139,24 @@ try {
     Assert ($r1g.Text -match 'pssIdleMb = 130' -and $r1g.Text -notmatch 'pssIdleMb = 130[^\r\n]*REGRESSED') 'window buffers alone do not flag a regression'
     Assert ($r1g.Text -match 'pssAppIdleMb = 80[^\r\n]*\(prev 80') 'app memory compared with the previous run'
 
+    # 1h) M07: -WithCloud translates one line with the key saved in the app; without a saved key it is skipped with the reason.
+    $env:FAKE_CLOUD = '1'
+    $d1h = Join-Path $out 'run1h'; New-Item -ItemType Directory -Path $d1h | Out-Null
+    & pwsh -NoProfile -File $check -SkipInstall -WithCloud -NoOpen -NoPrompt -OutDir $d1h | Out-Host
+    $env:FAKE_CLOUD = ''
+    $t1h = Get-Content -Raw -Encoding UTF8 (Get-ChildItem $d1h -Filter '*-response-*.txt' | Select-Object -First 1).FullName
+    Assert ($t1h -match '\[PASS\] M07\.cloud\.gemini\s+"Good morning, Senpai!" from gemini-9-flash in 1840 ms') '-WithCloud reports the real translation'
+    Assert ($t1h -match 'geminiMs = 1[.,]?840') 'geminiMs recorded'
+    $d1i = Join-Path $out 'run1i'; New-Item -ItemType Directory -Path $d1i | Out-Null
+    & pwsh -NoProfile -File $check -SkipInstall -WithCloud -NoOpen -NoPrompt -OutDir $d1i | Out-Host
+    $t1i = Get-Content -Raw -Encoding UTF8 (Get-ChildItem $d1i -Filter '*-response-*.txt' | Select-Object -First 1).FullName
+    Assert ($t1i -match '\[SKIP\] M07\.cloud\.gemini\s+no Gemini key saved' -and $t1i -match 'RESULT: ALL GOOD') '-WithCloud without a saved key says so'
+
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'
-    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'; $env:FAKE_DETECT_LOW = '1'; $env:FAKE_STRIP_PSS = '780.0'; $env:FAKE_OCR_BAD = '1'
+    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'; $env:FAKE_DETECT_LOW = '1'; $env:FAKE_STRIP_PSS = '780.0'; $env:FAKE_OCR_BAD = '1'; $env:FAKE_OCR_KEEPS = '1'
     $r2 = Run-Check 'run2'
-    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''; $env:FAKE_DETECT_LOW = ''; $env:FAKE_STRIP_PSS = ''; $env:FAKE_OCR_BAD = ''
+    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''; $env:FAKE_DETECT_LOW = ''; $env:FAKE_STRIP_PSS = ''; $env:FAKE_OCR_BAD = ''; $env:FAKE_OCR_KEEPS = ''
     Assert ($r2.Text -match '\[REGRESSION\] M02\.fix\.strictmode') 'StrictMode violation from app code fails M02.fix.strictmode (REGRESSION)'
     Assert ($r2.Text -match 'DiskWriteViolation at dev\.rrachitp\.mtl\.logging\.AppLogging') 'the app frame of the violation is named'
     Assert ($r2.Text -match 'innermost frames first:') 'the failing violation''s stack is in the response file'
@@ -156,6 +177,7 @@ try {
     Assert ($r2.Text -match '\[REGRESSION\] M05\.device\.tall-strip .*\(\+619[.,]6\).*limits: test passes, PSS growth < 500 MB') 'too much memory on the tall strip fails the M05 AC'
     Assert ($r2.Text -match '\[REGRESSION\] M06\.device\.cer .*Japanese 12[.,]00%.*limit: 5% per language') 'a high error rate fails the M06 AC with its numbers'
     Assert ($r2.Text -match '\[REGRESSION\] M06\.device\.order\s+350 of 410 bubble pairs') 'bubbles out of order fail the M06 AC'
+    Assert ($r2.Text -match '\[REGRESSION\] M07\.device\.ocr-memory .*growth 211(\.0)? MB.*limits: growth < 48 MB') 'memory that grows every round fails with its numbers'
 
     # 3) CI #1 (2026-12-20 13:14): latest CI run failed and no green run exists. The response file must show the
     #    real error of EVERY failed job, not the tail of a Gradle stack trace. Runs last because a NEEDS FIXES

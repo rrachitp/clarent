@@ -285,6 +285,7 @@ private fun failureText(
     is DownloadFailure.Checksum -> c.getString(R.string.fail_checksum)
     is DownloadFailure.Size -> c.getString(R.string.fail_size, size(c, f.got), size(c, f.expected))
     is DownloadFailure.NoSpace -> c.getString(R.string.fail_space, size(c, f.neededBytes), size(c, f.freeBytes))
+    DownloadFailure.Offline -> c.getString(R.string.fail_offline)
     is DownloadFailure.NotHttps -> c.getString(R.string.fail_https)
 }
 

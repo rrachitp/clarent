@@ -33,6 +33,12 @@ abstract class DataModule {
     @Binds
     abstract fun folderAccess(impl: AndroidFolderAccessProvider): FolderAccessProvider
 
+    @Binds
+    abstract fun translationSettings(impl: DataStoreTranslationSettings): TranslationSettingsRepository
+
+    @Binds
+    abstract fun tokenUse(impl: DataStoreTranslationSettings): TokenUseRepository
+
     companion object {
         /** App settings file (files/datastore/settings.preferences_pb). Excluded from backups by data_extraction_rules. */
         @Provides

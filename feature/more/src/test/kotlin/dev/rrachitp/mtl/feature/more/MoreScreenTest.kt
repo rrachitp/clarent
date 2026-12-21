@@ -23,10 +23,12 @@ class MoreScreenTest {
     val compose = createComposeRule()
 
     private var opened = 0
+    private var offline = false
+    private val changes = mutableListOf<Boolean>()
 
     private fun launch() {
         compose.setContent {
-            MtlTheme { MoreScreen(AppIdentity("Test app", "9.9.9", DsR.drawable.ic_ms_settings), onOpenSettings = { opened++ }) }
+            MtlTheme { MoreScreen(AppIdentity("Test app", "9.9.9", DsR.drawable.ic_ms_settings), offline = OfflineControl(offline) { changes += it }, onOpenSettings = { opened++ }) }
         }
     }
 
@@ -35,6 +37,24 @@ class MoreScreenTest {
         launch()
         compose.onNodeWithText("Test app").assertIsDisplayed()
         compose.onNodeWithText("Version 9.9.9").assertIsDisplayed()
+    }
+
+    /** M07.ui.offline: the switch works and says what it does in both positions. */
+    @Test
+    fun offlineSwitchReportsAndExplains() {
+        launch()
+        compose.onNodeWithText("The app uses the internet for Gemini and model downloads").assertIsDisplayed()
+        compose.onNodeWithTag("more_offline").performClick()
+        assertThat(changes).containsExactly(true)
+    }
+
+    @Test
+    fun offlineSwitchOn() {
+        offline = true
+        launch()
+        compose.onNodeWithText("All network use is blocked").assertIsDisplayed()
+        compose.onNodeWithTag("more_offline").performClick()
+        assertThat(changes).containsExactly(false)
     }
 
     @Test

@@ -1,0 +1,180 @@
+package dev.rrachitp.mtl.feature.translation
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.rrachitp.mtl.core.data.TokenUse
+import dev.rrachitp.mtl.core.data.TokenUseRepository
+import dev.rrachitp.mtl.core.data.TranslationSettingsRepository
+import dev.rrachitp.mtl.core.model.HonorificPolicy
+import dev.rrachitp.mtl.core.network.OfflineMode
+import dev.rrachitp.mtl.translate.ProviderFailure
+import dev.rrachitp.mtl.translate.gemini.CheckOutcome
+import dev.rrachitp.mtl.translate.gemini.GeminiAccount
+import dev.rrachitp.mtl.translate.gemini.GeminiCheck
+import dev.rrachitp.mtl.translate.gemini.GeminiState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+enum class Busy {
+    SAVING_KEY,
+    LISTING,
+    TESTING,
+}
+
+data class TranslationUiState(
+    val loading: Boolean = true,
+    val offline: Boolean = false,
+    val gemini: GeminiState = GeminiState(),
+    val honorifics: HonorificPolicy = HonorificPolicy.KEEP,
+    val use: TokenUse = TokenUse(),
+    val busy: Busy? = null,
+    /** The key field is open (no key yet, or "Replace"). */
+    val editingKey: Boolean = false,
+    /** Why the last typed key was not saved. */
+    val keyFailure: ProviderFailure? = null,
+    /** Why the model list could not be fetched. */
+    val listFailure: ProviderFailure? = null,
+    val check: CheckOutcome? = null,
+    val pickerOpen: Boolean = false,
+    val confirmDeleteKey: Boolean = false,
+)
+
+sealed interface TranslationEvent {
+    /** Never kept in [TranslationUiState]: the text goes straight to the key check. */
+    class SaveKey(
+        val typed: String,
+    ) : TranslationEvent {
+        override fun toString() = "SaveKey(hidden)"
+    }
+
+    data object ReplaceKey : TranslationEvent
+
+    data object CancelReplace : TranslationEvent
+
+    data object AskDeleteKey : TranslationEvent
+
+    data object ConfirmDeleteKey : TranslationEvent
+
+    data object DismissDeleteKey : TranslationEvent
+
+    data object OpenPicker : TranslationEvent
+
+    data object ClosePicker : TranslationEvent
+
+    data object RefreshModels : TranslationEvent
+
+    /** Null = automatic. */
+    data class Choose(
+        val modelId: String?,
+    ) : TranslationEvent
+
+    data object Test : TranslationEvent
+
+    data class SetHonorifics(
+        val policy: HonorificPolicy,
+    ) : TranslationEvent
+
+    data object ResetUse : TranslationEvent
+}
+
+@HiltViewModel
+class TranslationViewModel
+@Inject
+constructor(
+    private val account: GeminiAccount,
+    private val check: GeminiCheck,
+    private val settings: TranslationSettingsRepository,
+    private val use: TokenUseRepository,
+    offline: OfflineMode,
+) : ViewModel() {
+    private data class Local(
+        val busy: Busy? = null,
+        val editingKey: Boolean = false,
+        val keyFailure: ProviderFailure? = null,
+        val listFailure: ProviderFailure? = null,
+        val check: CheckOutcome? = null,
+        val pickerOpen: Boolean = false,
+        val confirmDeleteKey: Boolean = false,
+    )
+
+    private val local = MutableStateFlow(Local())
+
+    val state: StateFlow<TranslationUiState> =
+        combine(account.state, settings.honorifics, use.use, offline.enabled, local) { g, h, u, off, l ->
+            TranslationUiState(false, off, g, h, u, l.busy, l.editingKey, l.keyFailure, l.listFailure, l.check, l.pickerOpen, l.confirmDeleteKey)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TranslationUiState())
+
+    fun onEvent(event: TranslationEvent) {
+        when (event) {
+            is TranslationEvent.SaveKey ->
+                run(Busy.SAVING_KEY) {
+                    local.update { it.copy(keyFailure = null, check = null, listFailure = null) }
+                    val failure = account.saveKey(event.typed)
+                    local.update { it.copy(keyFailure = failure, editingKey = failure != null && it.editingKey) }
+                }
+
+            TranslationEvent.ReplaceKey -> local.update { it.copy(editingKey = true, keyFailure = null) }
+
+            TranslationEvent.CancelReplace -> local.update { it.copy(editingKey = false, keyFailure = null) }
+
+            TranslationEvent.AskDeleteKey -> local.update { it.copy(confirmDeleteKey = true) }
+
+            TranslationEvent.DismissDeleteKey -> local.update { it.copy(confirmDeleteKey = false) }
+
+            TranslationEvent.ConfirmDeleteKey -> {
+                local.update { Local(busy = it.busy) }
+                viewModelScope.launch { account.deleteKey() }
+            }
+
+            TranslationEvent.OpenPicker -> local.update { it.copy(pickerOpen = true) }
+
+            TranslationEvent.ClosePicker -> local.update { it.copy(pickerOpen = false) }
+
+            TranslationEvent.RefreshModels ->
+                run(Busy.LISTING) {
+                    val failure = account.refreshModels()
+                    local.update { it.copy(listFailure = failure) }
+                }
+
+            is TranslationEvent.Choose -> {
+                local.update { it.copy(pickerOpen = false, check = null) }
+                viewModelScope.launch { account.choose(event.modelId) }
+            }
+
+            TranslationEvent.Test ->
+                run(Busy.TESTING) {
+                    local.update { it.copy(check = null) }
+                    val outcome = check.run(settings.honorifics.first())
+                    local.update { it.copy(check = outcome) }
+                }
+
+            is TranslationEvent.SetHonorifics -> viewModelScope.launch { settings.setHonorifics(event.policy) }
+
+            TranslationEvent.ResetUse -> viewModelScope.launch { use.reset() }
+        }
+    }
+
+    /** One network action at a time; a second tap while one runs does nothing. */
+    private fun run(
+        what: Busy,
+        block: suspend () -> Unit,
+    ) {
+        if (local.value.busy != null) return
+        local.update { it.copy(busy = what) }
+        viewModelScope.launch {
+            try {
+                block()
+            } finally {
+                local.update { it.copy(busy = null) }
+            }
+        }
+    }
+}

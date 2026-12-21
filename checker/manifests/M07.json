@@ -1,0 +1,138 @@
+{
+  "milestone": "M07",
+  "chatDate": "2026-12-21",
+  "commit": "made on the PC by apply_M07.ps1",
+  "claims": [
+    {
+      "id": "M07.api.provider",
+      "story": "Translation core (:translate:api): TranslationProvider, FakeProvider for tests, and a provider chain that falls back on every kind of failure, rests a rate-limited provider and stops when the job is cancelled",
+      "check": "CI: ProviderChainTest"
+    },
+    {
+      "id": "M07.api.prompt",
+      "story": "Prompt for whole pages: earlier summary and lines, only the glossary terms on the page, honorific policy, length hints; page text is only ever a JSON string value, so text in a bubble cannot change the instructions",
+      "check": "CI: PromptBuilderTest"
+    },
+    {
+      "id": "M07.api.answer-check",
+      "story": "Answers are checked against the request (JSON, every id once, English) with one repair request, then given up",
+      "check": "CI: AnswerCheckTest"
+    },
+    {
+      "id": "M07.gemini.requests",
+      "story": "Gemini provider on the Interactions API: store=false, key only in a header, JSON schema answer, redirects not followed, cancellable",
+      "check": "CI: GeminiProviderTest"
+    },
+    {
+      "id": "M07.gemini.errors",
+      "story": "Backoff on 429 and 5xx (growing waits, the service's own wait, three retries at most) and a reason for every documented error code",
+      "check": "CI: GeminiProviderTest"
+    },
+    {
+      "id": "M07.gemini.models",
+      "story": "Model picker filled from the live list: text models only, grouped as newest / stable / preview, reused for 24 hours; no model id in the code",
+      "check": "CI: GeminiModelsTest + GeminiProviderTest"
+    },
+    {
+      "id": "M07.gemini.retired-model",
+      "story": "AC: a retired model id gives a clear message and a picker prompt instead of a crash; automatic choice moves on by itself",
+      "check": "CI: GeminiProviderTest#aRetiredChosenModelAsksForAnother + TranslationScreenTest#aRetiredModelIsNamedAndOffersThePicker"
+    },
+    {
+      "id": "M07.key.logs",
+      "story": "AC: the key never appears in logs or crash files, whatever its format; page text and server messages stay out too",
+      "check": "CI: GeminiProviderTest#neitherTheKeyNorPageTextReachesLogsOrCrashFiles + RedactorTest + SecretStoreTest"
+    },
+    {
+      "id": "M07.key.backup",
+      "story": "AC: the key is never in a backup or device transfer",
+      "check": "CI: BackupRulesTest"
+    },
+    {
+      "id": "M07.key.store",
+      "story": "The key is stored only encrypted; a lost Keystore key or damaged file asks for the key again",
+      "check": "CI: SecretStoreTest"
+    },
+    {
+      "id": "M07.offline.gate",
+      "story": "Offline mode blocks every network call, stops running ones, and no other module can open a connection",
+      "check": "CI: OfflineModeTest + ModelDownloaderTest#offlineModeIsNamedAsTheReason"
+    },
+    {
+      "id": "M07.usage",
+      "story": "Token use per day and since the last reset",
+      "check": "CI: TranslationSettingsTest"
+    },
+    {
+      "id": "M07.ui.translation",
+      "story": "Settings > Translation: key entry that never reaches saved state, model picker, test, honorifics, token use, every failure in words",
+      "check": "CI: TranslationScreenTest"
+    },
+    {
+      "id": "M07.ui.offline",
+      "story": "More > Offline mode works and says what it does",
+      "check": "CI: MoreScreenTest"
+    },
+    {
+      "id": "M07.screens.matrix",
+      "story": "7 new M07 screens on phone, foldable and tablet in light, dark and pure black at 100% and 200% font, no clipped text",
+      "check": "CI: ScreenshotMatrixTest (126 renders)"
+    },
+    {
+      "id": "M07.ci.emulator",
+      "story": "M07 device tests on emulators API 31 + 36",
+      "check": "CI: TranslationDeviceTest, OcrPerformanceDeviceTest"
+    },
+    {
+      "id": "M07.fix.string-names",
+      "story": "No two modules share a string name: Android keeps only one of them, which put the Storage screen's offline text on the Translation screen (found in the M07 screenshots, fixed before delivery)",
+      "check": "CI: StringNamesTest"
+    },
+    {
+      "id": "M07.checker.m07",
+      "story": "Checker 1.7.0: M07 numbers and failures, -WithCloud, new key format redacted",
+      "check": "CI: FakeDevice.Tests.ps1 runs 1, 1h and 2"
+    },
+    {
+      "id": "M07.device.key",
+      "story": "A key goes through the phone's real Keystore and is then in no file of the app, no log and no crash file",
+      "check": "instrumented: TranslationDeviceTest#aKeyIsStoredEncryptedAndAppearsInNoFile",
+      "needsDevice": true
+    },
+    {
+      "id": "M07.device.offline",
+      "story": "Offline mode in More blocks Gemini and model downloads on the phone",
+      "check": "instrumented: TranslationDeviceTest#offlineModeBlocksEverything",
+      "needsDevice": true
+    },
+    {
+      "id": "M07.device.screen",
+      "story": "Settings > Translation opens on the phone",
+      "check": "instrumented: TranslationDeviceTest#translationScreenOpens",
+      "needsDevice": true
+    },
+    {
+      "id": "M07.device.ocr-accelerator",
+      "story": "Open question a) from the M06 run: reading time on XNNPACK against CPU only, measured on the same pages in alternating rounds",
+      "check": "instrumented: OcrPerformanceDeviceTest (numbers)",
+      "needsDevice": true
+    },
+    {
+      "id": "M07.device.ocr-memory",
+      "story": "Open question b) from the M06 run: true memory peak while reading, and memory after a collection does not grow over repeated rounds",
+      "check": "instrumented: OcrPerformanceDeviceTest",
+      "needsDevice": true
+    },
+    {
+      "id": "M07.app.screens",
+      "story": "Screenshots of offline mode and the Translation screen",
+      "check": "screenshots in the evidence zip",
+      "needsDevice": true
+    },
+    {
+      "id": "M07.cloud.gemini",
+      "story": "One real translation with the user's key and model. Optional: runs only with -WithCloud and a key saved in the app; a SKIP does not make the run NOT VERIFIED",
+      "check": "instrumented: TranslationDeviceTest#geminiTranslatesWithTheSavedKey"
+    }
+  ]
+}

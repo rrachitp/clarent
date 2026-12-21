@@ -49,6 +49,7 @@
     <string name="fail_checksum">The file was damaged in transfer twice, so it was not installed. Try again later.</string>
     <string name="fail_size">The server sent a file of the wrong size (%1$s instead of %2$s), so it was not installed.</string>
     <string name="fail_space">Not enough free space: %1$s needed, %2$s free.</string>
+    <string name="fail_offline">Offline mode is on, so nothing was downloaded. Turn it off in More, then try again.</string>
     <string name="fail_https">Refused: the download address is not secure (HTTPS).</string>
 
     <!-- Check results -->

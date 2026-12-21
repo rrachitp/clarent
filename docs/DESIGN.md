@@ -65,6 +65,7 @@ clarent/
 │   ├── database/                 # Room 3 database, DAOs, exported schemas (core/database/schemas)
 │   ├── storage/                  # read-only DocTree (SAF/File), Mihon layout scanner, SafeZip, ComicInfo, image limits
 │   ├── fixtures/                 # JVM-only test fixtures: fake Mihon folders, tiny images, hostile ZIPs (RawZip)
+│   ├── network/                  # the only HTTP client, offline mode
 │   ├── security/                 # Tink/Keystore secret store
 │   └── testing/                  # Compose test helpers, screenshot matrix, no-clipped-text check
 ├── ml/
@@ -74,12 +75,13 @@ clarent/
 │   ├── inpaint/                  # text removal
 │   └── typeset/                  # text fitting and rendering
 ├── translate/
-│   ├── api/                      # TranslationProvider, prompt builder, JSON schema, glossary
+│   ├── api/                      # plain Kotlin: TranslationProvider, chain, prompt, answer check, batches
 │   ├── gemini/                   # Gemini provider + model list
 │   └── ondevice/                 # LiteRT-LM provider + model catalog
 ├── pipeline/                     # orchestrates page → detect → ocr → translate → inpaint → typeset → export
 ├── feature/
 │   ├── onboarding/  library/ (Library + Series)  models/ (Settings > Storage)  devtools/ (Settings > Advanced, detection overlay)
+│   ├── translation/ (Settings > Translation)
 │   ├── queue/  review/  glossary/  settings/  more/  quick/
 ├── benchmark/                    # macrobenchmarks, baseline profile generator
 ├── checker/                      # PowerShell output checker (TESTING.md)
@@ -92,7 +94,7 @@ clarent/
 **Dependency rules (to be checked by a Gradle task; not built yet):** `feature:*` → `core:*`, `pipeline`, `translate:api`, the
 `ModelManager` API of `ml:runtime` (only `:feature:models`, the Storage screen, since M04), and `ml:detect`'s
 `DetectionService` (only `:feature:devtools`, the detection overlay, since M05) and `ml:ocr`'s `OcrService` (same
-feature, since M06);
+feature, since M06), and `translate:gemini`'s `GeminiAccount` and `GeminiCheck` (only `:feature:translation`, since M07);
 `ml:*` and `translate:*` never depend on `feature:*` or Compose; `core:model` depends on nothing. Features talk
 to each other only through navigation keys.
 
@@ -127,20 +129,23 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
 - Models are loaded per stage and released when the stage finishes, unless the memory budget allows keeping them.
 - Every stage logs timing + memory at DEBUG; the checker collects them.
 
-### 4.3 Translation
-- `TranslationProvider` (suspend, cancellable) with implementations: `GeminiProvider`, `OnDeviceProvider`, `FakeProvider`.
-- `ProviderChain` tries providers in the order the user set; falls back on network errors, 429/5xx, timeouts or invalid output.
-- Prompt = fixed instructions + glossary + story summary + previous page lines + this page's bubbles as a
-  numbered JSON list. Output must be JSON `{ "bubbles": [{ "id", "text" }], "glossary_suggestions": [...] }`,
-  validated; one repair retry, then fallback.
-- Manga text is treated as **data**: instructions inside the page never change the system instructions.
+### 4.3 Translation (built in M07, ADR 0011)
+- `:translate:api`: `ChapterTranslator` cuts pages into requests (≤ 40 bubbles, ≤ 3000 characters; long strips between bubbles) and
+  carries the summary and the last 8 lines to the next one → `ProviderChain` asks the providers in order and moves on after any
+  failure; a rate-limited provider rests for the time it asked for → `PromptedProvider` = prompt, `AnswerCheck`, one repair → `TextModel`
+  (Gemini; the on-device model in M08). `FakeProvider` is in `:core:fixtures`.
+- Prompt = fixed instructions (honorific policy) + one JSON object: languages, title, story so far, previous lines, glossary terms
+  found on the pages, bubbles with id, kind and `max_chars` (`LengthHints`). Output: `{ "bubbles": [{ "id", "text" }],
+  "glossary_suggestions": [...], "summary" }`. Rejected: not JSON, missing, double or unknown ids, empty or untranslated text.
+- Manga text is treated as **data**: only JSON string values, never part of the instructions.
+- `ProviderFailure` holds a reason and a short code, never page text, server messages or keys.
 
-### 4.4 Gemini model picker
-- Key stored with Tink/Keystore (§7). "Test" button makes one small call.
-- The model list comes from the Gemini API's list-models endpoint at runtime, filtered to models that support
-  text generation, grouped as Stable / Preview, cached for 24 h. The default is the newest stable "Flash"
-  model in that list. **No model ID is hard-coded** in the app.
-- If a saved model disappears (retired), the app shows a clear message and opens the picker.
+### 4.4 Gemini (built in M07, ADR 0011)
+- `GeminiApi`: list models, and one Interactions request (`store=false`, JSON schema, low thinking). `GeminiTextModel` waits and
+  retries (3 times, up to 20 s each). `DefaultGeminiAccount`: key, live model list (24 h), the choice.
+- **No model ID is hard-coded.** Automatic = Google's "latest Flash" name in the list, else the newest stable Flash, else the first
+  stable model. A retired chosen model shows a clear message and the picker.
+- A key is saved only after Google accepted it. Token use is counted per day and in total (`TokenUseRepository`).
 
 ### 4.5 On-device LLM
 - LiteRT-LM with a catalog (JSON manifest, like the model manager) of current small models it supports.
@@ -218,8 +223,8 @@ snippet is ever adapted, keep its licence notice and record it in an ADR).
 
 **Settings:** a list of categories with icon + title + subtitle (Mihon style). Inside each category, options
 are grouped into connected rounded cards with section headers (SpotiFLAC/Android 16 style). Categories:
-Appearance, Library & Mihon folder, Translation (providers, Gemini key + model, on-device models), Pipeline
-(quality/speed, fonts, sound effects, honorifics), Background (auto-translate, charging only, Wi-Fi only),
+Appearance, Library & Mihon folder, Translation (providers, Gemini key + model, on-device models, honorifics, token use), Pipeline
+(quality/speed, fonts, sound effects), Background (auto-translate, charging only, Wi-Fi only),
 Storage (models, cache), Privacy & security, Advanced (debug overlays, logs).
 
 **Theme engine (built in M02, ADR 0005):**
@@ -276,7 +281,7 @@ landscape, multi-window and foldable postures are all tested with screenshots.
 
 - **API keys:** encrypted with Tink AEAD using a key in Android Keystore; never logged, never exported, excluded
   from Auto Backup and device transfer (`dataExtractionRules`); shown masked; delete button.
-- **Network:** HTTPS only (`cleartextTrafficPermitted=false`), global offline switch, no third-party trackers;
+- **Network:** one guarded HTTP client (`:core:network`), HTTPS only (`cleartextTrafficPermitted=false`), global offline switch, no third-party trackers;
   model downloads verified by SHA-256 from the manifest before use; ONNX Runtime's telemetry is removed and off.
 - **Files:** SAF tree access only; `SafeZip` guards against zip-slip, zip bombs (5000 entries, 128 MiB per entry,
   1 GiB total, 100:1 ratio above 1 MiB, overlapping entries, sizes that lie), encryption, ZIP64, multi-disk, CRC
@@ -286,7 +291,7 @@ landscape, multi-window and foldable postures are all tested with screenshots.
   validated; nothing from a page can trigger an app action.
 - **Components:** only the launcher activity and the share target are exported; the share target accepts
   images only and checks size/type.
-- **Logs:** a redactor removes keys, tokens, auth headers and full user paths before anything is written; log
+- **Logs:** every secret the app holds is removed by value, and a redactor removes keys, tokens, auth headers and full user paths before anything is written; log
   files stay in app storage and are only shared when the user exports diagnostics.
 - **Build:** R8 full mode, signing key only in CI secrets, pinned Gradle wrapper checksum + wrapper validation
   (full dependency verification reconsidered in M15, ADR 0004), Dependabot, release checklist based on OWASP

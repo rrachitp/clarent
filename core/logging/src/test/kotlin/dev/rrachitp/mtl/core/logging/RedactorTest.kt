@@ -54,4 +54,17 @@ class RedactorTest {
         val custom = Redactor(listOf(Redactor.Rule(Regex("SECRET-\\d+"), "[x]")))
         assertThat(custom.redact("id SECRET-42")).isEqualTo("id [x]")
     }
+
+    /** M07: Google's authorization keys (since May 2026), and any secret the app holds, whatever it looks like. */
+    @Test
+    fun newKeyFormatAndRegisteredSecretsAreRemoved() {
+        val auth = "AQ." + "Ab8RN6" + "x".repeat(40)
+        assertThat(Redactor().redact("sent $auth to server")).isEqualTo("sent [REDACTED] to server")
+        val odd = "zz+odd/secret=value~1"
+        assertThat(Redactor().redact("x $odd y")).contains("odd")
+        Redactor.registerSecret(odd)
+        assertThat(Redactor().redact("x $odd y")).isEqualTo("x [REDACTED] y")
+        Redactor.registerSecret("the")
+        assertThat(Redactor().redact("the end")).isEqualTo("the end")
+    }
 }

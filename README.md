@@ -11,9 +11,10 @@ text (OCR), translates whole pages with context (Gemini or an on-device model), 
 the English in the bubbles and saves the result as a new CBZ in Mihon's **Local source**, where you read it
 like any other series.
 
-> **Status: early development (milestone M06 of 15).** The app reads your Mihon folder and shows its downloads in a
+> **Status: early development (milestone M07 of 15).** The app reads your Mihon folder and shows its downloads in a
 > Library, can download, verify and run on-device models, finds speech bubbles and reads their text in
-> reading order (Settings > Advanced > Detection overlay); translation arrives in later milestones. See the [roadmap](docs/ROADMAP.md).
+> reading order (Settings > Advanced > Detection overlay), and can translate a sample line with Gemini (Settings > Translation);
+> translating chapters arrives in later milestones. See the [roadmap](docs/ROADMAP.md).
 
 ## Screenshots
 
@@ -33,7 +34,8 @@ Phone screenshots for this README are added once the M03 checker run has taken t
 | Model manager: verified, resumable downloads (Wi-Fi only option), storage screen; ONNX Runtime with XNNPACK/CPU fallback and a memory budget | ✅ M04 |
 | Bubble and text detection (manga pages and tall manhua/webtoon strips, tiled), detection overlay | ✅ M05 |
 | OCR (Japanese, simplified and traditional Chinese; vertical text, furigana), language detection, reading order with a per-series choice | ✅ M06 |
-| Translation: Gemini (your key + live model picker) and on-device LLM | ⏳ M07–M08 |
+| Translation core with fallback, Gemini (your encrypted key + live model picker), offline mode | ✅ M07 |
+| On-device LLM | ⏳ M08 |
 | Text removal, typesetting, CBZ export to Mihon Local source | ⏳ M09–M10 |
 | Background queue, auto-translate, review editor, glossary | ⏳ M11–M13 |
 
@@ -80,6 +82,11 @@ core/navigation/     Navigation 3 keys and the Navigator interface
 core/testing/        Test helpers: screenshot matrix, no-clipped-text check
 feature/more/        More tab
 feature/devtools/    Settings > Advanced: detection overlay (developer tool)
+core/network/        The only HTTP client, offline mode
+core/security/       API keys, encrypted with Android Keystore
+translate/api/       Providers, fallback chain, prompt, answer check (plain Kotlin)
+translate/gemini/    Gemini: REST calls, model list, key and model choice
+feature/translation/ Settings > Translation
 ml/runtime/          Model list, verified downloads, ONNX Runtime sessions, memory budget
 ml/detect/           Bubble/text detector: tiling, post-processing, metrics
 ml/ocr/              Line finding, text recognition, language detection, reading order
@@ -101,6 +108,7 @@ brand.properties     The app's public name and ids (rename here)
 - **Readable in every theme.** Colours come from Material Color Utilities; a test checks every text colour pair
   reaches WCAG AA in all presets, light/dark/pure black and all contrast levels, and every screen is rendered at
   200% font size and fails the build if any text is cut off.
+- **Offline means offline.** One module owns the only HTTP client; a test fails if any other code opens a connection.
 - **Every claim is checked.** Each milestone ships a claims manifest; the checker verifies them on a real phone
   and re-runs all earlier milestones' checks, so regressions show up immediately.
 - **Measured, not guessed.** The detector was picked after comparing seven options on licence, size and measured

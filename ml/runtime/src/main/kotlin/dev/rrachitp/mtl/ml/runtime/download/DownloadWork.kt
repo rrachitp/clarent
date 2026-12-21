@@ -56,6 +56,7 @@ object DownloadWork {
         is DownloadFailure.Checksum -> workDataOf(KEY_FAILURE to "checksum", KEY_A to f.attempts.toLong())
         is DownloadFailure.Size -> workDataOf(KEY_FAILURE to "size", KEY_A to f.expected, KEY_B to f.got)
         is DownloadFailure.NoSpace -> workDataOf(KEY_FAILURE to "nospace", KEY_A to f.neededBytes, KEY_B to f.freeBytes)
+        DownloadFailure.Offline -> workDataOf(KEY_FAILURE to "offline")
         is DownloadFailure.NotHttps -> workDataOf(KEY_FAILURE to "nothttps", KEY_MSG to f.url.take(200))
     }
 
@@ -68,6 +69,7 @@ object DownloadWork {
             "checksum" -> DownloadFailure.Checksum(a.toInt())
             "size" -> DownloadFailure.Size(a, b)
             "nospace" -> DownloadFailure.NoSpace(a, b)
+            "offline" -> DownloadFailure.Offline
             "nothttps" -> DownloadFailure.NotHttps(d.getString(KEY_MSG).orEmpty())
             null -> null
             else -> DownloadFailure.Network("unknown failure")

@@ -59,6 +59,11 @@ sealed interface DownloadFailure {
         override val retryable get() = false
     }
 
+    /** Offline mode is on (More). Bytes already downloaded are kept for a later resume. */
+    data object Offline : DownloadFailure {
+        override val retryable get() = false
+    }
+
     data class NotHttps(
         val url: String,
     ) : DownloadFailure {
@@ -104,6 +109,7 @@ class ModelDownloader(
     private val store: ModelStore,
     private val freeSpace: (File) -> Long = { it.usableSpace },
     private val maxAttempts: Int = 2,
+    private val isOffline: () -> Boolean = { false },
 ) {
     suspend fun download(
         spec: ModelSpec,
@@ -183,7 +189,7 @@ class ModelDownloader(
             try {
                 client.newCall(request).await()
             } catch (e: IOException) {
-                return Step.Failed(DownloadFailure.Network(e.javaClass.simpleName + (e.message?.let { ": $it" } ?: "")))
+                return Step.Failed(networkFailure(e))
             }
         response.use { r ->
             val append =
@@ -231,11 +237,14 @@ class ModelDownloader(
                     out.fd.sync()
                 }
             } catch (e: IOException) {
-                return Step.Failed(DownloadFailure.Network(e.javaClass.simpleName + (e.message?.let { ": $it" } ?: "")))
+                return Step.Failed(networkFailure(e))
             }
             return Step.Done(written)
         }
     }
+
+    /** Switching offline mode on cancels a running call, which OkHttp reports as a plain IOException. */
+    private fun networkFailure(e: IOException): DownloadFailure = if (isOffline()) DownloadFailure.Offline else DownloadFailure.Network(e.javaClass.simpleName + (e.message?.let { ": $it" } ?: ""))
 
     companion object {
         private const val TAG = "Models"
