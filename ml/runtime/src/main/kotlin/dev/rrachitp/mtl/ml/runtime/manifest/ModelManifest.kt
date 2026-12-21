@@ -41,6 +41,8 @@ data class ModelSpec(
     /** Memory the loaded model needs on top of the app (MiB, estimated from the weights and runtime arenas). */
     val memoryMb: Int,
     val source: String?,
+    /** Measured to be faster on the plain CPU provider than on XNNPACK: automatic choice then skips XNNPACK. */
+    val fasterOnCpu: Boolean = false,
 ) {
     val fileName: String get() = "model.$format"
 }
@@ -163,6 +165,7 @@ object ModelManifestParser {
             minRamMb = e.minRamMb,
             memoryMb = e.memoryMb,
             source = e.source?.trim()?.takeIf { it.isNotEmpty() },
+            fasterOnCpu = e.fasterOnCpu,
         )
     }
 
@@ -187,5 +190,6 @@ object ModelManifestParser {
         val minRamMb: Int,
         val memoryMb: Int,
         val source: String? = null,
+        val fasterOnCpu: Boolean = false,
     )
 }

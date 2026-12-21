@@ -82,7 +82,8 @@ class StorageScreenDeviceTest {
             // Mobile data is fine for 256 KB; the user's own Wi-Fi choice is restored afterwards.
             runBlocking {
                 settings.update { it.copy(wifiOnly = false) }
-                if (wasInstalled) manager.delete(SELFTEST)
+                // Also without an install: an earlier run may have left a failed or waiting download behind.
+                manager.delete(SELFTEST)
             }
             openStorage()
             waitForStatus("Not downloaded", 10_000)

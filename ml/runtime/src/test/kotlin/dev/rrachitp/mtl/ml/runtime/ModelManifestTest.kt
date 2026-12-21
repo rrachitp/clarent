@@ -146,4 +146,13 @@ class ModelManifestTest {
         for (i in 0 until 256 step 17) for (j in 0 until 256 step 13) assertThat(SelfTest.weight(i, j)).isEqualTo(OnnxModels.weight(i, j))
         assertThat(SelfTest.expected).isEqualTo(OnnxModels.expectedForOnes(256))
     }
+
+    /** M07.fix.cpu-models: on the S25 both vision models are faster without XNNPACK (reading 801 against 2008 ms a page). */
+    @Test
+    fun visionModelsAreMarkedFasterOnCpu() {
+        val models = ModelManifestParser.parse(java.io.File("src/main/assets/models/manifest.json").readText(), "https://example.org/r").associateBy { it.id }
+        assertThat(models.getValue("comic-detector-v4s").fasterOnCpu).isTrue()
+        assertThat(models.getValue("ppocr-v6s-manga").fasterOnCpu).isTrue()
+        assertThat(models.getValue("selftest-matmul").fasterOnCpu).isFalse()
+    }
 }

@@ -64,56 +64,15 @@ class DetectionDeviceTest {
             deleteRecursively()
             mkdirs()
         }
-        if (ensureDetector()) installedByTest = true
+        val source = ModelProvision.ensure(MODEL_ID)
+        // The first test of the class gets the model; the others only find it installed.
+        if (firstSource == null) firstSource = source
+        DeviceTestSupport.saveCheckerJson("M05-model.json", firstSource!!.json())
     }
 
     @After
     fun tearDown() {
         dir.deleteRecursively()
-    }
-
-    /** Returns true if this call installed the model (removed again after the last test). Skips if no source exists. */
-    private fun ensureDetector(): Boolean = runBlocking {
-        val spec = requireNotNull(entry.modelCatalog().find(MODEL_ID)) { "manifest has no $MODEL_ID" }
-        if (entry.modelStore().isCurrent(spec)) {
-            DeviceTestSupport.saveCheckerJson("M05-model.json", """{"source":"installed","bytes":${spec.sizeBytes}}""")
-            return@runBlocking false
-        }
-        val assetName = spec.url.substringAfterLast('/')
-        val fromAssets =
-            runCatching { inst.context.assets.open(assetName) }.getOrNull()?.use { input ->
-                val tmp = File(dir, "detector.onnx")
-                tmp.outputStream().use { input.copyTo(it) }
-                assertThat(ModelDownloader.sha256(tmp)).isEqualTo(spec.sha256)
-                entry.modelStore().install(spec, tmp)
-            }
-        if (fromAssets != null) {
-            DeviceTestSupport.saveCheckerJson("M05-model.json", """{"source":"test-assets","bytes":${spec.sizeBytes}}""")
-            return@runBlocking true
-        }
-        assumeTrue(
-            "no detector: install it in Settings > Storage, or run with -e mtlNetwork true (the phone checker does)",
-            InstrumentationRegistry.getArguments().getString("mtlNetwork") == "true",
-        )
-        val settings = entry.modelSettings()
-        val saved: ModelPrefs = settings.prefs.first()
-        try {
-            settings.update { it.copy(wifiOnly = false) }
-            val t0 = System.nanoTime()
-            entry.models().download(MODEL_ID)
-            val deadline = System.currentTimeMillis() + DOWNLOAD_TIMEOUT_MS
-            while (!entry.modelStore().isCurrent(spec)) {
-                check(System.currentTimeMillis() < deadline) { "detector download did not finish in ${DOWNLOAD_TIMEOUT_MS / 1000} s" }
-                Thread.sleep(500)
-            }
-            val ms = (System.nanoTime() - t0) / 1_000_000
-            val sha = ModelDownloader.sha256(entry.modelStore().installed(MODEL_ID)!!.file)
-            assertThat(sha).isEqualTo(spec.sha256)
-            DeviceTestSupport.saveCheckerJson("M05-model.json", """{"source":"download","bytes":${spec.sizeBytes},"downloadMs":$ms,"host":"${java.net.URI(spec.url).host}"}""")
-        } finally {
-            settings.update { saved }
-        }
-        true
     }
 
     private fun fixtureFile(name: String): File = File(dir, name).also { f -> DetectionFixtures.stream(name).use { input -> f.outputStream().use { input.copyTo(it) } } }
@@ -211,21 +170,14 @@ class DetectionDeviceTest {
     }
 
     companion object {
-        /** The model was installed by this class (so it is removed after the last test; the user's own install stays). */
-        private var installedByTest = false
+        private var firstSource: ModelProvision.Source? = null
 
         @JvmStatic
         @AfterClass
-        fun removeTestModel() {
-            if (!installedByTest) return
-            val ctx = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext
-            runBlocking { EntryPointAccessors.fromApplication(ctx, AppEntryPoint::class.java).models().delete(MODEL_ID) }
-            installedByTest = false
-        }
+        fun removeTestModel() = ModelProvision.removeInstalledByTest()
 
         private const val MODEL_ID = "comic-detector-v4s"
         private const val MB = 1024.0 * 1024
-        private const val DOWNLOAD_TIMEOUT_MS = 180_000L
         private const val OVERLAY_TIMEOUT_MS = 60_000L
 
         // Model (~256 MB budgeted, ~210 MB measured on desktop) plus one tile and its buffers.

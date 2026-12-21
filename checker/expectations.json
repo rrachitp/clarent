@@ -110,11 +110,6 @@
       "max": 240000,
       "higherIsBetter": false
     },
-    "ocrReadXnnpackMs": {
-      "max": 10000,
-      "regressPct": 50,
-      "higherIsBetter": false
-    },
     "ocrReadCpuMs": {
       "max": 10000,
       "regressPct": 50,

@@ -262,6 +262,7 @@ private fun message(
     when (val d = m.download) {
         is DownloadState.Queued ->
             return when {
+                d.lastFailure != null -> failureText(context, d.lastFailure!!) + " " + stringResource(R.string.model_retrying_soon, d.retry + 1)
                 d.retry > 0 -> stringResource(R.string.model_retrying, d.retry + 1)
                 d.wifiOnly -> stringResource(R.string.model_waiting_wifi)
                 else -> stringResource(R.string.model_waiting_network)

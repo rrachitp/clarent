@@ -219,6 +219,8 @@ class ScreenshotMatrixTest(
 
     @Test fun translationResult() = translation("translation_use", TranslationSamples.ready(), scrollTo = "use_total")
 
+    @Test fun translationKeys() = translation("translation_keys", TranslationSamples.severalKeys())
+
     @Test fun translationModelGone() = translation("translation_model_gone", TranslationSamples.modelGone(), scrollTo = "model_gone")
 
     @Test fun translationOffline() = shell("translation_offline", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.TRANSLATION)), TestFeatureScreens(translation = TranslationSamples.offline()))

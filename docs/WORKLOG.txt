@@ -30,6 +30,33 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-21 18:50] Note: checker run clarent-response-M07-2026-12-21_1756.txt (checker 1.7.0, commit 7b1714d, CI run
+  50782370309 green): PASS 144 | FAIL 6 | SKIP 0 | REGRESSIONS 0 -> NEEDS FIXES. All 18 CI-proven M07 claims and all 6
+  M07 phone claims PASS (Keystore, offline mode, screen, reading speed, memory, screenshots).
+  - FAIL M07.cloud.gemini: HTTP 402 payment_required = the Gemini key has no prepaid credit left. Not an app error; the
+    error handling worked. A real translation is therefore still unproven.
+  - FAIL M04.device.e2e-download (+ M04.app.screens): bug from M07, certain from the code: offlineModeBlocksEverything
+    leaves the self-test model's download as "failed: offline", and delete() did not clear finished work, so every run
+    after the first one did not find "Not downloaded".
+  - FAIL M05.device.metrics + overlay (+ M05.app.screens): "detector download did not finish in 180 s", twice, then 7 s in
+    the same class. These are the silent 2-4 minute pauses the user saw. ROOT CAUSE NOT CONFIRMED: the old test kept no
+    reason, and WorkManager's retries (30, 60, 120 s) would fit a few failed first tries. The evidence zip was not seen.
+  - Open questions from M06 answered: a) XNNPACK is slower on the S25 for both models (reading 2008 against 801 ms a page,
+    detection 420 against 275 ms, same texts); b) no leak: 215.1, 214.7, 215.0, 214.8 MB after each round, true peak 365.9 MB.
+  Fix delivered as apply_M07fix.ps1 (+ M07fix.patch), checker 1.7.1, M07 manifest now 30 claims:
+  - Several Gemini keys (user's request): one encrypted list, tried in order; no credit, limit, refused -> the key rests
+    (1 hour; daily limit until midnight Pacific; rate limit as told) and the next takes over; Test wakes all keys; tap to
+    use first. Google counts limits and credit per PROJECT, and its API terms forbid getting around limits; the screen says
+    keys should be from different projects. The key saved by the first M07 build is kept.
+  - Downloads: quick retries (1.5 s, 4 s) before WorkManager's; the Storage screen gives the reason while waiting; delete
+    clears failed downloads. Device tests watch a download, restart it after 25 s without progress and report the story.
+  - Both vision models on CPU (manifest fasterOnCpu). One download per model per checker run instead of three.
+  - Checker shows running tests and download progress live; missing credit is SKIP with the reason, not FAIL.
+  - Tests: sandbox verify + both APKs BUILD SUCCESSFUL, 1007 JVM/Robolectric tests, 0 failures; FakeDevice 106 asserts; device tests compile only.
+  - Next: if a download still fails, its error now names state changes, reasons and network: fix from that.
+
+------------------------------------------------------------
+
 [2026-12-21 16:00] Chat: M07 Translation core and Gemini provider (continue Clarent)
 Milestone: M07 (built and delivered; waiting for CI green + checker 1.7.0 ALL GOOD on the S25)
 Verified previous chat: yes (clarent-response-M06-2026-12-21_1500.txt, commit dff190d, CI run 50756709287,

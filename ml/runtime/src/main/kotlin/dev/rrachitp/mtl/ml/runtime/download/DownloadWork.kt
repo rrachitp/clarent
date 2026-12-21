@@ -12,6 +12,8 @@ sealed interface DownloadState {
     data class Queued(
         val wifiOnly: Boolean,
         val retry: Int,
+        /** Why the last try failed, if it is known. */
+        val lastFailure: DownloadFailure? = null,
     ) : DownloadState
 
     data class Running(

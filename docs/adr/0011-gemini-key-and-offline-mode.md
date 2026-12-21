@@ -31,6 +31,10 @@ ai.google.dev on 2026-12-21, error formats also against the live service with a 
    for new, running and redirected calls. `OfflineModeTest` fails if any other module opens a connection.
 8. **The key stays with Google's host**: header only, never in a URL, and redirects are not followed.
 
+9. **Several keys (added after the first phone run, where the only key had no credit left).** Failures that belong to a key switch to
+   the next one; the key rests and is tried again later. Google counts limits per project and its API terms forbid getting around
+   them, so this is meant for keys with different billing (a paid and a free one, say), and the screen says so.
+
 ## Consequences
 - The app has not yet made a successful real translation in development: the sandbox has no key. Requests follow the API reference
   and are tested against a local server. The Test button and `check.ps1 -WithCloud` prove it with the user's key.

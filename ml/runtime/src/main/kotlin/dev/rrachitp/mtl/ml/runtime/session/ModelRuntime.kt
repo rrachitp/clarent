@@ -117,7 +117,7 @@ class ModelRuntime(
         }
         val reserved = (decision as LoadDecision.Allowed).neededBytes
         val errors = mutableListOf<String>()
-        for (acc in preference.chain) {
+        for (acc in if (spec.fasterOnCpu) AcceleratorPreference.CPU_ONLY.chain else preference.chain) {
             val start = clock()
             val session =
                 try {

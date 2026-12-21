@@ -15,6 +15,12 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - Checker 1.7.0: `milestones/M07.ps1`, `manifests/M07.json` (25 claims), `-WithCloud`; reading speed on XNNPACK against CPU only and
   the true memory peak while reading.
 
+### Fixed (M07, after the first phone run)
+- Several Gemini keys: when one is out of credit, over its limit or refused, the next takes over.
+- Model downloads retry short hiccups within seconds and say why they are waiting; deleting a model clears a failed download.
+- Text detection and reading use the CPU provider, about 2.5 times faster for reading on the Galaxy S25 than XNNPACK.
+- Checker 1.7.1 shows running tests and downloads live and downloads each model once.
+
 ### Changed (M07)
 - Secrets the app holds are removed from logs and crash files by value; Google's new key format is recognised too.
 - A model download stopped by offline mode says so.

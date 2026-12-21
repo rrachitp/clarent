@@ -26,8 +26,12 @@ function Invoke-MilestoneM07 {
         'M07.usage'                = 'TranslationSettingsTest: per day and in total'
         'M07.ui.translation'       = 'TranslationScreenTest: key field, picker, test, failures in words'
         'M07.ui.offline'           = 'MoreScreenTest: switch and its text'
-        'M07.screens.matrix'       = 'ScreenshotMatrixTest (126 renders): 7 new M07 screens x 18, no clipped text'
+        'M07.screens.matrix'       = 'ScreenshotMatrixTest (144 renders): 8 new M07 screens x 18, no clipped text'
         'M07.ci.emulator'          = 'TranslationDeviceTest, OcrPerformanceDeviceTest: API 31 + 36'
+        'M07.fix.keys'             = 'GeminiProviderTest + TranslationScreenTest: several keys, automatic switching, order, resting, first M07 key kept'
+        'M07.fix.download-stall'   = 'QuickRetriesTest + emulator tests: quick retries, models kept between test classes'
+        'M07.fix.cpu-models'       = 'ModelManifestTest + ModelRuntimeTest: both vision models open on CPU'
+        'M07.fix.checker-progress' = 'FakeDevice.Tests.ps1 runs 1 and 1j: running tests and progress shown live, account problems are not app failures'
         'M07.fix.string-names'     = 'StringNamesTest: every string name belongs to one module'
         'M07.checker.m07'          = 'FakeDevice.Tests.ps1 runs 1, 1h and 2: M07 numbers, growth failure, cloud test on request'
     }
@@ -38,7 +42,7 @@ function Invoke-MilestoneM07 {
         else { Add-Result $Ctx $id 'FAIL' ('{0}: CI run not green (see CI section)' -f $ciProven[$id]) }
     }
 
-    $deviceClaims = @('M07.device.key', 'M07.device.offline', 'M07.device.screen', 'M07.device.ocr-accelerator', 'M07.device.ocr-memory', 'M07.app.screens', 'M07.cloud.gemini')
+    $deviceClaims = @('M07.device.key', 'M07.device.offline', 'M07.device.screen', 'M07.device.ocr-accelerator', 'M07.device.ocr-memory', 'M07.app.screens', 'M07.cloud.gemini', 'M07.fix.failed-download-cleared')
     if ($Ctx.DryRun) { foreach ($id in $deviceClaims) { Add-Result $Ctx $id 'SKIP' 'dry run' }; return }
     if (-not $DeviceReady) { foreach ($id in $deviceClaims) { Add-Result $Ctx $id 'SKIP' 'phone not ready (see environment problems)' }; return }
 
@@ -62,7 +66,11 @@ function Invoke-MilestoneM07 {
     if (-not $Ctx.WithCloud) {
         Add-Result $Ctx 'M07.cloud.gemini' 'SKIP' 'optional: save a Gemini key in the app, then run check.ps1 -WithCloud'
     } elseif ($res.ContainsKey($cloudTest) -and $res[$cloudTest].Status -eq 'SKIP') {
-        Add-Result $Ctx 'M07.cloud.gemini' 'SKIP' 'no Gemini key saved in the app (Settings > Translation)'
+        $why = 'no Gemini key saved in the app (Settings > Translation)'
+        if ($res[$cloudTest].Stack -match 'no key can translate right now: ([^\r\n]+)') {
+            $why = ('Google refused every saved key, the app itself works: {0}. PAYMENT_NEEDED = no credit left, QUOTA_USED_UP = daily limit' -f $Matches[1])
+        } elseif ($res[$cloudTest].Stack -match 'Google: (\w+)') { $why = ('Google refused the key: {0}' -f $Matches[1]) }
+        Add-Result $Ctx 'M07.cloud.gemini' 'SKIP' $why
     } else {
         $cloudDetail = 'one line translated'
         if ($cloud) {
@@ -72,20 +80,23 @@ function Invoke-MilestoneM07 {
         Add-InstrumentedResult $Ctx 'M07.cloud.gemini' $cls $cloudTest $cloudDetail
     }
 
-    # --- the two open questions about reading speed and memory from the M06 run ---
+    # --- same run as the M04 claim (cached when M04 ran before): a leftover failed download must not break it ---
+    [void](Invoke-InstrumentedClass $Ctx 'dev.rrachitp.mtl.StorageScreenDeviceTest' @{ mtlNetwork = 'true' })
+    Add-InstrumentedResult $Ctx 'M07.fix.failed-download-cleared' 'dev.rrachitp.mtl.StorageScreenDeviceTest' 'downloadCheckAndDeleteTheSelftestModel' 'a failed download is gone after a delete; the next download works'
+
+    # --- reading speed and memory; this class also removes the models the tests installed ---
     $perfCls = 'dev.rrachitp.mtl.OcrPerformanceDeviceTest'
-    $perfTest = 'acceleratorsAreComparedAndMemoryComesBack'
+    $perfTest = 'readingUsesTheFasterCpuAndMemoryComesBack'
     $perfRes = Invoke-InstrumentedClass $Ctx $perfCls @{ mtlNetwork = 'true' }
     $perf = Get-M07Json $Ctx 'M07-ocr-perf.json'
     if ($perf) {
-        Add-Number $Ctx 'ocrReadXnnpackMs' ([double]$perf.autoReadMs) 'ms'
-        Add-Number $Ctx 'ocrReadCpuMs' ([double]$perf.cpuReadMs) 'ms'
-        Add-Number $Ctx 'detectXnnpackMs' ([double]$perf.autoDetectMs) 'ms'
-        Add-Number $Ctx 'detectCpuMs' ([double]$perf.cpuDetectMs) 'ms'
+        Add-Number $Ctx 'ocrReadCpuMs' ([double]$perf.readMs) 'ms'
+        Add-Number $Ctx 'detectCpuMs' ([double]$perf.detectMs) 'ms'
         Add-Number $Ctx 'ocrTruePeakMb' ([double]$perf.peakMb) 'MB'
         Add-Number $Ctx 'ocrKeptGrowthMb' ([double]$perf.growthMb) 'MB'
-        Add-Result $Ctx 'M07.device.ocr-accelerator' 'PASS' ('median per page over {0} pages x {1} rounds: reading {2} ms on {3}, {4} ms on CPU only; detection {5} ms against {6} ms; {7} of {8} texts differ' -f
-            $perf.pages, $perf.rounds, $perf.autoReadMs, $perf.auto, $perf.cpuReadMs, $perf.autoDetectMs, $perf.cpuDetectMs, $perf.blocksDiffering, $perf.blocks)
+        $speed = ('median per page over {0} pages x {1} rounds on {2}: reading {3} ms, detection {4} ms (first run with XNNPACK: 2008 and 420 ms)' -f $perf.pages, $perf.rounds, $perf.accelerator, $perf.readMs, $perf.detectMs)
+        if ($perf.accelerator -eq 'CPU') { Add-Result $Ctx 'M07.device.ocr-accelerator' 'PASS' $speed }
+        else { Add-Result $Ctx 'M07.device.ocr-accelerator' 'FAIL' ($speed + '; expected CPU, the faster one') }
         $after = (@($perf.afterMb) | ForEach-Object { '{0}' -f $_ }) -join ', '
         $memDetail = ('PSS {0} MB at the start, {1} MB true peak while working; after a collection, per round: {2} MB (growth {3} MB)' -f $perf.startMb, $perf.peakMb, $after, $perf.growthMb)
         $perfOk = $perfRes.ContainsKey($perfTest) -and $perfRes[$perfTest].Status -eq 'PASS'

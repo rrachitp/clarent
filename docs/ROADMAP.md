@@ -19,7 +19,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M07 built and delivered (21 Dec 2026, `apply_M07.ps1` on top of `dff190d`); waiting for CI green + checker 1.7.0 ALL GOOD on the S25.** M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify M07, then **M08** (new chat; first choose the accelerator per model from the M07 numbers) |
+| Status | **M07 fix delivered (21 Dec 2026, `apply_M07fix.ps1` on top of `7b1714d`); waiting for CI green + checker 1.7.1 ALL GOOD on the S25.** M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify the M07 fix, then **M08** (new chat) |
 | Version | none yet. `v0.1.0` was planned after M03, but no release workflow exists until M15, so no tag was made; tag `3630c2b` or later by hand if wanted |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -178,13 +178,13 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] Global offline switch (More > Offline mode, `:core:network`): blocks new, running and redirected calls; a test fails if another module opens a connection.
 - [x] M06 follow-ups: `OcrPerformanceDeviceTest` measures XNNPACK against CPU only, the true memory peak and memory after a collection over 4 rounds. Choosing the accelerator per model waits for those numbers.
 - [x] Checker 1.7.0: `milestones/M07.ps1`, `manifests/M07.json` (25 claims: 18 CI-proven, 6 on the phone, 1 optional with `-WithCloud`).
+- [x] Fixes after the first phone run (PASS 144, FAIL 6): several Gemini keys with automatic switching (user's request), quick download retries with the reason shown, failed downloads cleared by delete, both vision models on CPU (reading 801 against 2008 ms a page on XNNPACK, detection 275 against 420 ms), live progress in the checker (1.7.1), one model download per run. Manifest: 30 claims.
 - [ ] Verified on the S25 (CI green + checker ALL GOOD).
 - [ ] One real Gemini translation (the user's key: Test button, or `check.ps1 -WithCloud`).
 - AC: the key never appears in logs, backups or crash files (tests on the JVM and on the phone); a retired model ID shows a clear message and a picker prompt rather than a crash (tests). Both met in tests; phone run pending.
 
 ### M08 · On-device LLM provider
 - [ ] LiteRT-LM (Kotlin) provider; model catalog for current small models that LiteRT-LM supports (candidates at planning time: Gemma 4 E2B, Qwen3.5 small models; re-check at build time).
-- [ ] First: set the accelerator per vision model from `ocrReadXnnpackMs` / `ocrReadCpuMs` / `detectXnnpackMs` / `detectCpuMs`.
 - [ ] Backend choice GPU → NPU → CPU with fallback; memory check before load; unload after each job.
 - [ ] Per-task routing: on-device for short/quick tasks, Gemini for full pages when online (user-configurable).
 - AC: tokens/s and peak memory recorded on the S25 by the checker `[device]`; quality compared with Gemini on the eval set.
@@ -267,3 +267,4 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | 2026-12-21 | M05: detector = ogkalu/comic-text-and-bubble-detector v4-s int8 (Apache-2.0) from a pinned Hugging Face revision; tiles 1.4× width with 30% overlap; text metric = coverage ≥ 90% and ≤ 4× area; fixtures drawn by our own script; QNN/NPU not used (dynamic int8 model) (ADR 0009). ONNX Runtime desktop build 1.32.0 on the unit-test classpath only. New modules `:ml:detect`, `:feature:devtools`; `:feature:devtools` may use `:ml:detect`'s `DetectionService` (DESIGN.md §3). |
 | 2026-12-21 | M06: text recognition = PP-OCRv6 small manga fine-tune (fumetodev, Apache-2.0) instead of PP-OCRv5; lines found by image processing, no second detector; reading order per series in its own table (database version 2); `ReadingRules` in `:core:model`; bundled dictionary and OpenCC character tables (docs/THIRD_PARTY.md) (ADR 0010). New module `:ml:ocr`; `:feature:devtools` may use its `OcrService`. |
 | 2026-12-21 | M07: Gemini through the Interactions API with `store=false` (generateContent is legacy), no Google SDK; Tink 1.24.0 `AndroidKeystore` AEAD; secrets redacted by value; one guarded HTTP client; automatic model = Google's "latest Flash" name from the live list (ADR 0011). Honorifics setting is under Translation, not Pipeline. New modules `:core:network`, `:core:security`, `:translate:api`, `:translate:gemini`, `:feature:translation`. |
+| 2026-12-21 | Several Gemini keys, tried in order; a key without credit, over its limit or refused rests and the next takes over. Meant for keys of different projects (Google counts per project). Detector and recogniser run on ONNX Runtime's CPU provider (`fasterOnCpu` in the model manifest), measured on the S25. |

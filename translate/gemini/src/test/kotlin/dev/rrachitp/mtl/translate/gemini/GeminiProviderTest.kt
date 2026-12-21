@@ -120,12 +120,15 @@ class GeminiProviderTest {
 
     private fun signIn(vararg ids: String = arrayOf("gemini-flash-latest", "gemini-9-flash")) = runBlocking {
         models(*ids)
-        assertThat(account.saveKey(key)).isNull()
+        assertThat(account.addKey(key)).isNull()
         server.takeRequest()
         Unit
     }
 
-    private fun check() = runBlocking { GeminiCheck(PromptedProvider(model)).run(HonorificPolicy.KEEP) }
+    private fun check() = runBlocking { GeminiCheck(PromptedProvider(model), before = { account.wakeKeys() }).run(HonorificPolicy.KEEP) }
+
+    /** Like a chapter: resting keys are left alone. */
+    private fun page() = runBlocking { GeminiCheck(PromptedProvider(model)).run(HonorificPolicy.KEEP) }
 
     private fun failure() = (check() as CheckOutcome.Fails).failure
 
@@ -159,18 +162,18 @@ class GeminiProviderTest {
         val live = """{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID","domain":"googleapis.com"}]}}"""
         for (body in listOf(live, "[$live]")) {
             json(body, 400)
-            assertThat(account.saveKey(key)?.reason).isEqualTo(Reason.BAD_KEY)
+            assertThat(account.addKey(key)?.reason).isEqualTo(Reason.BAD_KEY)
         }
         assertThat(secrets.state.value).isEqualTo(SecretState.None)
         val before = server.requestCount
-        for (typed in listOf("", "short", "a pasted sentence with spaces in it", "キー".repeat(20))) assertThat(account.saveKey(typed)?.reason).isEqualTo(Reason.BAD_KEY)
+        for (typed in listOf("", "short", "a pasted sentence with spaces in it", "キー".repeat(20))) assertThat(account.addKey(typed)?.reason).isEqualTo(Reason.BAD_KEY)
         assertThat(server.requestCount).isEqualTo(before)
         models("gemini-flash-latest")
-        assertThat(account.saveKey("  $key\n")).isNull()
+        assertThat(account.addKey("  $key\n")).isNull()
         val s = account.state.first()
-        assertThat(s.key).isEqualTo(KeyStatus.Saved("t-42"))
+        assertThat(s.keys.single().hint).isEqualTo("t-42")
         assertThat(s.inUse?.name).isEqualTo("Name of gemini-flash-latest")
-        account.deleteKey()
+        account.deleteKey(s.keys.single().id)
         assertThat(account.state.first()).isEqualTo(GeminiState())
     }
 
@@ -178,7 +181,7 @@ class GeminiProviderTest {
     fun theModelListIsReadOverSeveralPages() = runBlocking<Unit> {
         json("""{"models":[{"name":"models/gemini-9-flash","supportedGenerationMethods":["generateContent"]}],"nextPageToken":"more"}""")
         models("gemini-flash-latest")
-        assertThat(account.saveKey(key)).isNull()
+        assertThat(account.addKey(key)).isNull()
         server.takeRequest()
         assertThat(server.takeRequest().url.queryParameter("pageToken")).isEqualTo("more")
         assertThat(account.state.first().models.map { it.id }).containsExactly("gemini-flash-latest", "gemini-9-flash").inOrder()
@@ -359,10 +362,10 @@ class GeminiProviderTest {
         assertThat(failure().reason).isEqualTo(Reason.NO_KEY)
         secrets.state.value = SecretState.Unreadable
         assertThat(failure().reason).isEqualTo(Reason.KEY_UNREADABLE)
-        assertThat(account.state.first().key).isEqualTo(KeyStatus.Unreadable)
+        assertThat(account.state.first().unreadable).isTrue()
         offline = true
         assertThat(failure()).isEqualTo(ProviderFailure(Reason.OFFLINE))
-        assertThat(account.saveKey(key)?.reason).isEqualTo(Reason.OFFLINE)
+        assertThat(account.addKey(key)?.reason).isEqualTo(Reason.OFFLINE)
         assertThat(server.requestCount).isEqualTo(0)
     }
 
@@ -401,5 +404,135 @@ class GeminiProviderTest {
             assertThat(text).doesNotContain("おはよう")
             assertThat(text).doesNotContain("secret message")
         }
+    }
+
+    private val spare = "spare-key-from-another-project-77"
+    private val third = "third-key-from-another-project-99"
+
+    private fun addSpare(typed: String = spare) = runBlocking {
+        models("gemini-flash-latest", "gemini-9-flash")
+        assertThat(account.addKey(typed)).isNull()
+        server.takeRequest()
+        Unit
+    }
+
+    private fun keyOfNextRequest() = server.takeRequest().headers["x-goog-api-key"]
+
+    /** The case from the phone run of 2026-12-21: HTTP 402, no credit left. */
+    @Test
+    fun aKeyWithoutCreditIsReplacedByTheNextAndRests() = runBlocking<Unit> {
+        signIn()
+        addSpare()
+        error(402, "payment_required")
+        reply()
+        assertThat(page()).isInstanceOf(CheckOutcome.Works::class.java)
+        assertThat(keyOfNextRequest()).isEqualTo(key)
+        assertThat(keyOfNextRequest()).isEqualTo(spare)
+        assertThat(waits).isEmpty()
+        val keys = account.state.first().keys
+        assertThat(keys.map { it.rest?.reason }).containsExactly(Reason.PAYMENT_NEEDED, null).inOrder()
+        assertThat(keys.map { it.lastUsed }).containsExactly(false, true).inOrder()
+        // The next page goes straight to the working key.
+        reply()
+        page()
+        assertThat(keyOfNextRequest()).isEqualTo(spare)
+        // After an hour the first key gets another chance.
+        now = now.plusSeconds(3_601)
+        reply()
+        page()
+        assertThat(keyOfNextRequest()).isEqualTo(key)
+    }
+
+    @Test
+    fun everyKeyProblemSwitchesAndServerTroubleDoesNot() {
+        signIn()
+        addSpare()
+        for ((http, code) in listOf(401 to "authentication", 403 to "permission_denied", 429 to "quota_exceeded", 429 to "rate_limit_exceeded", 404 to "model_not_found")) {
+            error(http, code)
+            reply()
+            assertWithMessage(code).that(check()).isInstanceOf(CheckOutcome.Works::class.java)
+            assertThat(keyOfNextRequest()).isEqualTo(key)
+            assertThat(keyOfNextRequest()).isEqualTo(spare)
+        }
+        error(400, "prohibited_content")
+        assertThat(failure().reason).isEqualTo(Reason.BLOCKED)
+        assertThat(keyOfNextRequest()).isEqualTo(key)
+    }
+
+    @Test
+    fun whenAllKeysRestNothingIsSentAndTheSoonestReturnIsNamed() = runBlocking<Unit> {
+        signIn()
+        addSpare()
+        error(429, "quota_exceeded")
+        error(402, "payment_required")
+        assertThat((page() as CheckOutcome.Fails).failure.reason).isEqualTo(Reason.PAYMENT_NEEDED)
+        val asked = server.requestCount
+        val f = (page() as CheckOutcome.Fails).failure
+        assertThat(server.requestCount).isEqualTo(asked)
+        assertThat(f.reason).isEqualTo(Reason.PAYMENT_NEEDED)
+        assertThat(f.retryAfter).isEqualTo(3_600.seconds)
+        // 10:00 UTC is 02:00 in California: the daily limit is back at the next midnight there.
+        assertThat(
+            account.state
+                .first()
+                .keys
+                .first()
+                .rest
+                ?.until,
+        ).isEqualTo(Instant.parse("2026-12-22T08:00:00Z"))
+        // "Test" asks again, because the user may have added credit.
+        reply()
+        assertThat(check()).isInstanceOf(CheckOutcome.Works::class.java)
+        assertThat(account.state.first().keys.mapNotNull { it.rest }).isEmpty()
+    }
+
+    @Test
+    fun keysCanBeOrderedAndDeletedAndDoublesAreIgnored() = runBlocking<Unit> {
+        signIn()
+        addSpare()
+        addSpare(third)
+        addSpare()
+        val ids = account.state.first().keys
+        assertThat(ids.map { it.hint }).containsExactly("t-42", "t-77", "t-99").inOrder()
+        account.preferKey(ids[2].id)
+        assertThat(account.state.first().keys.map { it.hint }).containsExactly("t-99", "t-42", "t-77").inOrder()
+        reply()
+        page()
+        assertThat(keyOfNextRequest()).isEqualTo(third)
+        account.deleteKey(ids[2].id)
+        assertThat(account.state.first().keys.map { it.hint }).containsExactly("t-42", "t-77").inOrder()
+        assertThat(account.state.first().models).isNotEmpty()
+        assertThat("${account.state.first()}").doesNotContain("project")
+    }
+
+    /** The first M07 build stored one bare key; an update must not lose it. */
+    @Test
+    fun theKeyOfTheFirstBuildIsKept() = runBlocking<Unit> {
+        secrets.state.value = SecretState.Saved(Secret(key))
+        assertThat(account.state.first().keys.map { it.hint }).containsExactly("t-42")
+        addSpare()
+        assertThat(account.state.first().keys.map { it.hint }).containsExactly("t-42", "t-77").inOrder()
+    }
+
+    @Test
+    fun anExpiredModelListIsFetchedWithAKeyThatWorks() {
+        signIn()
+        addSpare()
+        now = now.plusSeconds(25 * 3_600)
+        error(401, "authentication")
+        models("gemini-flash-latest")
+        reply()
+        assertThat(page()).isInstanceOf(CheckOutcome.Works::class.java)
+        assertThat(listOf(keyOfNextRequest(), keyOfNextRequest(), keyOfNextRequest())).containsExactly(key, spare, spare).inOrder()
+    }
+
+    /** Every key is redacted by itself, not only the stored list as a whole. */
+    @Test
+    fun everyKeyOfTheListIsRedacted() = runBlocking<Unit> {
+        signIn()
+        val fresh = "fresh-key-only-in-the-store-1234567"
+        secrets.state.value = SecretState.Saved(Secret("[{\"key\":\"$fresh\"}]"))
+        account.state.first()
+        assertThat(Redactor().redact("x $fresh y")).isEqualTo("x ${Redactor.SECRET} y")
     }
 }

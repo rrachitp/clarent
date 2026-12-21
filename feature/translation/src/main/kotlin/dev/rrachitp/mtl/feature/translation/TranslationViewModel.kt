@@ -36,15 +36,16 @@ data class TranslationUiState(
     val honorifics: HonorificPolicy = HonorificPolicy.KEEP,
     val use: TokenUse = TokenUse(),
     val busy: Busy? = null,
-    /** The key field is open (no key yet, or "Replace"). */
-    val editingKey: Boolean = false,
+    /** The key field is open for one more key (it is always open without any key). */
+    val addingKey: Boolean = false,
     /** Why the last typed key was not saved. */
     val keyFailure: ProviderFailure? = null,
     /** Why the model list could not be fetched. */
     val listFailure: ProviderFailure? = null,
     val check: CheckOutcome? = null,
     val pickerOpen: Boolean = false,
-    val confirmDeleteKey: Boolean = false,
+    /** Id of the key the delete question is about. */
+    val confirmDeleteKey: String? = null,
 )
 
 sealed interface TranslationEvent {
@@ -55,11 +56,18 @@ sealed interface TranslationEvent {
         override fun toString() = "SaveKey(hidden)"
     }
 
-    data object ReplaceKey : TranslationEvent
+    data object AddKey : TranslationEvent
 
-    data object CancelReplace : TranslationEvent
+    data object CancelAdd : TranslationEvent
 
-    data object AskDeleteKey : TranslationEvent
+    /** Use this key first. */
+    data class PreferKey(
+        val id: String,
+    ) : TranslationEvent
+
+    data class AskDeleteKey(
+        val id: String,
+    ) : TranslationEvent
 
     data object ConfirmDeleteKey : TranslationEvent
 
@@ -97,19 +105,19 @@ constructor(
 ) : ViewModel() {
     private data class Local(
         val busy: Busy? = null,
-        val editingKey: Boolean = false,
+        val addingKey: Boolean = false,
         val keyFailure: ProviderFailure? = null,
         val listFailure: ProviderFailure? = null,
         val check: CheckOutcome? = null,
         val pickerOpen: Boolean = false,
-        val confirmDeleteKey: Boolean = false,
+        val confirmDeleteKey: String? = null,
     )
 
     private val local = MutableStateFlow(Local())
 
     val state: StateFlow<TranslationUiState> =
         combine(account.state, settings.honorifics, use.use, offline.enabled, local) { g, h, u, off, l ->
-            TranslationUiState(false, off, g, h, u, l.busy, l.editingKey, l.keyFailure, l.listFailure, l.check, l.pickerOpen, l.confirmDeleteKey)
+            TranslationUiState(false, off, g, h, u, l.busy, l.addingKey, l.keyFailure, l.listFailure, l.check, l.pickerOpen, l.confirmDeleteKey)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TranslationUiState())
 
     fun onEvent(event: TranslationEvent) {
@@ -117,21 +125,24 @@ constructor(
             is TranslationEvent.SaveKey ->
                 run(Busy.SAVING_KEY) {
                     local.update { it.copy(keyFailure = null, check = null, listFailure = null) }
-                    val failure = account.saveKey(event.typed)
-                    local.update { it.copy(keyFailure = failure, editingKey = failure != null && it.editingKey) }
+                    val failure = account.addKey(event.typed)
+                    local.update { it.copy(keyFailure = failure, addingKey = failure != null && it.addingKey) }
                 }
 
-            TranslationEvent.ReplaceKey -> local.update { it.copy(editingKey = true, keyFailure = null) }
+            TranslationEvent.AddKey -> local.update { it.copy(addingKey = true, keyFailure = null) }
 
-            TranslationEvent.CancelReplace -> local.update { it.copy(editingKey = false, keyFailure = null) }
+            TranslationEvent.CancelAdd -> local.update { it.copy(addingKey = false, keyFailure = null) }
 
-            TranslationEvent.AskDeleteKey -> local.update { it.copy(confirmDeleteKey = true) }
+            is TranslationEvent.AskDeleteKey -> local.update { it.copy(confirmDeleteKey = event.id) }
 
-            TranslationEvent.DismissDeleteKey -> local.update { it.copy(confirmDeleteKey = false) }
+            is TranslationEvent.PreferKey -> viewModelScope.launch { account.preferKey(event.id) }
+
+            TranslationEvent.DismissDeleteKey -> local.update { it.copy(confirmDeleteKey = null) }
 
             TranslationEvent.ConfirmDeleteKey -> {
-                local.update { Local(busy = it.busy) }
-                viewModelScope.launch { account.deleteKey() }
+                val id = local.value.confirmDeleteKey ?: return
+                local.update { it.copy(confirmDeleteKey = null, check = null) }
+                viewModelScope.launch { account.deleteKey(id) }
             }
 
             TranslationEvent.OpenPicker -> local.update { it.copy(pickerOpen = true) }

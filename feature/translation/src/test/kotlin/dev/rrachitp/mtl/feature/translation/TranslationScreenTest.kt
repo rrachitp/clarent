@@ -73,11 +73,23 @@ class TranslationScreenTest {
 
     @Test
     fun aSavedKeyShowsOnlyItsEndAndDeletingAsksFirst() {
-        show(TranslationSamples.ready().copy(confirmDeleteKey = true))
-        assertThat(compose.onAllNodes(hasText("Ends in x4Qz", substring = true)).fetchSemanticsNodes()).hasSize(1)
+        show(TranslationSamples.ready().copy(confirmDeleteKey = "a"))
+        assertThat(compose.onAllNodes(hasText("Key ending in x4Qz")).fetchSemanticsNodes()).hasSize(1)
         assertThat(count("key_field")).isEqualTo(0)
         compose.onNodeWithTag("key_delete_confirm").performClick()
         assertThat(events).containsExactly(TranslationEvent.ConfirmDeleteKey)
+    }
+
+    /** M07.fix.keys: the order, what is wrong with a key in words, choosing, deleting and adding. */
+    @Test
+    fun severalKeysShowTheirStateAndCanBeChosen() {
+        show(TranslationSamples.severalKeys())
+        compose.onNodeWithTag("key_0").assertIsSelected().assertTextContains("No credit left. Add credit in Google AI Studio, then tap Test.")
+        compose.onNodeWithTag("key_1").assertTextContains("Daily limit used up.", substring = true)
+        compose.onNodeWithTag("key_2").performScrollTo().assertTextContains("Working, last used").performClick()
+        compose.onNodeWithTag("key_1_delete").performScrollTo().performClick()
+        compose.onNodeWithTag("key_add").performScrollTo().performClick()
+        assertThat(events).containsExactly(TranslationEvent.PreferKey("c"), TranslationEvent.AskDeleteKey("b"), TranslationEvent.AddKey).inOrder()
     }
 
     @Test

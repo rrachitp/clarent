@@ -29,7 +29,9 @@ constructor(
         val spec = catalog.find(id) ?: return Result.failure(DownloadWork.failure(DownloadFailure.Network("model $id is not in the model list")))
         Log.i(TAG, "download $id v${spec.version} (${spec.sizeBytes} bytes), run ${runAttemptCount + 1}")
         setProgress(DownloadWork.progress(0, spec.sizeBytes))
-        val result = downloader.download(spec) { bytes, total -> setProgressAsync(DownloadWork.progress(bytes, total)) }
+        DownloadNotes.clear(id)
+        val result =
+            QuickRetries.run { downloader.download(spec) { bytes, total -> setProgressAsync(DownloadWork.progress(bytes, total)) } }
         return when (result) {
             is DownloadResult.Installed -> {
                 Log.i(TAG, "download $id done: ${result.downloadedBytes} bytes, resumed from ${result.resumedFromBytes}, ${result.attempts} attempt(s)")
@@ -40,6 +42,7 @@ constructor(
                 val f = result.failure
                 if (f.retryable && runAttemptCount + 1 < MAX_RUNS) {
                     Log.w(TAG, "download $id: $f, retrying later")
+                    DownloadNotes.failed(id, f)
                     Result.retry()
                 } else {
                     Log.e(TAG, "download $id failed: $f")

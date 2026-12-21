@@ -145,6 +145,9 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
   retries (3 times, up to 20 s each). `DefaultGeminiAccount`: key, live model list (24 h), the choice.
 - **No model ID is hard-coded.** Automatic = Google's "latest Flash" name in the list, else the newest stable Flash, else the first
   stable model. A retired chosen model shows a clear message and the picker.
+- **Several keys:** one encrypted list, tried in order. A key without credit, over its limit or refused rests (an hour, until
+  midnight Pacific, or as long as Google says) and the next one takes over at once; server and network trouble doesn't switch.
+  Rests are kept in the settings under a short fingerprint. Limits count per Google project, so backups should be from others.
 - A key is saved only after Google accepted it. Token use is counted per day and in total (`TokenUseRepository`).
 
 ### 4.5 On-device LLM
@@ -164,7 +167,7 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
 - **Downloads:** `ModelDownloadWorker` (one unique WorkManager job per model, Hilt worker, on-demand WorkManager
   init) runs `ModelDownloader`: HTTPS only, free-space check, Range/If-Range resume, whole-file SHA-256 before
   install, one redo on mismatch, retryable vs final failures (shown in words). Wi-Fi only = `UNMETERED`.
-- **Runtime:** `ModelRuntime.open(spec, model, preference)` asks the memory budget, then tries XNNPACK and CPU
+- **Runtime:** `ModelRuntime.open(spec, model, preference)` asks the memory budget, then tries XNNPACK and CPU (models marked `fasterOnCpu` go straight to CPU: both vision models, measured on the S25)
   (`InferenceEngine`; `OrtInferenceEngine` is ONNX Runtime) and returns a `ModelSession` owned by the caller
   (`use {}`), or a typed refusal/failure. `openSessions` lists what is open. ONNX Runtime telemetry is off and its
   start-up provider removed from the manifest.

@@ -6,16 +6,25 @@
 
     <string name="translation_gemini_group">Gemini</string>
     <string name="translation_gemini_explain">Google\'s online model translates whole pages with your own API key. The text of the pages is sent to Google, never the images. On the free tier, Google may use what you send to improve its products.</string>
-    <string name="translation_key_title">API key</string>
+    <string name="translation_keys_title">API keys</string>
+    <string name="translation_keys_one">Encrypted on this phone. Add another key as a backup.</string>
+    <string name="translation_keys_several">Encrypted on this phone. If one stops working, the next takes over. Tap a key to use it first. Google counts limits and credit per project, so a backup only helps if it is from a different project.</string>
+    <string name="translation_key_name">Key ending in %1$s</string>
+    <string name="translation_key_first">Used first</string>
+    <string name="translation_key_backup">Backup</string>
+    <string name="translation_key_last_used">Working, last used</string>
+    <string name="translation_key_no_credit">No credit left. Add credit in Google AI Studio, then tap Test.</string>
+    <string name="translation_key_quota">Daily limit used up. Tried again after %1$s.</string>
+    <string name="translation_key_rate">Too many requests. Tried again after %1$s.</string>
+    <string name="translation_key_refused">Google refuses this key. Check it in Google AI Studio.</string>
+    <string name="translation_key_add">Add another key</string>
+    <string name="translation_key_delete_desc">Delete the key ending in %1$s</string>
     <string name="translation_key_label">Gemini API key</string>
-    <string name="translation_key_saved">Saved, encrypted on this phone</string>
-    <string name="translation_key_saved_hint">Saved, encrypted on this phone. Ends in %1$s</string>
     <string name="translation_key_save">Check and save</string>
     <string name="translation_key_saving">Checking…</string>
     <string name="translation_key_get">Get a key</string>
-    <string name="translation_key_replace">Replace</string>
-    <string name="translation_key_delete_title">Delete the API key?</string>
-    <string name="translation_key_delete_body">Gemini stops working in this app until you enter a key again. The key itself stays valid in your Google account.</string>
+    <string name="translation_key_delete_title">Delete this API key?</string>
+    <string name="translation_key_delete_body">The app stops using it. The key itself stays valid in your Google account.</string>
 
     <string name="translation_model_title">Model</string>
     <string name="translation_model_auto">Automatic</string>
@@ -56,13 +65,13 @@
 
     <string name="translation_fail_offline">Offline mode is on. Turn it off in More to use Gemini.</string>
     <string name="translation_fail_no_key">Enter a Gemini API key first.</string>
-    <string name="translation_fail_key_unreadable">The saved key can\'t be read on this phone any more. Enter it again.</string>
+    <string name="translation_fail_key_unreadable">The saved keys can\'t be read on this phone any more. Enter them again.</string>
     <string name="translation_fail_bad_key">Google did not accept this key. Check that you copied all of it. A key you just created can take a minute to work.</string>
     <string name="translation_fail_not_allowed">Google does not allow this key to use Gemini. Check the key\'s restrictions and the project in Google AI Studio.</string>
     <string name="translation_fail_no_model">No text model is available for this key.</string>
     <string name="translation_fail_rate">Too many requests at once. Wait a minute, then try again.</string>
-    <string name="translation_fail_quota">The daily limit of this key is used up. Try again tomorrow, or use another model.</string>
-    <string name="translation_fail_payment">The prepaid credit for this key is used up. Add credit in Google AI Studio.</string>
+    <string name="translation_fail_quota">The daily limit of this key is used up. Try again tomorrow, or add another key.</string>
+    <string name="translation_fail_payment">The prepaid credit for this key is used up. Add credit in Google AI Studio, or add another key.</string>
     <string name="translation_fail_blocked">Google refused to translate this text.</string>
     <string name="translation_fail_network">No connection to Google. Check your internet connection.</string>
     <string name="translation_fail_timeout">Google took too long to answer. Try again.</string>

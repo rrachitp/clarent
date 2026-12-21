@@ -47,7 +47,10 @@ object GeminiModule {
     ): GeminiTextModel = GeminiTextModel(api, account, record = { use.record(TokenCount(it.requests.toLong(), it.input, it.output)) })
 
     @Provides
-    fun check(model: GeminiTextModel): GeminiCheck = GeminiCheck(PromptedProvider(model))
+    fun check(
+        model: GeminiTextModel,
+        account: DefaultGeminiAccount,
+    ): GeminiCheck = GeminiCheck(PromptedProvider(model), before = account::wakeKeys)
 
     /** The providers in order. M08 adds the on-device model and the user's order. */
     @Provides

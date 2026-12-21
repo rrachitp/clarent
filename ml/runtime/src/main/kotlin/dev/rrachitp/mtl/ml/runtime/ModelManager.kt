@@ -9,6 +9,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import dev.rrachitp.mtl.core.logging.Log
+import dev.rrachitp.mtl.ml.runtime.download.DownloadNotes
 import dev.rrachitp.mtl.ml.runtime.download.DownloadState
 import dev.rrachitp.mtl.ml.runtime.download.DownloadWork
 import dev.rrachitp.mtl.ml.runtime.download.ModelDownloadWorker
@@ -124,8 +125,11 @@ class DefaultModelManager(
                 if (specs.isEmpty()) return@flatMapLatest flowOf(emptyList())
                 val w = work()
                 val perModel = specs.map { s -> w.getWorkInfosForUniqueWorkFlow(DownloadWork.uniqueName(s.id)).map { infos -> s.id to newest(infos) } }
-                combine(combine(perModel) { it.toMap() }, changes) { work, _ ->
-                    specs.map { s -> ModelEntry(s, store.installed(s.id), DownloadWork.state(work[s.id])) }
+                combine(combine(perModel) { it.toMap() }, changes, DownloadNotes.lastFailures) { work, _, failures ->
+                    specs.map { s ->
+                        val state = DownloadWork.state(work[s.id])
+                        ModelEntry(s, store.installed(s.id), if (state is DownloadState.Queued) state.copy(lastFailure = failures[s.id]) else state)
+                    }
                 }
             }.flowOn(io)
 
@@ -176,7 +180,13 @@ class DefaultModelManager(
 
     override suspend fun delete(id: String) {
         val spec = catalog.find(id)
-        work().cancelUniqueWork(DownloadWork.uniqueName(id))
+        val w = work()
+        withContext(io) {
+            w.cancelUniqueWork(DownloadWork.uniqueName(id)).result.get()
+            // Cancelling leaves a finished job as it is, so a failed download would say "failed" for days after a delete.
+            w.pruneWork().result.get()
+        }
+        DownloadNotes.clear(id)
         withContext(io) {
             store.delete(id)
             if (spec != null) store.deletePartial(spec)

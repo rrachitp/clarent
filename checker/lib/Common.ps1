@@ -184,7 +184,26 @@ function Invoke-InstrumentedClass {
     $runner = "{0}/androidx.test.runner.AndroidJUnitRunner" -f $Ctx.TestPackage
     $extra = ''
     foreach ($k in ($Arguments.Keys | Sort-Object)) { $extra += ("-e {0} {1} " -f $k, $Arguments[$k]) }
-    $r = Invoke-Adb $Ctx 'shell' "am instrument -w -r $extra-e class $Class $runner"
+    # The phone's lines are shown while they arrive, so a long test (a model download) never looks like a stuck checker.
+    $short = $Class -replace '^.*\.', ''
+    Write-Host ("  running {0} on the phone ..." -f $short) -ForegroundColor DarkGray
+    $adbArgs = @()
+    if ($Ctx.Serial) { $adbArgs += @('-s', $Ctx.Serial) }
+    $adbArgs += @('shell', "am instrument -w -r $extra-e class $Class $runner")
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $test = ''
+    $oldPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $out = & $Ctx.Adb @adbArgs 2>&1 | ForEach-Object {
+        $l = ("$_").TrimEnd("`r")
+        if ($l -match '^INSTRUMENTATION_STATUS: test=(.*)$') { $test = $Matches[1] }
+        elseif ($l -match '^INSTRUMENTATION_STATUS: mtlProgress=(.*)$') { Write-Host ("    {0,4:n0} s  {1}" -f $watch.Elapsed.TotalSeconds, (Protect-Text $Matches[1])) -ForegroundColor DarkGray }
+        elseif ($l -match '^INSTRUMENTATION_STATUS_CODE: 1$') { Write-Host ("    {0,4:n0} s  {1}" -f $watch.Elapsed.TotalSeconds, $test) -ForegroundColor DarkGray }
+        $l
+    }
+    $ErrorActionPreference = $oldPreference
+    Write-Host ("  {0} took {1:n0} s" -f $short, $watch.Elapsed.TotalSeconds) -ForegroundColor DarkGray
+    $r = [pscustomobject]@{ Output = ($out -join "`n") }
     $results = @{}
     $current = @{}
     foreach ($line in ($r.Output -split "`n")) {
@@ -193,6 +212,7 @@ function Invoke-InstrumentedClass {
             if ($k -eq 'stack') { $current['stack'] = $v } elseif ($k -eq 'test' -or $k -eq 'class') { $current[$k] = $v }
         } elseif ($line -match '^INSTRUMENTATION_STATUS_CODE: (-?\d+)') {
             $code = [int]$Matches[1]
+            if ($code -eq 2) { continue }   # progress text from a running test, not a result
             if ($current.ContainsKey('test') -and $code -ne 1) {
                 $status = switch ($code) { 0 { 'PASS' } -3 { 'SKIP' } -4 { 'SKIP' } default { 'FAIL' } }
                 $stack = ''

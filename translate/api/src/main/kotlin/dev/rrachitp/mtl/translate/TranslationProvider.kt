@@ -65,5 +65,8 @@ sealed interface TranslationResult {
 interface TranslationProvider {
     val id: String
 
+    /** True when the provider answers "rate limited" by itself without asking the service, so the chain need not pause it. */
+    val managesPauses: Boolean get() = false
+
     suspend fun translate(request: TranslationRequest): TranslationResult
 }

@@ -69,7 +69,7 @@ class ProviderChain(
                     val f = result.failure
                     Log.w(TAG, "${p.id} gave no translation (${f.reason}${f.detail?.let { ", $it" }.orEmpty()})")
                     attempts += Attempt(p.id, f)
-                    if (f.reason == Reason.RATE_LIMITED || f.reason == Reason.QUOTA_USED_UP) {
+                    if (!p.managesPauses && (f.reason == Reason.RATE_LIMITED || f.reason == Reason.QUOTA_USED_UP)) {
                         val wait = f.retryAfter ?: if (f.reason == Reason.QUOTA_USED_UP) QUOTA_PAUSE else RATE_PAUSE
                         pauses[p.id] = Pause(clock.now().plus(wait.toJavaDuration()), f)
                     }

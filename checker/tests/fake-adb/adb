@@ -69,7 +69,7 @@ case "$cmd" in
         echo '{"model":"gemini-9-flash","models":12,"ms":1840,"input":742,"output":96,"requests":1,"english":"Good morning, Senpai!"}' ;;
       "cat /sdcard/Android/data/"*"/M07-ocr-perf.json")
         if [ "$FAKE_OCR_KEEPS" = "1" ]; then a='[190.0,260.5,330.0,401.0]'; g=211.0; else a='[190.0,191.5,190.8,191.2]'; g=1.2; fi
-        echo "{\"pages\":4,\"rounds\":4,\"auto\":\"XNNPACK\",\"autoReadMs\":1210,\"cpuReadMs\":560,\"autoDetectMs\":250,\"cpuDetectMs\":310,\"blocks\":160,\"blocksDiffering\":0,\"startMb\":185.2,\"peakMb\":452.3,\"afterMb\":$a,\"growthMb\":$g}" ;;
+        echo "{\"pages\":4,\"rounds\":4,\"accelerator\":\"CPU\",\"readMs\":560,\"detectMs\":310,\"startMb\":185.2,\"peakMb\":452.3,\"afterMb\":$a,\"growthMb\":$g}" ;;
       "cat /sdcard/Android/data/"*"/M06-model.json")
         echo '{"source":"download","bytes":21143614,"downloadMs":5210,"host":"huggingface.co"}' ;;
       "cat /sdcard/Android/data/"*"/M06-ocr.json")
@@ -121,19 +121,22 @@ case "$cmd" in
           *StorageScreenDeviceTest) tests="storageScreenShowsModelsSettingsAndUsage downloadCheckAndDeleteTheSelftestModel" ;;
           *DetectionDeviceTest) tests="fixturePagesMeetPrecisionAndRecall aTallStripProcessesWithoutRunningOutOfMemory overlayShowsBoxesOnTheSamplePage" ;;
           *OcrDeviceTest) tests="fixturePagesAreReadInOrder theSeriesOverrideReversesTheOrder overlayReadsTheSamplePage" ;;
-          *OcrPerformanceDeviceTest) tests="acceleratorsAreComparedAndMemoryComesBack" ;;
+          *OcrPerformanceDeviceTest) tests="readingUsesTheFasterCpuAndMemoryComesBack" ;;
           *TranslationDeviceTest) tests="aKeyIsStoredEncryptedAndAppearsInNoFile offlineModeBlocksEverything translationScreenOpens geminiTranslatesWithTheSavedKey" ;;
           *ReadingOrderDeviceTest) tests="readingOrderIsChosenPerSeries" ;;
           *) tests="" ;;
         esac
         for t in $tests; do
           printf 'INSTRUMENTATION_STATUS: class=%s\nINSTRUMENTATION_STATUS: test=%s\nINSTRUMENTATION_STATUS_CODE: 1\n' "$cls" "$t"
+          if [ "$t" = "fixturePagesAreReadInOrder" ]; then printf 'INSTRUMENTATION_STATUS: mtlProgress=ppocr-v6s-manga: 5120 of 20648 KB\nINSTRUMENTATION_STATUS_CODE: 2\n'; fi
           printf 'INSTRUMENTATION_STATUS: class=%s\nINSTRUMENTATION_STATUS: test=%s\n' "$cls" "$t"
           if [ "$t" = "downloadCheckAndDeleteTheSelftestModel" ] && [[ "$s" != *"-e mtlNetwork true"* ]]; then
             printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: needs the network\nINSTRUMENTATION_STATUS_CODE: -4\n'
           elif [ "$t" = "geminiTranslatesWithTheSavedKey" ] && { [[ "$s" != *"-e mtlCloud true"* ]] || [ "$FAKE_CLOUD" != "1" ]; }; then
-            printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: no Gemini key saved in the app\nINSTRUMENTATION_STATUS_CODE: -4\n'
-          elif [ "$t" = "acceleratorsAreComparedAndMemoryComesBack" ] && [ "$FAKE_OCR_KEEPS" = "1" ]; then
+            why='no Gemini key saved in the app'
+            if [ "$FAKE_CLOUD" = "broke" ]; then why='no key can translate right now: key 1 PAYMENT_NEEDED, key 2 QUOTA_USED_UP'; fi
+            printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: %s\nINSTRUMENTATION_STATUS_CODE: -4\n' "$why"
+          elif [ "$t" = "readingUsesTheFasterCpuAndMemoryComesBack" ] && [ "$FAKE_OCR_KEEPS" = "1" ]; then
             printf 'INSTRUMENTATION_STATUS: stack=com.google.common.truth.AssertionErrorWithFacts: memory kept from the first to the last round\nINSTRUMENTATION_STATUS_CODE: -2\n'
           elif [ "$t" = "scanRealMihonFolderReadOnly" ] && [ "$FAKE_NO_MIHON" = "1" ]; then
             printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: no Mihon folder picked in the app yet\nINSTRUMENTATION_STATUS_CODE: -4\n'

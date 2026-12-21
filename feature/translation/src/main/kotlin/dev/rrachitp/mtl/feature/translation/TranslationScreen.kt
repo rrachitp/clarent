@@ -18,7 +18,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -36,6 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -53,10 +53,14 @@ import dev.rrachitp.mtl.core.model.HonorificPolicy
 import dev.rrachitp.mtl.translate.ProviderFailure
 import dev.rrachitp.mtl.translate.ProviderFailure.Reason
 import dev.rrachitp.mtl.translate.gemini.CheckOutcome
+import dev.rrachitp.mtl.translate.gemini.GeminiKey
 import dev.rrachitp.mtl.translate.gemini.GeminiModel
 import dev.rrachitp.mtl.translate.gemini.GeminiState
-import dev.rrachitp.mtl.translate.gemini.KeyStatus
 import java.text.NumberFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import dev.rrachitp.mtl.core.designsystem.R as DsR
 
 /** Settings > Translation (Hilt-backed). */
@@ -135,7 +139,7 @@ fun TranslationScreen(
         }
     }
     if (state.pickerOpen) ModelPicker(state, onEvent)
-    if (state.confirmDeleteKey) {
+    if (state.confirmDeleteKey != null) {
         AlertDialog(
             onDismissRequest = { onEvent(TranslationEvent.DismissDeleteKey) },
             title = { Text(stringResource(R.string.translation_key_delete_title)) },
@@ -154,35 +158,79 @@ private fun GeminiGroup(
     val g = state.gemini
     SettingsGroup(stringResource(R.string.translation_gemini_group)) {
         item { Note(stringResource(R.string.translation_gemini_explain), Modifier.padding(Tokens.spacing.l)) }
-        when (val k = g.key) {
-            is KeyStatus.Saved ->
-                item {
-                    Column(Modifier.testTag("key_saved")) {
-                        SettingsRow(
-                            title = stringResource(R.string.translation_key_title),
-                            subtitle = if (k.hint.isEmpty()) stringResource(R.string.translation_key_saved) else stringResource(R.string.translation_key_saved_hint, k.hint),
-                            icon = painterResource(DsR.drawable.ic_ms_shield),
-                        )
-                        if (!state.editingKey) {
-                            Buttons {
-                                OutlinedButton(onClick = { onEvent(TranslationEvent.ReplaceKey) }, modifier = Modifier.testTag("key_replace")) { Text(stringResource(R.string.translation_key_replace)) }
-                                OutlinedButton(onClick = { onEvent(TranslationEvent.AskDeleteKey) }, modifier = Modifier.testTag("key_delete")) { Text(stringResource(R.string.translation_action_delete)) }
-                            }
-                        }
-                    }
-                }
-
-            KeyStatus.Unreadable -> item { Problem(stringResource(R.string.translation_fail_key_unreadable), Modifier.padding(Tokens.spacing.l).testTag("key_unreadable")) }
-
-            KeyStatus.None -> Unit
-        }
-        if (g.key !is KeyStatus.Saved || state.editingKey) item { KeyField(state, onEvent) }
-        if (g.key is KeyStatus.Saved) {
+        if (g.unreadable) item { Problem(stringResource(R.string.translation_fail_key_unreadable), Modifier.padding(Tokens.spacing.l).testTag("key_unreadable")) }
+        if (g.hasKey) item { Keys(state, onEvent) }
+        if (!g.hasKey || state.addingKey) item { KeyField(state, onEvent) }
+        if (g.hasKey) {
             modelItem(state, onEvent)
             testItem(state, onEvent)
         }
     }
 }
+
+/** The keys in the order they are tried. Tapping one makes it the first; the rest are its backups. */
+@Composable
+private fun Keys(
+    state: TranslationUiState,
+    onEvent: (TranslationEvent) -> Unit,
+) {
+    val keys = state.gemini.keys
+    Column(Modifier.fillMaxWidth().padding(vertical = Tokens.spacing.m).testTag("keys")) {
+        Text(
+            stringResource(R.string.translation_keys_title),
+            Modifier.padding(horizontal = Tokens.spacing.l).semantics { heading() },
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Note(stringResource(if (keys.size > 1) R.string.translation_keys_several else R.string.translation_keys_one), Modifier.padding(horizontal = Tokens.spacing.l))
+        Column(Modifier.selectableGroup()) {
+            keys.forEachIndexed { i, k ->
+                Row(Modifier.fillMaxWidth().padding(start = Tokens.spacing.l, end = Tokens.spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                    Choice(
+                        title = stringResource(R.string.translation_key_name, k.hint),
+                        subtitle = keyStatus(k, first = i == 0),
+                        selected = i == 0,
+                        tag = "key_$i",
+                        modifier = Modifier.weight(1f),
+                        problem = k.rest != null,
+                    ) { onEvent(TranslationEvent.PreferKey(k.id)) }
+                    val delete = stringResource(R.string.translation_key_delete_desc, k.hint)
+                    TextButton(onClick = { onEvent(TranslationEvent.AskDeleteKey(k.id)) }, modifier = Modifier.semantics { contentDescription = delete }.testTag("key_${i}_delete")) {
+                        Text(stringResource(R.string.translation_action_delete))
+                    }
+                }
+            }
+        }
+        if (!state.addingKey) {
+            TextButton(onClick = { onEvent(TranslationEvent.AddKey) }, modifier = Modifier.padding(horizontal = Tokens.spacing.s).testTag("key_add")) { Text(stringResource(R.string.translation_key_add)) }
+        }
+    }
+}
+
+@Composable
+private fun keyStatus(
+    k: GeminiKey,
+    first: Boolean,
+): String = when (k.rest?.reason) {
+    null -> stringResource(
+        if (k.lastUsed) {
+            R.string.translation_key_last_used
+        } else if (first) {
+            R.string.translation_key_first
+        } else {
+            R.string.translation_key_backup
+        },
+    )
+
+    Reason.PAYMENT_NEEDED -> stringResource(R.string.translation_key_no_credit)
+
+    Reason.QUOTA_USED_UP -> stringResource(R.string.translation_key_quota, time(k.rest!!.until))
+
+    Reason.RATE_LIMITED -> stringResource(R.string.translation_key_rate, time(k.rest!!.until))
+
+    else -> stringResource(R.string.translation_key_refused)
+}
+
+private fun time(at: Instant): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(at.atZone(ZoneId.systemDefault()))
 
 /** The typed key lives only in this field: not in the saved instance state (which Android writes to disk) and not in the UI state. */
 @Composable
@@ -210,7 +258,7 @@ private fun KeyField(
                 Text(stringResource(if (saving) R.string.translation_key_saving else R.string.translation_key_save))
             }
             TextButton(onClick = { uri.openUri(KEY_PAGE) }, modifier = Modifier.testTag("key_get")) { Text(stringResource(R.string.translation_key_get)) }
-            if (state.editingKey && state.gemini.key is KeyStatus.Saved) TextButton(onClick = { onEvent(TranslationEvent.CancelReplace) }) { Text(stringResource(R.string.translation_action_cancel)) }
+            if (state.addingKey && state.gemini.hasKey) TextButton(onClick = { onEvent(TranslationEvent.CancelAdd) }) { Text(stringResource(R.string.translation_action_cancel)) }
         }
     }
 }
@@ -322,16 +370,18 @@ private fun Choice(
     subtitle: String?,
     selected: Boolean,
     tag: String,
+    modifier: Modifier = Modifier,
+    problem: Boolean = false,
     onPick: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = selected, role = Role.RadioButton, onClick = onPick).testTag(tag),
+        modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = selected, role = Role.RadioButton, onClick = onPick).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null)
         Column(Modifier.padding(start = Tokens.spacing.m, top = Tokens.spacing.xs, bottom = Tokens.spacing.xs)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (subtitle != null) Note(subtitle)
+            if (subtitle != null) if (problem) Problem(subtitle) else Note(subtitle)
         }
     }
 }

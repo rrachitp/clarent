@@ -47,10 +47,10 @@ function Invoke-MilestoneM05 {
     $shotDir = "/sdcard/Android/data/$pkg/files/checker"
     [void](Invoke-AdbShell $Ctx "rm -rf $shotDir")
 
-    # One instrumentation run for the class: it gets (or downloads) the detector once and removes it afterwards if it
-    # was not installed before. mtlNetwork lets it download from Hugging Face through the app.
+    # One instrumentation run for the class. A detector it downloads stays for the M06 and M07 tests; the last class that
+    # needs models (M07) removes everything the tests installed. mtlNetwork lets it download from Hugging Face through the app.
     $cls = 'dev.rrachitp.mtl.DetectionDeviceTest'
-    $res = Invoke-InstrumentedClass $Ctx $cls @{ mtlNetwork = 'true' }
+    $res = Invoke-InstrumentedClass $Ctx $cls @{ mtlNetwork = 'true'; mtlKeepModels = 'true' }
 
     # --- where the model came from ---
     $model = Get-M05Json $Ctx 'M05-model.json'

@@ -73,7 +73,7 @@ try {
     Assert ($r1.Text -match '\[PASS\] M06\.app\.screens\s+2 screenshots') 'M06 screenshots pulled'
     Assert ($r1.Text -match '\[PASS\] M07\.device\.key\s+encrypted by Android Keystore.*41 files searched') 'M07 key storage reported'
     Assert ($r1.Text -match '\[PASS\] M07\.device\.offline' -and $r1.Text -match '\[PASS\] M07\.device\.screen') 'M07 offline mode and Translation screen on the phone'
-    Assert ($r1.Text -match '\[PASS\] M07\.device\.ocr-accelerator\s+median per page over 4 pages x 4 rounds: reading 1210 ms on XNNPACK, 560 ms on CPU only') 'M07 reading speed compared'
+    Assert ($r1.Text -match '\[PASS\] M07\.device\.ocr-accelerator\s+median per page over 4 pages x 4 rounds on CPU: reading 560 ms, detection 310 ms') 'M07 reading speed compared'
     Assert ($r1.Text -match 'ocrReadCpuMs = 560' -and $r1.Text -match 'ocrTruePeakMb = 452[.,]3') 'M07 numbers recorded'
     Assert ($r1.Text -match '\[PASS\] M07\.device\.ocr-memory\s+PSS 185[.,]2 MB at the start.*growth 1[.,]2 MB') 'M07 memory over rounds reported'
     Assert ($r1.Text -match '\[SKIP\] M07\.cloud\.gemini\s+optional') 'the Gemini call is optional: skipped without -WithCloud, and the run is still ALL GOOD'
@@ -151,6 +151,17 @@ try {
     & pwsh -NoProfile -File $check -SkipInstall -WithCloud -NoOpen -NoPrompt -OutDir $d1i | Out-Host
     $t1i = Get-Content -Raw -Encoding UTF8 (Get-ChildItem $d1i -Filter '*-response-*.txt' | Select-Object -First 1).FullName
     Assert ($t1i -match '\[SKIP\] M07\.cloud\.gemini\s+no Gemini key saved' -and $t1i -match 'RESULT: ALL GOOD') '-WithCloud without a saved key says so'
+
+    # 1j) M07.fix.checker-progress: tests and downloads are shown while they run; keys without credit are not an app failure.
+    $env:FAKE_CLOUD = 'broke'
+    $d1j = Join-Path $out 'run1j'; New-Item -ItemType Directory -Path $d1j | Out-Null
+    $console = (& pwsh -NoProfile -File $check -SkipInstall -WithCloud -NoOpen -NoPrompt -OutDir $d1j | Out-String)
+    $env:FAKE_CLOUD = ''
+    $t1j = Get-Content -Raw -Encoding UTF8 (Get-ChildItem $d1j -Filter '*-response-*.txt' | Select-Object -First 1).FullName
+    Assert ($t1j -match '\[SKIP\] M07\.cloud\.gemini\s+Google refused every saved key, the app itself works: key 1 PAYMENT_NEEDED, key 2 QUOTA_USED_UP' -and $t1j -match 'RESULT: ALL GOOD') 'keys without credit are reported as an account problem'
+    Assert ($console -match 'running OcrDeviceTest on the phone' -and $console -match 'fixturePagesAreReadInOrder' -and $console -match 'OcrDeviceTest took') 'running tests are shown live'
+    Assert ($console -match 'ppocr-v6s-manga: 5120 of 20648 KB') 'download progress is shown live'
+    Assert ($t1j -match '\[PASS\] M06\.device\.cer') 'progress lines are not mistaken for a result'
 
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'

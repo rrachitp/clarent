@@ -77,9 +77,13 @@ then builds the next milestone and delivers its own manifest. Repeat.
 - **Translation (checker 1.7.0, M07):** `TranslationDeviceTest` stores a made-up key in the real Android Keystore and searches the
   app's files, logs and a crash file for it, and tries offline mode against Gemini and a model download. Your own key is never read
   out, changed or copied. `check.ps1 -WithCloud` also translates one line with the key saved in the app (about a thousand
-  tokens); without it `M07.cloud.gemini` is SKIP, which does not affect the verdict. `OcrPerformanceDeviceTest` reads 4 pages in
-  4 rounds on XNNPACK and on CPU only: `ocrReadXnnpackMs`, `ocrReadCpuMs`, `detectXnnpackMs`, `detectCpuMs`, `ocrTruePeakMb`,
-  `ocrKeptGrowthMb` (fails at 48 MB kept).
+  tokens); without it `M07.cloud.gemini` is SKIP, which does not affect the verdict. If Google refuses every
+  saved key (no credit, limit), the claim is SKIP with that reason. `OcrPerformanceDeviceTest` reads 4 pages in 4 rounds and checks
+  that the faster CPU provider is used: `ocrReadCpuMs`, `detectCpuMs`, `ocrTruePeakMb`, `ocrKeptGrowthMb` (fails at 48 MB kept).
+- **Live progress and downloads (checker 1.7.1):** the console shows each running test with its time and download progress, so a
+  quiet minute is visible as what it is. Models a test needs are downloaded once per run, kept for the next classes and
+  removed at the end (also after a run that was stopped). A download without progress for 25 s is started again; a failed one
+  reports its state changes, reasons and the phone's network.
 - **Verdict (checker 1.4.0):** a skipped phone check of *any* milestone in the run (not only the newest) gives
   NOT VERIFIED, because an untested earlier claim is not a pass either.
 - **Baselines:** each run saves its numbers to `checker/baselines/` on your PC. The next run compares memory,

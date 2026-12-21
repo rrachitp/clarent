@@ -31,6 +31,7 @@
     <string name="model_progress">%1$s of %2$s</string>
     <string name="model_waiting_wifi">Waiting for Wi-Fi. Turn off \"Download on Wi-Fi only\" to use mobile data.</string>
     <string name="model_waiting_network">Waiting for a network connection.</string>
+    <string name="model_retrying_soon">Trying again shortly (attempt %1$d).</string>
     <string name="model_retrying">Connection problem. Trying again shortly (attempt %1$d).</string>
     <string name="model_update_available">Version %1$s is available.</string>
 

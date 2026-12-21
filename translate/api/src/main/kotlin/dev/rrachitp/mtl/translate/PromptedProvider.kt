@@ -22,6 +22,9 @@ sealed interface Generation {
 interface TextModel {
     val id: String
 
+    /** See [TranslationProvider.managesPauses]. */
+    val managesPauses: Boolean get() = false
+
     suspend fun generate(prompt: ModelPrompt): Generation
 }
 
@@ -30,6 +33,7 @@ class PromptedProvider(
     private val model: TextModel,
 ) : TranslationProvider {
     override val id: String get() = model.id
+    override val managesPauses: Boolean get() = model.managesPauses
 
     override suspend fun translate(request: TranslationRequest): TranslationResult {
         if (request.bubbles == 0) return TranslationResult.Success(Translation(emptyMap()), id, TokenUsage())

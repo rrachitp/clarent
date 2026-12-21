@@ -47,9 +47,9 @@ function Invoke-MilestoneM06 {
     $shotDir = "/sdcard/Android/data/$($Ctx.Package)/files/checker"
     [void](Invoke-AdbShell $Ctx "rm -rf $shotDir")
 
-    # One run for the class: it gets (or downloads) the two models once and removes the ones it installed afterwards.
+    # One run for the class: it gets (or downloads) the two models once; M07 removes the ones the tests installed.
     $cls = 'dev.rrachitp.mtl.OcrDeviceTest'
-    $res = Invoke-InstrumentedClass $Ctx $cls @{ mtlNetwork = 'true' }
+    $res = Invoke-InstrumentedClass $Ctx $cls @{ mtlNetwork = 'true'; mtlKeepModels = 'true' }
     $main = 'fixturePagesAreReadInOrder'
 
     # --- where the OCR model came from ---

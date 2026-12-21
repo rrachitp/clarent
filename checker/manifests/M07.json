@@ -75,13 +75,33 @@
     },
     {
       "id": "M07.screens.matrix",
-      "story": "7 new M07 screens on phone, foldable and tablet in light, dark and pure black at 100% and 200% font, no clipped text",
-      "check": "CI: ScreenshotMatrixTest (126 renders)"
+      "story": "8 new M07 screens on phone, foldable and tablet in light, dark and pure black at 100% and 200% font, no clipped text",
+      "check": "CI: ScreenshotMatrixTest (144 renders)"
     },
     {
       "id": "M07.ci.emulator",
       "story": "M07 device tests on emulators API 31 + 36",
       "check": "CI: TranslationDeviceTest, OcrPerformanceDeviceTest"
+    },
+    {
+      "id": "M07.fix.keys",
+      "story": "Several Gemini keys: when one is out of credit, over its limit or refused, it rests and the next takes over; tapping a key puts it first; a key saved by the first M07 build is kept",
+      "check": "CI: GeminiProviderTest, TranslationScreenTest"
+    },
+    {
+      "id": "M07.fix.download-stall",
+      "story": "Downloads retry short hiccups within seconds and say why they wait; a checker run downloads each model once, restarts a download without progress, and reports what happened instead of a bare timeout",
+      "check": "CI: QuickRetriesTest; emulator tests"
+    },
+    {
+      "id": "M07.fix.cpu-models",
+      "story": "Detection and reading use the plain CPU provider, which the S25 measured as faster",
+      "check": "CI: ModelManifestTest, ModelRuntimeTest"
+    },
+    {
+      "id": "M07.fix.checker-progress",
+      "story": "The checker shows each running test and download progress live, and reports missing Gemini credit as an account problem",
+      "check": "CI: FakeDevice.Tests.ps1"
     },
     {
       "id": "M07.fix.string-names",
@@ -112,8 +132,14 @@
       "needsDevice": true
     },
     {
+      "id": "M07.fix.failed-download-cleared",
+      "story": "Deleting a model also clears its failed download (the offline test of the first M07 run left one behind, which broke the M04 download check in every later run)",
+      "check": "instrumented: StorageScreenDeviceTest#downloadCheckAndDeleteTheSelftestModel",
+      "needsDevice": true
+    },
+    {
       "id": "M07.device.ocr-accelerator",
-      "story": "Open question a) from the M06 run: reading time on XNNPACK against CPU only, measured on the same pages in alternating rounds",
+      "story": "Reading and detection run on the faster accelerator (CPU), with times per page",
       "check": "instrumented: OcrPerformanceDeviceTest (numbers)",
       "needsDevice": true
     },

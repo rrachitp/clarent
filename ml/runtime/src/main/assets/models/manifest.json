@@ -29,6 +29,7 @@
       "licenceUrl": "https://huggingface.co/ogkalu/comic-text-and-bubble-detector/blob/16e8a622f91fabc6b5b65c96d32d1183f8843546/README.md",
       "minRamMb": 2048,
       "memoryMb": 256,
+      "fasterOnCpu": true,
       "source": "ogkalu/comic-text-and-bubble-detector (RT-DETR-v2, int8 v4-s) at Hugging Face revision 16e8a62; finds speech bubbles, text in bubbles and text outside bubbles (ADR 0009)"
     },
     {
@@ -44,6 +45,7 @@
       "licenceUrl": "https://huggingface.co/fumetodev/PP-OCRv6_small_rec_manga_ONNX/blob/1ef01f78c59f6f66389c9722fd2d0ab761680ea9/README.md",
       "minRamMb": 2048,
       "memoryMb": 192,
+      "fasterOnCpu": true,
       "source": "PaddlePaddle PP-OCRv6 small text recognition, fine-tuned on manga by fumetodev, at Hugging Face revision 1ef01f7; reads one line of Japanese, simplified or traditional Chinese (ADR 0010)"
     }
   ]

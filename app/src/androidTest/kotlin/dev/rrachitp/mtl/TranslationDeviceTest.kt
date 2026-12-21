@@ -27,7 +27,6 @@ import dev.rrachitp.mtl.ml.runtime.download.DownloadFailure
 import dev.rrachitp.mtl.ml.runtime.download.DownloadState
 import dev.rrachitp.mtl.translate.ProviderFailure
 import dev.rrachitp.mtl.translate.gemini.CheckOutcome
-import dev.rrachitp.mtl.translate.gemini.KeyStatus
 import dev.rrachitp.mtl.ui.AppEntryPoint
 import dev.rrachitp.mtl.ui.MainActivity
 import kotlinx.coroutines.flow.first
@@ -114,7 +113,7 @@ class TranslationDeviceTest {
             compose.saveScreenshot("M07-offline")
 
             // Not saved: the key is refused before anything is sent.
-            val failure = runBlocking { entry.gemini().saveKey("checker-key-that-does-not-exist-000") }
+            val failure = runBlocking { entry.gemini().addKey("checker-key-that-does-not-exist-000") }
             assertThat(failure?.reason).isEqualTo(ProviderFailure.Reason.OFFLINE)
             if (!wasInstalled && online()) {
                 val state =
@@ -148,8 +147,8 @@ class TranslationDeviceTest {
     fun translationScreenOpens() {
         compose.openSettings()
         compose.openCategory("translation")
-        val saved = runBlocking { entry.gemini().state.first() }.key is KeyStatus.Saved
-        compose.waitForTag(if (saved) "key_saved" else "key_field", timeoutMs = 10_000)
+        val saved = runBlocking { entry.gemini().state.first() }.hasKey
+        compose.waitForTag(if (saved) "keys" else "key_field", timeoutMs = 10_000)
         // The end of a real key would be in the picture, so the screenshot is only taken without one.
         if (!saved) compose.saveScreenshot("M07-translation")
         compose.onNodeWithTag("translation_list").performScrollToNode(hasTestTag("use_total"))
@@ -161,10 +160,15 @@ class TranslationDeviceTest {
     @Test
     fun geminiTranslatesWithTheSavedKey() {
         assumeTrue("run the checker with -WithCloud to use Gemini", InstrumentationRegistry.getArguments().getString("mtlCloud") == "true")
-        assumeTrue("no Gemini key saved in the app (Settings > Translation)", runBlocking { entry.gemini().state.first() }.key is KeyStatus.Saved)
-        assertThat(runBlocking { entry.gemini().refreshModels() }).isNull()
+        assumeTrue("no Gemini key saved in the app (Settings > Translation)", runBlocking { entry.gemini().state.first() }.hasKey)
+        // Credit, limits and a refused key are about the Google account, not the app: said in words, not a failure (M07.fix.cloud-account).
+        runBlocking { entry.gemini().refreshModels() }?.let { assumeTrue("Google: ${it.reason}", it.reason !in ACCOUNT) }
         val listed = runBlocking { entry.gemini().state.first() }.models
         val r = runBlocking { entry.geminiCheck().run(HonorificPolicy.KEEP) }
+        if (r is CheckOutcome.Fails && r.failure.reason in ACCOUNT) {
+            val keys = runBlocking { entry.gemini().state.first() }.keys
+            assumeTrue("no key can translate right now: " + keys.joinToString { "key ${keys.indexOf(it) + 1} ${it.rest?.reason ?: r.failure.reason}" }, false)
+        }
         assertWithMessage("$r").that(r).isInstanceOf(CheckOutcome.Works::class.java)
         r as CheckOutcome.Works
         assertThat(r.english.lowercase()).contains("morning")
@@ -173,6 +177,14 @@ class TranslationDeviceTest {
 
     private companion object {
         const val SELFTEST = "selftest-matmul"
+        val ACCOUNT =
+            setOf(
+                ProviderFailure.Reason.PAYMENT_NEEDED,
+                ProviderFailure.Reason.QUOTA_USED_UP,
+                ProviderFailure.Reason.RATE_LIMITED,
+                ProviderFailure.Reason.BAD_KEY,
+                ProviderFailure.Reason.NOT_ALLOWED,
+            )
         const val MAX_FILE = 20L * 1024 * 1024
     }
 }
