@@ -29,6 +29,7 @@ function Invoke-MilestoneM05 {
         'M05.ui.overlay'         = 'OverlayTest + AppShell wiring (Settings > Advanced > Detection overlay)'
         'M05.screens.matrix'     = 'ScreenshotMatrixTest (4 new M05 screens x 18 = 72 renders, no clipped text)'
         'M05.ci.emulator'        = 'Emulator tests API 31 + 36 (DetectionDeviceTest with the detector from the test APK)'
+        'M05.fix.overlay-test-scroll' = 'Emulator tests API 31 + 36 (DetectionDeviceTest#overlayShowsBoxesOnTheSamplePage checks the result before scrolling)'
         'M05.checker.m05'        = 'FakeDevice.Tests.ps1 runs 1 + 2 (M05 numbers, metric and memory failures)'
     }
     foreach ($id in $ciProven.Keys) {

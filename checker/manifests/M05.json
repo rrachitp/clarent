@@ -82,6 +82,11 @@
       "id": "M05.app.screens",
       "story": "[device] Overlay screenshot pulled into the evidence zip",
       "check": "checker: pulls M05-*.png"
+    },
+    {
+      "id": "M05.fix.overlay-test-scroll",
+      "story": "Fix: the overlay device test checks the result line before scrolling to the page (API 36 dropped the off-screen line from the lazy list)",
+      "check": "CI: emulator jobs API 31 + 36"
     }
   ]
 }

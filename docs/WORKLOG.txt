@@ -30,6 +30,18 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-21 11:50] Note: M05 CI run 50737549154 (commit b178080): every job green except Emulator tests (API 36):
+  DetectionDeviceTest#overlayShowsBoxesOnTheSamplePage could not find overlay_result. Read from the
+  emulator-reports-api36 artifact: all other device tests passed on API 31 and 36 (incl. the detector metrics and the
+  1080x20000 strip on the emulator); the overlay itself showed its result. Cause (test bug): the test scrolled the
+  lazy list down to the page image before checking the result line, and the list dropped the off-screen line.
+  - Fix delivered as apply_M05fix.ps1 (+ M05fix.patch): check the result line first, then scroll and screenshot.
+    New claim M05.fix.overlay-test-scroll (CI-proven); M05 manifest now has 17 claims.
+  - b178080 has the same content as the sandbox build (only the executable bit of two scripts differs).
+  - User action: run apply_M05fix.ps1, wait for CI, then checker\check.ps1, upload the response file.
+
+------------------------------------------------------------
+
 [2026-12-21 03:40] Chat: M05 Text and bubble detection (continue Clarent)
 Milestone: M05 (built and delivered; waiting for CI green + checker 1.5.0 ALL GOOD on the S25)
 Verified previous chat: yes (clarent-response-M04-2026-12-21_0156.txt, commit ae38623, CI run 50673821392,

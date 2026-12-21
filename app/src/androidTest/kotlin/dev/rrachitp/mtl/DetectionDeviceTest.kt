@@ -203,10 +203,11 @@ class DetectionDeviceTest {
         compose.waitForTag("screen_detection_overlay")
         compose.onNodeWithTag("overlay_sample_manga").performClick()
         compose.waitUntil(OVERLAY_TIMEOUT_MS) { compose.onAllNodes(hasTestTag("overlay_result")).fetchSemanticsNodes().isNotEmpty() }
+        // Check the result line first: scrolling down to the page lets the lazy list drop it (seen on API 36).
+        compose.onNodeWithTag("overlay_result").assert(hasText("bubbles", substring = true))
         compose.onNodeWithTag("overlay_list").performScrollToNode(hasTestTag("overlay_page"))
         compose.onNodeWithTag("overlay_page").assertExists()
         compose.saveScreenshot("M05-overlay")
-        compose.onNodeWithTag("overlay_result").assert(hasText("bubbles", substring = true))
     }
 
     companion object {
