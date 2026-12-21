@@ -32,3 +32,8 @@ fetch() {
 fetch detector-v4-s_int8.onnx \
   https://huggingface.co/ogkalu/comic-text-and-bubble-detector/resolve/16e8a622f91fabc6b5b65c96d32d1183f8843546/detector-v4-s_int8.onnx \
   5fe9e4f576e49d4e7e8b0e029d6d3cdc252abd4694113e1cae120e62c931ea79
+
+# OCR (keep in step with the manifest entry ppocr-v6s-manga)
+fetch ppocr-rec-v6-small-manga.onnx \
+  https://huggingface.co/fumetodev/PP-OCRv6_small_rec_manga_ONNX/resolve/1ef01f78c59f6f66389c9722fd2d0ab761680ea9/ppocr-rec-v6-small-manga.onnx \
+  c5cc5038a98c3df3e2d37de5716f603e2b0bcd3536c74078fdd91876a48a25ef

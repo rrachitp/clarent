@@ -3,7 +3,7 @@
     <string name="advanced_title">Advanced</string>
     <string name="advanced_devtools_group">Developer tools</string>
     <string name="advanced_overlay">Detection overlay</string>
-    <string name="advanced_overlay_summary">See the speech bubbles and text the detector finds on a page</string>
+    <string name="advanced_overlay_summary">See the speech bubbles and text found on a page, and read them</string>
     <string name="advanced_more_later">Logs and diagnostics arrive in a later update.</string>
 
     <string name="overlay_title">Detection overlay</string>
@@ -37,4 +37,19 @@
     <string name="overlay_error_image">This file is not an image the app can open, or it is too large.</string>
     <string name="overlay_error_read">The page could not be read.</string>
     <string name="overlay_error_memory">Not enough free memory right now: %1$s</string>
+    <string name="overlay_read">Read the text</string>
+    <string name="overlay_reading_running">Reading… text %1$d of %2$d</string>
+    <string name="overlay_reading_no_model_title">Text recognition is not downloaded</string>
+    <string name="overlay_reading_no_model_unknown">The model list has no text recognition model. Check Settings &gt; Storage.</string>
+    <string name="overlay_reading_failed_title">Reading did not finish</string>
+    <string name="overlay_reading_result">%1$s · %2$s</string>
+    <string name="overlay_reading_stats">%1$d texts · %2$d ms · %3$s</string>
+    <string name="overlay_reading_line">%1$d. %2$s (%3$d%%)</string>
+    <string name="overlay_lang_japanese">Japanese</string>
+    <string name="overlay_lang_simplified">Simplified Chinese</string>
+    <string name="overlay_lang_traditional">Traditional Chinese</string>
+    <string name="overlay_lang_unknown">Language not clear</string>
+    <string name="overlay_order_rtl">read right to left</string>
+    <string name="overlay_order_ltr">read left to right</string>
+    <string name="overlay_order_ttb">read top to bottom</string>
 </resources>

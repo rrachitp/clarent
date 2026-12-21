@@ -11,9 +11,9 @@ text (OCR), translates whole pages with context (Gemini or an on-device model), 
 the English in the bubbles and saves the result as a new CBZ in Mihon's **Local source**, where you read it
 like any other series.
 
-> **Status: early development (milestone M05 of 15).** The app reads your Mihon folder and shows its downloads in a
-> Library, can download, verify and run on-device models, and finds speech bubbles and text on a page (Settings >
-> Advanced > Detection overlay); translation arrives in later milestones. See the [roadmap](docs/ROADMAP.md).
+> **Status: early development (milestone M06 of 15).** The app reads your Mihon folder and shows its downloads in a
+> Library, can download, verify and run on-device models, finds speech bubbles and reads their text in
+> reading order (Settings > Advanced > Detection overlay); translation arrives in later milestones. See the [roadmap](docs/ROADMAP.md).
 
 ## Screenshots
 
@@ -32,7 +32,7 @@ Phone screenshots for this README are added once the M03 checker run has taken t
 | Reads Mihon downloads safely (CBZ + image folders, hostile archives refused), Library with search/sort/filter, Series screen | ✅ M03 |
 | Model manager: verified, resumable downloads (Wi-Fi only option), storage screen; ONNX Runtime with XNNPACK/CPU fallback and a memory budget | ✅ M04 |
 | Bubble and text detection (manga pages and tall manhua/webtoon strips, tiled), detection overlay | ✅ M05 |
-| OCR (JP + CN, vertical text), reading order | ⏳ M06 |
+| OCR (Japanese, simplified and traditional Chinese; vertical text, furigana), language detection, reading order with a per-series choice | ✅ M06 |
 | Translation: Gemini (your key + live model picker) and on-device LLM | ⏳ M07–M08 |
 | Text removal, typesetting, CBZ export to Mihon Local source | ⏳ M09–M10 |
 | Background queue, auto-translate, review editor, glossary | ⏳ M11–M13 |
@@ -82,7 +82,9 @@ feature/more/        More tab
 feature/devtools/    Settings > Advanced: detection overlay (developer tool)
 ml/runtime/          Model list, verified downloads, ONNX Runtime sessions, memory budget
 ml/detect/           Bubble/text detector: tiling, post-processing, metrics
-tools/fixtures/      Script that draws the detection fixture pages with their true boxes
+ml/ocr/              Line finding, text recognition, language detection, reading order
+tools/fixtures/      Scripts that draw the detection and OCR fixture pages with their true boxes and text
+tools/ocr/           Writes the recogniser's dictionary and the character tables
 feature/settings/    Settings and Appearance screens
 build-logic/         Gradle convention plugins, brand guard
 checker/             PowerShell output checker (setup, check, milestone checks, manifests, fake-adb tests)
@@ -105,6 +107,10 @@ brand.properties     The app's public name and ids (rename here)
   accuracy (ADR 0009); CI runs the real model on a fixture set every push and the checker repeats it on the phone.
   Fixture numbers (synthetic pages, sandbox CPU): bubbles precision 0.971 / recall 0.986, text in bubbles 1.000 /
   0.986, text outside bubbles (sound effects) 1.000 / 0.455.
+- **Tuned and held-out numbers are kept apart.** The recogniser won a comparison of six models (ADR 0010). On 30 synthetic
+  pages that were not used for tuning, the whole path (detect, find lines, read, order) got 0.72% of the characters
+  wrong (Japanese 0.22%, simplified Chinese 0.69%, traditional Chinese 1.63%) and every pair of bubbles in the right order (sandbox CPU).
+  Real scans are harder and are measured in M15.
 - **Modern stack only.** AGP 9 with built-in Kotlin, Compose BOM 2026.12, Hilt, Material 3 adaptive navigation;
   versions are checked at the start of every milestone. Trade-offs are recorded in [docs/adr](docs/adr).
 

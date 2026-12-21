@@ -1,12 +1,21 @@
 package dev.rrachitp.mtl.feature.devtools
 
 import com.google.common.truth.Truth.assertThat
+import dev.rrachitp.mtl.core.model.ReadingDirection
+import dev.rrachitp.mtl.core.model.TextLanguage
 import dev.rrachitp.mtl.ml.detect.Box
 import dev.rrachitp.mtl.ml.detect.Bubble
 import dev.rrachitp.mtl.ml.detect.DetectionStats
 import dev.rrachitp.mtl.ml.detect.PageDetection
 import dev.rrachitp.mtl.ml.detect.TextKind
 import dev.rrachitp.mtl.ml.detect.TextRegion
+import dev.rrachitp.mtl.ml.ocr.OcrOutcome
+import dev.rrachitp.mtl.ml.ocr.OcrStats
+import dev.rrachitp.mtl.ml.ocr.PageText
+import dev.rrachitp.mtl.ml.ocr.ScriptCounts
+import dev.rrachitp.mtl.ml.ocr.TextBlock
+import dev.rrachitp.mtl.ml.ocr.TextLine
+import dev.rrachitp.mtl.ml.runtime.session.Accelerator
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -39,6 +48,17 @@ class OverlayTest {
         assertThat(r.count(OverlayKind.DIALOGUE)).isEqualTo(3)
         assertThat(r.count(OverlayKind.FREE)).isEqualTo(2)
         assertThat(r.totalMs).isEqualTo(310)
+    }
+
+    @Test
+    fun readTextIsNumberedInReadingOrder() {
+        val block = TextBlock(0, 4, 1, TextKind.DIALOGUE, Box(0f, 0f, 10f, 10f), true, listOf(TextLine(Box(5f, 0f, 10f, 10f), "昨日の", 0.99f), TextLine(Box(0f, 0f, 5f, 10f), "約束", 0.97f)), 0.982f)
+        val page = PageText(100, 140, listOf(block, block.copy(order = 1)), TextLanguage.JAPANESE, ReadingDirection.RIGHT_TO_LEFT, ScriptCounts(kana = 2), OcrStats(2, 0, 4, 1, 2, 3, 400))
+        val r = OverlayReading.Done.from(OcrOutcome.Done(page, "m", Accelerator.CPU, 5))
+        assertThat(r.texts.map { it.number }).containsExactly(1, 2).inOrder()
+        assertThat(r.texts.first().text).isEqualTo("昨日の約束")
+        assertThat(r.texts.first().confidence).isEqualTo(98)
+        assertThat(r.ranOn).isEqualTo("m on CPU")
     }
 
     @Test

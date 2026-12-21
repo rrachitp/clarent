@@ -10,6 +10,7 @@ import dev.rrachitp.mtl.core.model.FolderAccess
 import dev.rrachitp.mtl.core.model.LibraryPrefs
 import dev.rrachitp.mtl.core.model.MihonFolderKind
 import dev.rrachitp.mtl.core.model.MihonFolderSettings
+import dev.rrachitp.mtl.core.model.ReadingChoice
 import dev.rrachitp.mtl.core.model.ScanFailure
 import dev.rrachitp.mtl.core.model.ScanState
 import dev.rrachitp.mtl.core.storage.tree.DocTree
@@ -80,6 +81,30 @@ class LibraryRepositoryTest {
         assertThat(third.chapters).isEqualTo(8)
         assertThat(db.library().chapterCount()).isEqualTo(8)
         assertThat(repo.series.first().first().chapterCount).isEqualTo(2)
+    }
+
+    /** M06: the override is per series and outlives rescans, even when the series was gone in between. */
+    @Test
+    fun readingOrderIsKeptPerSeriesAcrossRescans() = runBlocking {
+        val root = FakeMihonLibrary.create(tmp.newFolder("Mihon"))
+        val repo = repo()
+        repo.setFolder(root.toURI().toString())
+        repo.scanNow()
+        val first = repo.series.first().first()
+        assertThat(first.reading).isEqualTo(ReadingChoice.AUTO)
+        repo.setReading(first.id, ReadingChoice.LEFT_TO_RIGHT)
+        repo.scanNow()
+        assertThat(repo.series.first().map { it.reading }).containsExactly(ReadingChoice.LEFT_TO_RIGHT, ReadingChoice.AUTO, ReadingChoice.AUTO, ReadingChoice.AUTO).inOrder()
+        assertThat(repo.series(first.id).first()?.reading).isEqualTo(ReadingChoice.LEFT_TO_RIGHT)
+
+        val dir = File(root, "downloads/MangaDex (JA)/Series 00")
+        val away = File(tmp.root, "away")
+        assertThat(dir.renameTo(away)).isTrue()
+        repo.scanNow()
+        assertThat(repo.series.first()).hasSize(3)
+        assertThat(away.renameTo(dir)).isTrue()
+        repo.scanNow()
+        assertThat(repo.series.first().first { it.title == first.title }.reading).isEqualTo(ReadingChoice.LEFT_TO_RIGHT)
     }
 
     @Test

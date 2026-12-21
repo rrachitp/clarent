@@ -1,0 +1,14 @@
+# Third-party data and models
+
+Libraries are listed in `gradle/libs.versions.toml`. This page covers data and models that are not libraries.
+
+| What | Where it is used | Source | Licence |
+|---|---|---|---|
+| Recogniser dictionary `ppocrv6_dict.txt` | bundled in the app (`:ml:ocr`) | PaddleOCR, `PaddlePaddle/PP-OCRv6_small_rec_onnx` | Apache-2.0 |
+| Simplified/traditional/Japanese character lists `variants.txt` | bundled in the app (`:ml:ocr`), derived | OpenCC dictionaries | Apache-2.0 |
+| Material Symbols icons | bundled in the app (`:core:designsystem`) | Google | Apache-2.0 |
+| Text and bubble detector `comic-detector-v4s` | downloaded by the user | `ogkalu/comic-text-and-bubble-detector` | Apache-2.0 |
+| Text recognition `ppocr-v6s-manga` | downloaded by the user | `fumetodev/PP-OCRv6_small_rec_manga_ONNX`, based on PaddleOCR | Apache-2.0 |
+
+The fixture pages in `core/fixtures` are our own drawings. The fonts used to draw them (Noto CJK and Google Fonts, SIL OFL
+1.1) are not in the repo. Apache-2.0: <https://www.apache.org/licenses/LICENSE-2.0>.

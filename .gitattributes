@@ -8,6 +8,7 @@ checker/tests/fake-adb/adb text eol=lf
 checker/tests/fake-adb/gh text eol=lf
 *.jar binary
 *.png binary
+*.jpg binary
 *.webp binary
 checker/tests/fixtures/*.txt text eol=lf
 *.keystore binary

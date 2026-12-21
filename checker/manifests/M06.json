@@ -1,0 +1,117 @@
+{
+  "milestone": "M06",
+  "chatDate": "2026-12-21",
+  "commit": "made on the PC by apply_M06.ps1",
+  "claims": [
+    {
+      "id": "M06.model.pinned",
+      "story": "ADR 0010: text recognition uses PP-OCRv6 small, fine-tuned on manga (Apache-2.0, 21.1 MB), listed in the model manifest at a pinned Hugging Face revision with its SHA-256; CI's test-model script fetches the same file",
+      "check": "CI: ModelManifestTest#ocrEntryIsPinnedAndMatchesTheTestModelScript"
+    },
+    {
+      "id": "M06.recognizer",
+      "story": "Text line recognition through ONNX Runtime: 48 px high line in, greedy CTC decoding with the bundled 18 708-character dictionary, vertical lines turned a quarter",
+      "check": "CI: RecognizerTest"
+    },
+    {
+      "id": "M06.lines",
+      "story": "Lines are found inside each detected region for vertical and horizontal text; furigana, bubble outlines, artwork and screentone are left out; light text on dark works; evenly spaced blocks are read both ways",
+      "check": "CI: LineFinderTest"
+    },
+    {
+      "id": "M06.page-reader",
+      "story": "Lines grouped into bubbles: one block per region with its lines, boxes and confidence, in reading order; empty, unsure or textured regions (detector false alarms) are dropped; memory budget and cancellation respected",
+      "check": "CI: PageReaderTest"
+    },
+    {
+      "id": "M06.reading-order",
+      "story": "AC (reading-order tests pass): panels found from the gutters, then bubbles inside them, right to left, left to right or downwards; every fixture layout ordered correctly",
+      "check": "CI: ReadingOrderTest"
+    },
+    {
+      "id": "M06.reading.rules",
+      "story": "Reading direction is automatic (strip, language, vertical or horizontal text) and a series override always wins",
+      "check": "CI: ReadingRulesTest"
+    },
+    {
+      "id": "M06.language",
+      "story": "Language detection: Japanese, simplified and traditional Chinese, with the source's language as a hint for short text",
+      "check": "CI: LanguageDetectorTest"
+    },
+    {
+      "id": "M06.fixtures",
+      "story": "OCR fixture set (own work): 10 pages in Japanese, simplified and traditional Chinese, 8 typefaces, furigana, irregular panel layouts, a strip and two degraded scans, drawn with true text, line boxes, panels and order by tools/fixtures/ocr_pages.py",
+      "check": "CI: OcrAccuracyTest (reads them)"
+    },
+    {
+      "id": "M06.cer.ci",
+      "story": "AC (character error rate measured per language): the real detector and recogniser on the CI JVM, at most 5% per language, every bubble pair in order; numbers in the ocr-metrics artifact",
+      "check": "CI: OcrAccuracyTest"
+    },
+    {
+      "id": "M06.db.series-setting",
+      "story": "The reading order is stored per series (database version 2, migrated from 1) and survives rescans and the series being removed and downloaded again",
+      "check": "CI: DatabaseMigrationTest + LibraryRepositoryTest"
+    },
+    {
+      "id": "M06.ui.reading-order",
+      "story": "The Series screen shows the reading order in use and a dialog changes it",
+      "check": "CI: LibraryScreenTest#readingOrderCanBeOverridden"
+    },
+    {
+      "id": "M06.ui.overlay-read",
+      "story": "Detection overlay: Read the text lists the page's text in reading order, numbered as on the page, with language, direction, confidence and time, and says so when the model is not downloaded",
+      "check": "CI: OverlayTest + ScreenshotMatrixTest"
+    },
+    {
+      "id": "M06.screens.matrix",
+      "story": "Screenshot matrix: overlay with text read, reading states, reading order choice on phone/foldable/tablet x light/dark/pure black x font 100%/200%, no clipped text",
+      "check": "CI: ScreenshotMatrixTest"
+    },
+    {
+      "id": "M06.ci.emulator",
+      "story": "OCR and reading order device tests on emulators API 31 + 36 (models installed from the test APK, no network)",
+      "check": "CI: emulator jobs"
+    },
+    {
+      "id": "M06.checker.m06",
+      "story": "Checker 1.6.0: M06.ps1 reads the OCR JSON, records ocrCerJaPct, ocrCerHansPct, ocrCerHantPct, ocrCerAllPct, ocrOrderPct, ocrMsPerPage, ocrPssGrowthMb, ocrDownloadMs; fails above 5% errors or below 98% order",
+      "check": "CI: FakeDevice.Tests.ps1 runs 1 + 2"
+    },
+    {
+      "id": "M06.device.model",
+      "story": "[device] The text recognition model is downloaded on the phone from its pinned URL through the app (SHA-256 checked), or is already installed; a model the test installed is removed afterwards",
+      "check": "instrumented:OcrDeviceTest (setup)"
+    },
+    {
+      "id": "M06.device.cer",
+      "story": "[device] AC: character error rate per language on the fixture set through the app's own path on the phone, with time per page and memory",
+      "check": "instrumented:OcrDeviceTest#fixturePagesAreReadInOrder"
+    },
+    {
+      "id": "M06.device.order",
+      "story": "[device] AC: bubbles in reading order, language and direction right on every fixture page on the phone",
+      "check": "instrumented:OcrDeviceTest#fixturePagesAreReadInOrder"
+    },
+    {
+      "id": "M06.device.override",
+      "story": "[device] A left-to-right override reverses the order of the same page",
+      "check": "instrumented:OcrDeviceTest#theSeriesOverrideReversesTheOrder"
+    },
+    {
+      "id": "M06.device.overlay",
+      "story": "[device] Detection overlay > Read the text on the sample manga page",
+      "check": "instrumented:OcrDeviceTest#overlayReadsTheSamplePage"
+    },
+    {
+      "id": "M06.device.reading-choice",
+      "story": "[device] The reading order of a series is changed on its screen and saved",
+      "check": "instrumented:ReadingOrderDeviceTest#readingOrderIsChosenPerSeries"
+    },
+    {
+      "id": "M06.app.screens",
+      "story": "[device] Two M06 screenshots pulled into the evidence zip",
+      "check": "checker: pulls M06-*.png"
+    }
+  ]
+}

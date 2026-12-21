@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -156,6 +157,10 @@ fun DetectionOverlayScreen(
             if (result != null) {
                 item(key = "toggles") { Toggles(state, onEvent) }
             }
+            // The result goes above the page: a long strip would push it far down.
+            if (result != null) {
+                item(key = "reading") { ReadingBlock(state.reading, onEvent, onOpenStorage) }
+            }
             if (state.image != null) {
                 item(key = "image") { PageWithBoxes(state, result) }
             }
@@ -277,6 +282,7 @@ private fun PageWithBoxes(
         } else {
             stringResource(R.string.overlay_image_desc, result.count(OverlayKind.BUBBLE), result.count(OverlayKind.DIALOGUE), result.count(OverlayKind.FREE))
         }
+    val orderStyle = TextStyle(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     val labelStyle = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     Image(
         bitmap = image,
@@ -301,6 +307,14 @@ private fun PageWithBoxes(
                     val text = measurer.measure(b.label, labelStyle)
                     drawRect(c, topLeft, Size(text.size.width + 6f, text.size.height.toFloat()))
                     drawText(text, topLeft = topLeft + Offset(3f, 0f))
+                }
+                // Reading order: a numbered dark tag in the middle of each block, clear of the box labels.
+                (state.reading as? OverlayReading.Done)?.texts?.forEach { t ->
+                    val text = measurer.measure(t.number.toString(), orderStyle)
+                    val pad = 4.dp.toPx()
+                    val at = Offset(t.box.centerX * scale - text.size.width / 2f, t.box.centerY * scale - text.size.height / 2f)
+                    drawRoundRect(Color(0xE6000000), at - Offset(pad, pad / 2), Size(text.size.width + 2 * pad, text.size.height + pad), CornerRadius(pad))
+                    drawText(text, topLeft = at)
                 }
             },
     )

@@ -34,6 +34,18 @@ data class SeriesEntity(
     val lastScanned: Long,
 )
 
+/**
+ * The user's choices for one series (M06). Kept apart from [SeriesEntity], which every scan rewrites, and keyed by the
+ * folder names, so the choice is still there when a deleted series is downloaded again.
+ */
+@Entity(tableName = "series_settings", primaryKeys = ["sourceDir", "seriesDir"])
+data class SeriesSettingsEntity(
+    val sourceDir: String,
+    val seriesDir: String,
+    /** A ReadingChoice name. */
+    val readingChoice: String,
+)
+
 /** One chapter: a CBZ file or an image folder inside its series folder. */
 @Entity(
     tableName = "chapters",

@@ -30,6 +30,84 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-21 13:15] Chat: M06 OCR and reading order (continue Clarent)
+Milestone: M06 (built and delivered; waiting for CI green + checker 1.6.0 ALL GOOD on the S25)
+Verified previous chat: yes (clarent-response-M05-2026-12-21_1214.txt, commit 6e94c92, CI run 50742666806,
+  checker 1.5.0): ALL GOOD, PASS 103 | FAIL 0 | SKIP 0 | REGRESSIONS 0.
+Regressions found/fixed: none.
+Done:
+  - Model choice (ADR 0010): six recognisers measured on true boxes. Chosen: PP-OCRv6 small, manga fine-tune
+    (fumetodev/PP-OCRv6_small_rec_manga_ONNX, Apache-2.0, 21 143 614 bytes, sha c5cc5038...25ef, revision
+    1ef01f78c59f6f66389c9722fd2d0ab761680ea9), manifest id ppocr-v6s-manga. Replaces the planned PP-OCRv5 mobile.
+    Same interface as stock PP-OCRv6 small, which is the fallback if that repo disappears.
+  - :ml:ocr (new): GrayImage, LineFinder, CtcRecognizer/CtcDecoder/OcrDictionary, LanguageDetector, PanelFinder,
+    ReadingOrder, PageReader, PageText, OcrMetrics, OcrService (Hilt; model by purpose, load/read/close).
+  - :core:model Reading.kt: ReadingDirection, ReadingChoice, TextLanguage, ReadingRules.
+  - Library database version 2: series_settings (sourceDir, seriesDir, readingChoice), migration 1 -> 2, schema 2.json;
+    LibraryRepository.setReading; LibrarySeries.reading; reading order row + dialog on the Series screen.
+  - Detection overlay: "Read the text" (numbers on the page, list, language, direction, time, no-model state).
+  - Fixtures: tools/fixtures/ocr_pages.py -> core/fixtures resources/ocr (10 pages), OcrFixtures loader;
+    tools/ocr/make_tables.py -> dictionary + character tables; docs/THIRD_PARTY.md.
+  - CI: OCR model fetched and cached, MTL_OCR_MODEL + MTL_REQUIRE_OCR=1, ocr-metrics artifact.
+  - Device tests: OcrDeviceTest (3), ReadingOrderDeviceTest (1), ModelProvision (shared model install for tests).
+  - Checker 1.6.0: M06.ps1, manifests/M06.json (22 claims: 15 CI-proven, 7 phone), expectations, fake adb FAKE_OCR_BAD.
+  - Bugs found by the new unit tests and fixed: a panel's own black border was cut away like a gutter (panels split);
+    a bubble outline on the crop's edge made the text count as light on dark.
+Files/modules changed: new ml/ocr, tools/ocr, core/fixtures resources/ocr; core/model, core/database, core/data,
+  feature/library, feature/devtools, ml/runtime (manifest, test), app (entry point, tests), ci.yml, checker/*, docs/*.
+Versions added/updated: no new libraries. OCR model as above.
+Tests: sandbox `gradlew verify assembleDebug assembleDebugAndroidTest` BUILD SUCCESSFUL. 782 JVM/Robolectric tests, 0
+  failures (app 496 incl. 54 new M06 renders, core:designsystem 82, ml:runtime 50, ml:ocr 31, core:storage 25,
+  core:logging 22, ml:detect 21, core:data 13, core:database 8, core:model 7, feature:models 7, feature:library 6,
+  others 14). FakeDevice.Tests.ps1 all asserts pass (pwsh 7.5.4); PSScriptAnalyzer 0 issues. Device tests compile; NOT
+  run here (no emulator). apply_M06.ps1 rehearsed against a throwaway remote.
+  Sandbox note: 8 GB RAM; run Gradle with --no-daemon --max-workers=1 and
+  -Pkotlin.compiler.execution.strategy=in-process, or the daemon is killed.
+Checker: not run on this build yet.
+Manifest delivered: checker/manifests/M06.json (22 claims)
+Last delivered commit: made on the PC by apply_M06.ps1 on top of 6e94c92 (the checker reads it from CI).
+Numbers measured (sandbox JVM, ORT 1.32 CPU, 2 threads; not the phone), whole path detect -> lines -> read -> order:
+  fixtures (used for tuning): CER ja 0.0000, zh-Hans 0.0000, zh-Hant 0.0111, all 0.0030; 410/410 bubble pairs in order.
+  held-out, 30 pages, never tuned on: ja 0.0022, zh-Hans 0.0069, zh-Hant 0.0163, all 0.0072 (21 of 2914 characters);
+  1138/1138 pairs. Captions + sound effects on held-out pages: 21 of 31 exact (missed ones mostly have no detector box).
+  About 0.5 s/page. OCR model memory about 90 MB (Python ORT, CPU); the manifest reserves 192 MB.
+Decisions: ADR 0010.
+Open issues / risks:
+  - XNNPACK with the recogniser is untested until CI emulators and the phone run it (the desktop build has CPU only).
+    If the phone's error rate is bad while CI is good, compare with "CPU only" (Settings > Storage) first.
+  - Fixtures are synthetic with clean bubbles: text over artwork, slanted text and handwriting are not covered (M15).
+  - Large sound effects are often missed by the detector (known since M05).
+  - The first phone run downloads 21 MB (OCR) from Hugging Face, and the detector if it is not installed.
+  - The series reading order is stored and shown; the chapter pipeline that uses it arrives in M11.
+Next step: next chat reads the M06 response file; fix anything red first; if ALL GOOD, tick M06 verified and start M07.
+User action needed:
+  1. Extract clarent-M06.zip anywhere, then run: powershell -ExecutionPolicy Bypass -File .\apply_M06.ps1
+  2. Wait for the new CI run to finish (Actions tab).
+  3. Phone connected, unlocked and online. In D:\111111111111111111111\clarent:
+     powershell -ExecutionPolicy Bypass -File .\checker\check.ps1
+  4. Upload clarent-response-M06-*.txt to the Project and say "Continue Clarent from clarent/ROADMAP.md."
+
+------------------------------------------------------------
+
+[2026-12-21 12:20] Note: M05 VERIFIED (clarent-response-M05-2026-12-21_1214.txt, in the Project)
+  - Commit 6e94c92 (made on the PC by apply_M05fix.ps1 on top of b178080), CI run 50742666806 success, checker 1.5.0.
+  - RESULT: ALL GOOD. PASS 103 | FAIL 0 | SKIP 0 | REGRESSIONS 0. All 17 M05 claims, all M01-M04 claims and
+    CORE.install PASS.
+  - M05 numbers on the S25 (SM-S931B, Android 17 / API 37), XNNPACK: 9 fixture pages: bubbles P 1.000 R 0.986,
+    dialogue P 1.000 R 0.986, free text P 0.625 R 0.455, all P 0.979 R 0.946; median 251 ms/page (max 1889, first
+    page incl. warm-up). 1080x20000 strip: 19 tiles, 4601 ms, peak tile 6.2 MB, PSS 334.5 -> peak 407.5 MB (+73.0),
+    61 bubbles, all P 1.000 R 0.984. Free-text precision on the phone (0.625) is below the JVM run (1.000): XNNPACK
+    numerics give a few extra low-confidence free-text boxes; watch it in M06 (OCR can drop empty ones).
+  - The detector was already installed on the phone (source "installed"), so detectorDownloadMs was not recorded
+    this run and the device test left it in place.
+  - App numbers: cold start 247 ms; idle PSS 146.4 MB = app 106.1 + window buffers 40.3; code 49.0 MB (was 47.7).
+    M03/M04 numbers unchanged.
+  - WARNINGS only: 123 StrictMode reads, all inside Android's Application.onCreate or without an app frame.
+  - Repo docs/ copies lack this note, the 11:50 note and the M05 verified status; the M06 delivery refreshes them.
+  - Next: M06 (OCR and reading order) in a new chat.
+
+------------------------------------------------------------
+
 [2026-12-21 11:50] Note: M05 CI run 50737549154 (commit b178080): every job green except Emulator tests (API 36):
   DetectionDeviceTest#overlayShowsBoxesOnTheSamplePage could not find overlay_result. Read from the
   emulator-reports-api36 artifact: all other device tests passed on API 31 and 36 (incl. the detector metrics and the

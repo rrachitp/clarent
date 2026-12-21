@@ -50,6 +50,7 @@ import dev.rrachitp.mtl.core.designsystem.component.MtlTopAppBar
 import dev.rrachitp.mtl.core.designsystem.component.allowTruncation
 import dev.rrachitp.mtl.core.designsystem.theme.Tokens
 import dev.rrachitp.mtl.core.model.LibraryChapter
+import dev.rrachitp.mtl.core.model.ReadingChoice
 import kotlinx.coroutines.launch
 import dev.rrachitp.mtl.core.designsystem.R as DsR
 
@@ -67,6 +68,7 @@ fun SeriesRoute(
         onSelectAll = viewModel::selectAll,
         onInvert = viewModel::invert,
         onClear = viewModel::clear,
+        onReading = viewModel::setReading,
     )
 }
 
@@ -83,6 +85,7 @@ fun SeriesScreen(
     onSelectAll: () -> Unit,
     onInvert: () -> Unit,
     onClear: () -> Unit,
+    onReading: (ReadingChoice) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -146,6 +149,7 @@ fun SeriesScreen(
                         )
                         Text(stringResource(R.string.series_counts, series.translatedCount, series.untranslatedCount), style = MaterialTheme.typography.bodyMedium)
                     }
+                    ReadingRow(series, onReading)
                     HorizontalDivider()
                 }
             }

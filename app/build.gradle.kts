@@ -15,8 +15,8 @@ android {
     }
 }
 
-// M05: CI emulator jobs pass -Pmtl.testModelDir=.models (the detector, downloaded and SHA-checked by CI), so the
-// detection device tests can install the model without the network. Normal builds and the phone's test APK never
+// M05: CI emulator jobs pass -Pmtl.testModelDir=.models (the detector and, since M06, the OCR
+// model, downloaded and SHA-checked by CI), so the detection and OCR device tests can install the models without the network. Normal builds and the phone's test APK never
 // contain it; on the phone the tests download it through the app (checker: -e mtlNetwork true).
 (findProperty("mtl.testModelDir") as String?)?.let { dir ->
     val models = rootProject.file(dir).absolutePath
@@ -43,6 +43,7 @@ dependencies {
     implementation(project(":feature:devtools"))
     implementation(project(":ml:runtime"))
     implementation(project(":ml:detect"))
+    implementation(project(":ml:ocr"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -76,6 +77,7 @@ dependencies {
     androidTestImplementation(libs.kotlinx.coroutines.android)
     androidTestImplementation(project(":ml:runtime"))
     androidTestImplementation(project(":ml:detect"))
+    androidTestImplementation(project(":ml:ocr"))
     androidTestImplementation(libs.mockwebserver3)
     androidTestImplementation(libs.okhttp.tls)
 }

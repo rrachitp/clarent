@@ -9,11 +9,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.rrachitp.mtl.core.data.LibraryRepository
 import dev.rrachitp.mtl.core.model.LibraryChapter
 import dev.rrachitp.mtl.core.model.LibrarySeries
+import dev.rrachitp.mtl.core.model.ReadingChoice
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class SeriesUiState(
     val loaded: Boolean = false,
@@ -55,8 +57,8 @@ object Selection {
 class SeriesViewModel
 @AssistedInject
 constructor(
-    @Assisted seriesId: Long,
-    library: LibraryRepository,
+    @Assisted private val seriesId: Long,
+    private val library: LibraryRepository,
 ) : ViewModel() {
     private val selected = MutableStateFlow<Set<Long>>(emptySet())
 
@@ -77,6 +79,10 @@ constructor(
 
     fun invert() {
         selected.value = Selection.invert(Selection.prune(selected.value, chapters), chapters)
+    }
+
+    fun setReading(choice: ReadingChoice) {
+        viewModelScope.launch { library.setReading(seriesId, choice) }
     }
 
     fun clear() {

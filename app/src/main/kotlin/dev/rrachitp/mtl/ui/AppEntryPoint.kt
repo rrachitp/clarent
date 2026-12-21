@@ -8,6 +8,7 @@ import dev.rrachitp.mtl.core.data.FolderAccessProvider
 import dev.rrachitp.mtl.core.data.LibraryRepository
 import dev.rrachitp.mtl.core.data.LibrarySettingsRepository
 import dev.rrachitp.mtl.ml.detect.DetectionService
+import dev.rrachitp.mtl.ml.ocr.OcrService
 import dev.rrachitp.mtl.ml.runtime.ModelManager
 import dev.rrachitp.mtl.ml.runtime.ModelSettingsRepository
 import dev.rrachitp.mtl.ml.runtime.manifest.ModelCatalog
@@ -40,4 +41,6 @@ interface AppEntryPoint {
     fun modelCatalog(): ModelCatalog
 
     fun detection(): DetectionService
+
+    fun ocr(): OcrService
 }

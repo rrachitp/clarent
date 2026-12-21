@@ -14,6 +14,8 @@ data class LibrarySeries(
     val coverChapterId: Long?,
     val latestChapterModified: Long,
     val firstSeen: Long,
+    /** The user's reading order for this series (M06). */
+    val reading: ReadingChoice = ReadingChoice.AUTO,
 ) {
     val untranslatedCount: Int get() = (chapterCount - translatedCount - rejectedCount).coerceAtLeast(0)
     val language: SourceLanguage get() = SourceLanguage.of(lang)

@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.PaintingStyle
+import dev.rrachitp.mtl.core.model.ReadingDirection
+import dev.rrachitp.mtl.core.model.TextLanguage
 import dev.rrachitp.mtl.ml.detect.Box
 
 /** Fixed overlay states for screenshot and Robolectric tests (no model, no files). */
@@ -47,6 +49,26 @@ object OverlaySamples {
         )
 
     fun done() = OverlayUiState(sample = SamplePage.MANGA, image = page(), status = OverlayStatus.Done(result))
+
+    /** M06: the same page with its text read. */
+    fun read() = done().copy(
+        reading =
+        OverlayReading.Done(
+            listOf(
+                OverlayText(1, Box(320f, 60f, 470f, 140f), "ドドド", 91),
+                OverlayText(2, Box(100f, 100f, 190f, 260f), "昨日の約束、忘れてないよね？", 99),
+                OverlayText(3, Box(345f, 480f, 435f, 640f), "まさか君が来るとは思わなかった", 97),
+            ),
+            TextLanguage.JAPANESE,
+            ReadingDirection.RIGHT_TO_LEFT,
+            totalMs = 180,
+            ranOn = "ppocr-v6s-manga on XNNPACK",
+        ),
+    )
+
+    fun readingNoModel() = done().copy(reading = OverlayReading.NoModel("Text recognition (Japanese and Chinese)"))
+
+    fun readingRunning() = done().copy(reading = OverlayReading.Running(2, 3))
 
     fun noModel() = OverlayUiState(sample = SamplePage.MANGA, image = page(), status = OverlayStatus.NoModel("Text and bubble detector"))
 

@@ -14,6 +14,7 @@ pinned to a fixed revision with its SHA-256 and covered by an ADR:
 | Manifest id | What | Where | Licence |
 |---|---|---|---|
 | `comic-detector-v4s` | Speech bubble and text detector (RT-DETR-v2 int8, 11.1 MB), M05 | Hugging Face `ogkalu/comic-text-and-bubble-detector`, revision `16e8a62`, `detector-v4-s_int8.onnx` | Apache-2.0 (ADR 0009) |
+| `ppocr-v6s-manga` | Text line recognition for Japanese and Chinese (PP-OCRv6 small, 21.1 MB), M06 | Hugging Face `fumetodev/PP-OCRv6_small_rec_manga_ONNX`, revision `1ef01f7`, `ppocr-rec-v6-small-manga.onnx` | Apache-2.0 (ADR 0010) |
 
 `scripts/fetch-test-models.sh` downloads the same files for tests (CI caches them in `.models/`, git-ignored).
 

@@ -3,6 +3,7 @@ package dev.rrachitp.mtl.core.data
 import dev.rrachitp.mtl.core.database.ChapterEntity
 import dev.rrachitp.mtl.core.database.MtlDatabase
 import dev.rrachitp.mtl.core.database.SeriesEntity
+import dev.rrachitp.mtl.core.database.SeriesSettingsEntity
 import dev.rrachitp.mtl.core.logging.Log
 import dev.rrachitp.mtl.core.model.FolderAccess
 import dev.rrachitp.mtl.core.model.FolderInspection
@@ -10,6 +11,7 @@ import dev.rrachitp.mtl.core.model.LibraryChapter
 import dev.rrachitp.mtl.core.model.LibrarySeries
 import dev.rrachitp.mtl.core.model.MihonFolderKind
 import dev.rrachitp.mtl.core.model.MihonFolderSettings
+import dev.rrachitp.mtl.core.model.ReadingChoice
 import dev.rrachitp.mtl.core.model.ScanFailure
 import dev.rrachitp.mtl.core.model.ScanState
 import dev.rrachitp.mtl.core.storage.mihon.FolderKind
@@ -44,6 +46,12 @@ interface LibraryRepository {
     fun series(id: Long): Flow<LibrarySeries?>
 
     fun chapters(seriesId: Long): Flow<List<LibraryChapter>>
+
+    /** Sets the reading order of a series. It survives rescans, and the series being removed and downloaded again. */
+    suspend fun setReading(
+        seriesId: Long,
+        choice: ReadingChoice,
+    )
 
     /** Reads what the folder the user just picked is, without saving it. */
     suspend fun inspect(uri: String): FolderInspection
@@ -92,11 +100,25 @@ class DefaultLibraryRepository(
             }
         }.distinctUntilChanged().flowOn(io)
 
-    override val series: Flow<List<LibrarySeries>> = dao.observeSeries().map { list -> list.map { it.toModel() } }
+    /** Reading orders by (source folder, series folder). */
+    private val readings: Flow<Map<Pair<String, String>, ReadingChoice>> =
+        dao.observeSettings().map { list -> list.associate { (it.sourceDir to it.seriesDir) to ReadingChoice.of(it.readingChoice) } }
 
-    override fun series(id: Long): Flow<LibrarySeries?> = dao.observeSeries(id).map { it?.toModel() }
+    override val series: Flow<List<LibrarySeries>> = combine(dao.observeSeries(), readings) { list, r -> list.map { it.toModel(r[it.sourceDir to it.seriesDir]) } }
+
+    override fun series(id: Long): Flow<LibrarySeries?> = combine(dao.observeSeries(id), readings) { s, r -> s?.toModel(r[s.sourceDir to s.seriesDir]) }
 
     override fun chapters(seriesId: Long): Flow<List<LibraryChapter>> = dao.observeChapters(seriesId).map { list -> list.map { it.toModel() } }
+
+    override suspend fun setReading(
+        seriesId: Long,
+        choice: ReadingChoice,
+    ) {
+        withContext(io) {
+            val s = dao.seriesById(seriesId) ?: return@withContext
+            dao.saveSettings(SeriesSettingsEntity(s.sourceDir, s.seriesDir, choice.name))
+        }
+    }
 
     override suspend fun inspect(uri: String): FolderInspection = withContext(io) {
         val name = folders.displayName(uri)
@@ -186,10 +208,11 @@ class DefaultLibraryRepository(
     private companion object {
         const val TAG = "Library"
 
-        fun SeriesEntity.toModel() = LibrarySeries(
+        fun SeriesEntity.toModel(reading: ReadingChoice?) = LibrarySeries(
             id = id, title = title, sourceName = sourceName, lang = lang, chapterCount = chapterCount,
             translatedCount = translatedCount, rejectedCount = rejectedCount, coverChapterId = coverChapterId,
             latestChapterModified = latestChapterModified, firstSeen = firstSeen,
+            reading = reading ?: ReadingChoice.AUTO,
         )
 
         fun ChapterEntity.toModel() = LibraryChapter(

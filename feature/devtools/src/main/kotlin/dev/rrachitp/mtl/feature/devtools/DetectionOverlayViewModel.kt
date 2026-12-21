@@ -14,6 +14,9 @@ import dev.rrachitp.mtl.core.storage.image.ImageRejectedException
 import dev.rrachitp.mtl.ml.detect.BitmapPageSource
 import dev.rrachitp.mtl.ml.detect.DetectOutcome
 import dev.rrachitp.mtl.ml.detect.DetectionService
+import dev.rrachitp.mtl.ml.detect.PageDetection
+import dev.rrachitp.mtl.ml.ocr.OcrOutcome
+import dev.rrachitp.mtl.ml.ocr.OcrService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,10 +40,14 @@ class DetectionOverlayViewModel
 constructor(
     @param:ApplicationContext private val context: Context,
     private val detection: DetectionService,
+    private val ocr: OcrService,
 ) : ViewModel() {
     private val _state = MutableStateFlow(OverlayUiState())
     val state: StateFlow<OverlayUiState> = _state.asStateFlow()
     private var job: Job? = null
+
+    /** The last detection, which "Read text" works on. */
+    private var detected: PageDetection? = null
 
     fun onEvent(event: OverlayEvent) {
         when (event) {
@@ -55,6 +62,14 @@ constructor(
 
             OverlayEvent.RunAgain -> if (_state.value.hasPage) startDetection()
 
+            OverlayEvent.ReadText -> {
+                val d = detected
+                if (d != null && _state.value.reading !is OverlayReading.Running) {
+                    job?.cancel()
+                    job = viewModelScope.launch { readText(d) }
+                }
+            }
+
             is OverlayEvent.Toggle -> _state.update { s -> s.copy(shown = if (event.kind in s.shown) s.shown - event.kind else s.shown + event.kind) }
         }
     }
@@ -67,7 +82,8 @@ constructor(
         open: () -> InputStream,
     ) {
         job?.cancel()
-        _state.update { it.copy(sample = sample, pickedName = picked, image = null, status = OverlayStatus.Loading) }
+        detected = null
+        _state.update { it.copy(sample = sample, pickedName = picked, image = null, status = OverlayStatus.Loading, reading = OverlayReading.Idle) }
         job =
             viewModelScope.launch {
                 val image =
@@ -96,14 +112,21 @@ constructor(
     }
 
     private suspend fun detect() {
-        _state.update { it.copy(status = OverlayStatus.Running(0, 1)) }
+        detected = null
+        _state.update { it.copy(status = OverlayStatus.Running(0, 1), reading = OverlayReading.Idle) }
         val status =
             try {
                 withContext(Dispatchers.IO) { BitmapPageSource.open(pageFile()) }.use { page ->
                     when (val r = detection.detect(page) { p -> _state.update { it.copy(status = OverlayStatus.Running(p.done, p.total)) } }) {
-                        is DetectOutcome.Done -> OverlayStatus.Done(OverlayResult.from(r))
+                        is DetectOutcome.Done -> {
+                            detected = r.detection
+                            OverlayStatus.Done(OverlayResult.from(r))
+                        }
+
                         DetectOutcome.ModelMissing -> OverlayStatus.NoModel(detection.model()?.name)
+
                         is DetectOutcome.Refused -> OverlayStatus.Failed(context.getString(R.string.overlay_error_memory, r.reason))
+
                         is DetectOutcome.Failed -> OverlayStatus.Failed(r.errors.joinToString("\n"))
                     }
                 }
@@ -115,6 +138,26 @@ constructor(
                 OverlayStatus.Failed(context.getString(R.string.overlay_error_read))
             }
         _state.update { it.copy(status = status) }
+    }
+
+    /** M06: reads the detected text (its own model, loaded only for this) and puts it in reading order. */
+    private suspend fun readText(d: PageDetection) {
+        _state.update { it.copy(reading = OverlayReading.Running(0, d.texts.size)) }
+        val reading =
+            try {
+                withContext(Dispatchers.IO) { BitmapPageSource.open(pageFile()) }.use { page ->
+                    when (val r = ocr.read(page, d) { done, total -> _state.update { it.copy(reading = OverlayReading.Running(done, total)) } }) {
+                        is OcrOutcome.Done -> OverlayReading.Done.from(r)
+                        OcrOutcome.ModelMissing -> OverlayReading.NoModel(ocr.model()?.name)
+                        is OcrOutcome.Refused -> OverlayReading.Failed(context.getString(R.string.overlay_error_memory, r.reason))
+                        is OcrOutcome.Failed -> OverlayReading.Failed(r.errors.joinToString("\n"))
+                    }
+                }
+            } catch (e: IOException) {
+                Log.w(TAG, "overlay page unreadable", e)
+                OverlayReading.Failed(context.getString(R.string.overlay_error_read))
+            }
+        _state.update { it.copy(reading = reading) }
     }
 
     companion object {

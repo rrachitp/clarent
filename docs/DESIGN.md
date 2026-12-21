@@ -70,7 +70,7 @@ clarent/
 ├── ml/
 │   ├── runtime/                  # model list, downloads (WorkManager), model store, ONNX sessions, memory budget
 │   ├── detect/                   # bubble/text detector (RT-DETR adapter), tiling, post-processing, metrics, DetectionService
-│   ├── ocr/                      # recognition, grouping, reading order, language id
+│   ├── ocr/                      # line finding, recognition (PP-OCR), language detection, reading order, OcrService
 │   ├── inpaint/                  # text removal
 │   └── typeset/                  # text fitting and rendering
 ├── translate/
@@ -84,13 +84,15 @@ clarent/
 ├── benchmark/                    # macrobenchmarks, baseline profile generator
 ├── checker/                      # PowerShell output checker (TESTING.md)
 ├── models/                       # small model files served from the repo (self-test); list in ml/runtime assets
+├── tools/ocr/                    # writes the recogniser's dictionary and character tables
 ├── tools/eval/                   # evaluation harness (JVM/Python), not shipped in the APK
 └── docs/                         # ROADMAP, DESIGN, TESTING, WORKLOG copies, ADRs, screenshots
 ```
 
 **Dependency rules (to be checked by a Gradle task; not built yet):** `feature:*` → `core:*`, `pipeline`, `translate:api`, the
 `ModelManager` API of `ml:runtime` (only `:feature:models`, the Storage screen, since M04), and `ml:detect`'s
-`DetectionService` (only `:feature:devtools`, the detection overlay, since M05);
+`DetectionService` (only `:feature:devtools`, the detection overlay, since M05) and `ml:ocr`'s `OcrService` (same
+feature, since M06);
 `ml:*` and `translate:*` never depend on `feature:*` or Compose; `core:model` depends on nothing. Features talk
 to each other only through navigation keys.
 
@@ -183,6 +185,24 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
   by the JVM accuracy test, the device test and later by the eval harness (M15).
 - **Overlay (developer tool):** Settings > Advanced > Detection overlay (`:feature:devtools`) copies a sample or picked
   page into the cache and draws the boxes (labels B/D/F, text legend, toggles).
+
+### 4.8 Text recognition and reading order (built in M06, ADR 0010)
+- **Model:** `ppocr-v6s-manga` = PP-OCRv6 small text recognition fine-tuned on manga (Apache-2.0, 21.1 MB) from a pinned
+  Hugging Face revision. It reads one line: 48 px high, any width, in; probabilities for 18 710 classes per step, out.
+  `OcrService` finds the installed model by purpose `ocr`, opens it, reads one detected page and closes it. The detector is
+  closed before the recogniser opens, so one model is loaded at a time.
+- **Stages inside `:ml:ocr`:** `PageReader` decodes one text region at a time (`PageSource`, `DecodeBudget`, cancellation
+  between regions) → `LineFinder` (threshold, connected components, outline/screentone filters, gaps between lines,
+  furigana dropped; says vertical, horizontal or "read both") → `CtcRecognizer` (vertical lines turned a quarter left;
+  `CtcDecoder` with the bundled dictionary) → unreadable regions dropped → `LanguageDetector` (kana and OpenCC character
+  tables) → `ReadingRules` (`:core:model`: strip, language, text direction; the series choice wins) → `PanelFinder`
+  (gutters on a small grey copy) and `ReadingOrder` → `PageText` (blocks in order, with lines, page-pixel boxes and
+  confidence; M07 translates the text, M09 erases the line boxes).
+- **Per-series choice:** `series_settings` table (database version 2) keyed by source and series folder names, never
+  written by a scan; shown and changed on the Series screen; passed to `OcrService` as `ReadingHints`.
+- **Page text is never logged**, only counts and times.
+- **Metrics:** `OcrMetrics` (character error rate after NFKC, reading-order pairs), used by the JVM accuracy test and the
+  device test.
 
 ## 5. UI design (Mihon-inspired)
 

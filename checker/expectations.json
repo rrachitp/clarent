@@ -74,6 +74,41 @@
     "detectorDownloadMs": {
       "max": 180000,
       "higherIsBetter": false
+    },
+    "ocrCerJaPct": {
+      "max": 5,
+      "higherIsBetter": false
+    },
+    "ocrCerHansPct": {
+      "max": 5,
+      "higherIsBetter": false
+    },
+    "ocrCerHantPct": {
+      "max": 5,
+      "higherIsBetter": false
+    },
+    "ocrCerAllPct": {
+      "max": 5,
+      "higherIsBetter": false
+    },
+    "ocrOrderPct": {
+      "min": 98,
+      "regressPct": 2,
+      "higherIsBetter": true
+    },
+    "ocrMsPerPage": {
+      "max": 10000,
+      "regressPct": 50,
+      "higherIsBetter": false
+    },
+    "ocrPssGrowthMb": {
+      "max": 500,
+      "regressPct": 75,
+      "higherIsBetter": false
+    },
+    "ocrDownloadMs": {
+      "max": 240000,
+      "higherIsBetter": false
     }
   }
 }

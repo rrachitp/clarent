@@ -5,6 +5,22 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added (M06 OCR and reading order)
+- Text recognition (`:ml:ocr`, ADR 0010) with PP-OCRv6 small, fine-tuned on manga (Apache-2.0, 21 MB, downloaded from a
+  pinned Hugging Face revision in Settings > Storage): Japanese, simplified and traditional Chinese, vertical and
+  horizontal, furigana left out.
+- Lines are grouped into bubbles and put in reading order: panels are found from the page's gutters, then the bubbles
+  inside them, right to left, left to right or downwards.
+- Language detection (Japanese / simplified / traditional Chinese) per page.
+- Series screen: reading order, automatic or chosen per series; the choice survives rescans (library database version 2,
+  migrated automatically).
+- Detection overlay: "Read the text" shows the page's text in reading order, numbered as on the page.
+- OCR fixture set drawn by `tools/fixtures/ocr_pages.py` (10 pages, 8 typefaces, furigana, irregular panels, degraded
+  scans) and an accuracy test that runs both real models in CI (`ocr-metrics` artifact).
+- Checker 1.6.0: `milestones/M06.ps1`, `manifests/M06.json` (22 claims), numbers `ocrCerJaPct`, `ocrCerHansPct`,
+  `ocrCerHantPct`, `ocrCerAllPct`, `ocrOrderPct`, `ocrMsPerPage`, `ocrPssGrowthMb`, `ocrDownloadMs`.
+- `docs/THIRD_PARTY.md`: licences of bundled data and downloaded models.
+
 ### Added (M05 Text and bubble detection)
 - Text and bubble detection (`:ml:detect`, ADR 0009) with the comic-text-and-bubble-detector v4-s int8 model
   (Apache-2.0, 11 MB, downloaded from a pinned Hugging Face revision in Settings > Storage): finds speech bubbles, text

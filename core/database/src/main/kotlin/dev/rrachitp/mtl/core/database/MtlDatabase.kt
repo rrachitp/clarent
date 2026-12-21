@@ -5,7 +5,9 @@ import androidx.room3.Database
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.room3.migration.Migration
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.sqlite.execSQL
 import kotlinx.coroutines.Dispatchers
 
 /**
@@ -13,14 +15,14 @@ import kotlinx.coroutines.Dispatchers
  * [Migrations.ALL] (or an AutoMigration), keep the new exported schema in `core/database/schemas/` and extend
  * DatabaseMigrationTest. SchemaGuardTest fails if any of this is missing (ADR 0007).
  */
-@Database(entities = [SeriesEntity::class, ChapterEntity::class, PageEntity::class, JobEntity::class], version = MtlDatabase.VERSION, exportSchema = true)
+@Database(entities = [SeriesEntity::class, SeriesSettingsEntity::class, ChapterEntity::class, PageEntity::class, JobEntity::class], version = MtlDatabase.VERSION, exportSchema = true)
 abstract class MtlDatabase : RoomDatabase() {
     abstract fun library(): LibraryDao
 
     abstract fun jobs(): JobDao
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val FILE_NAME = "library.db"
 
         fun build(
@@ -46,5 +48,16 @@ abstract class MtlDatabase : RoomDatabase() {
 
 /** Hand-written migrations, oldest first. Each one moves the schema up by exactly one version. */
 object Migrations {
-    val ALL: Array<Migration> = emptyArray()
+    /** M06: the per-series reading order. */
+    private val V1_TO_V2 =
+        object : Migration(1, 2) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `series_settings` (`sourceDir` TEXT NOT NULL, `seriesDir` TEXT NOT NULL, " +
+                        "`readingChoice` TEXT NOT NULL, PRIMARY KEY(`sourceDir`, `seriesDir`))",
+                )
+            }
+        }
+
+    val ALL: Array<Migration> = arrayOf(V1_TO_V2)
 }

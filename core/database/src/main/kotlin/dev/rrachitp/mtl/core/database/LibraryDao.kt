@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Update
+import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -16,6 +17,15 @@ interface LibraryDao {
 
     @Query("SELECT * FROM chapters WHERE seriesId = :seriesId ORDER BY CASE WHEN number < 0 THEN 1 ELSE 0 END, number, entryName")
     fun observeChapters(seriesId: Long): Flow<List<ChapterEntity>>
+
+    @Query("SELECT * FROM series_settings")
+    fun observeSettings(): Flow<List<SeriesSettingsEntity>>
+
+    @Query("SELECT * FROM series WHERE id = :id")
+    suspend fun seriesById(id: Long): SeriesEntity?
+
+    @Upsert
+    suspend fun saveSettings(settings: SeriesSettingsEntity)
 
     @Query("SELECT * FROM series")
     suspend fun allSeries(): List<SeriesEntity>

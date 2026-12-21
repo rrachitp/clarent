@@ -67,7 +67,7 @@ class TestFeatureScreens(
 ) : FeatureScreens {
     override fun EntryProviderScope<NavKey>.featureEntries(navigator: Navigator) {
         entry<LibraryKey> { LibraryScreen(library, onEvent = {}, onOpenSeries = { navigator.navigate(SeriesKey(it)) }, onChooseFolder = { navigator.navigate(MihonFolderKey) }) }
-        entry<SeriesKey> { key -> SeriesScreen(series, onBack = { navigator.closeFrom(key) }, onToggle = {}, onSelectAll = {}, onInvert = {}, onClear = {}) }
+        entry<SeriesKey> { key -> SeriesScreen(series, onBack = { navigator.closeFrom(key) }, onToggle = {}, onSelectAll = {}, onInvert = {}, onClear = {}, onReading = {}) }
         entry<MihonFolderKey> { MihonFolderScreen(folder, onChoose = {}, onBack = { navigator.closeFrom(MihonFolderKey) }) }
         entry<DetectionOverlayKey> { DetectionOverlayScreen(overlay, onEvent = {}, onPickImage = {}, onOpenStorage = {}, onBack = { navigator.closeFrom(DetectionOverlayKey) }) }
     }

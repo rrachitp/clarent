@@ -8,7 +8,8 @@
 #      skipped by its assumption), FAKE_MIHON_CHANGES=1 (the Mihon folder listing differs between two reads),
 #      FAKE_LEAK=1 (M04: 20 loads/unloads grew native memory by 40 MB), FAKE_ORT_TELEMETRY=1 (M04: the installed app still
 #      declares ONNX Runtime's telemetry provider), FAKE_DETECT_LOW=1 (M05: low recall on the fixture set),
-#      FAKE_STRIP_PSS=<peak PSS MB during the 1080 x 20000 strip, default 412.6>
+#      FAKE_STRIP_PSS=<peak PSS MB during the 1080 x 20000 strip, default 412.6>, FAKE_OCR_BAD=1 (M06: 12% errors in
+#      Japanese and bubbles out of order)
 if [ "$1" = "-s" ]; then shift 2; fi
 cmd="$1"; shift
 case "$cmd" in
@@ -58,7 +59,13 @@ case "$cmd" in
         for n in onboarding library-fixture series-fixture series-selecting library-access-lost; do echo "M03-$n.png"; done
         echo "M03-scan500.json"; echo "M03-mihon.json"
         echo "M04-storage.png"; echo "M04-storage-checked.png"; echo "M04-loadunload.json"
-        echo "M05-overlay.png"; echo "M05-detect.json"; echo "M05-tallstrip.json"; echo "M05-model.json" ;;
+        echo "M05-overlay.png"; echo "M05-detect.json"; echo "M05-tallstrip.json"; echo "M05-model.json"
+        echo "M06-overlay-read.png"; echo "M06-series-reading.png"; echo "M06-ocr.json"; echo "M06-model.json" ;;
+      "cat /sdcard/Android/data/"*"/M06-model.json")
+        echo '{"source":"download","bytes":21143614,"downloadMs":5210,"host":"huggingface.co"}' ;;
+      "cat /sdcard/Android/data/"*"/M06-ocr.json")
+        if [ "$FAKE_OCR_BAD" = "1" ]; then ja=0.1200; je=58; po=350; else ja=0.0021; je=1; po=410; fi
+        echo "{\"pages\":10,\"modelId\":\"ppocr-v6s-manga\",\"accelerator\":\"XNNPACK\",\"medianMsPerPage\":640,\"maxMsPerPage\":1480,\"loadMs\":95,\"pairsInOrder\":$po,\"pairs\":410,\"wrongPages\":0,\"pssBeforeMb\":210.5,\"peakPssMb\":301.0,\"rates\":{\"ja\":{\"cer\":$ja,\"errors\":$je,\"characters\":487,\"exact\":38,\"blocks\":39},\"zh-Hans\":{\"cer\":0.0000,\"errors\":0,\"characters\":240,\"exact\":26,\"blocks\":26},\"zh-Hant\":{\"cer\":0.0111,\"errors\":3,\"characters\":270,\"exact\":27,\"blocks\":30},\"all\":{\"cer\":0.0040,\"errors\":4,\"characters\":997,\"exact\":91,\"blocks\":95}}}" ;;
       "cat /sdcard/Android/data/"*"/M05-model.json")
         echo '{"source":"download","bytes":11120765,"downloadMs":3870,"host":"huggingface.co"}' ;;
       "cat /sdcard/Android/data/"*"/M05-detect.json")
@@ -104,6 +111,8 @@ case "$cmd" in
           *ModelDownloadDeviceTest) tests="corruptedDownloadIsDetectedAndRedone interruptedDownloadResumes" ;;
           *StorageScreenDeviceTest) tests="storageScreenShowsModelsSettingsAndUsage downloadCheckAndDeleteTheSelftestModel" ;;
           *DetectionDeviceTest) tests="fixturePagesMeetPrecisionAndRecall aTallStripProcessesWithoutRunningOutOfMemory overlayShowsBoxesOnTheSamplePage" ;;
+          *OcrDeviceTest) tests="fixturePagesAreReadInOrder theSeriesOverrideReversesTheOrder overlayReadsTheSamplePage" ;;
+          *ReadingOrderDeviceTest) tests="readingOrderIsChosenPerSeries" ;;
           *) tests="" ;;
         esac
         for t in $tests; do

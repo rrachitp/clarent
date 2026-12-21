@@ -16,6 +16,7 @@ import dev.rrachitp.mtl.core.model.LibraryChapter
 import dev.rrachitp.mtl.core.model.LibraryLayout
 import dev.rrachitp.mtl.core.model.LibraryPrefs
 import dev.rrachitp.mtl.core.model.LibrarySeries
+import dev.rrachitp.mtl.core.model.ReadingChoice
 import dev.rrachitp.mtl.core.model.ScanState
 import dev.rrachitp.mtl.core.model.TranslationFilter
 import org.junit.Rule
@@ -91,12 +92,26 @@ class LibraryScreenTest {
         assertThat(Selection.prune(setOf(2L, 9L), chapters)).containsExactly(2L)
     }
 
+    /** M06.ui.reading-order: the row says what is used, the dialog changes it. */
+    @Test
+    fun readingOrderCanBeOverridden() {
+        var state by androidx.compose.runtime.mutableStateOf(SeriesUiState(true, series[0], emptyList()))
+        compose.setContent { MtlTheme { SeriesScreen(state, {}, {}, {}, {}, {}, onReading = { state = state.copy(series = state.series!!.copy(reading = it)) }) } }
+        compose.onNodeWithText("Automatic (right to left)").assertIsDisplayed()
+        compose.onNodeWithTag("series_reading").performClick()
+        compose.onNodeWithTag("reading_left_to_right").performClick()
+        assertThat(state.series!!.reading).isEqualTo(ReadingChoice.LEFT_TO_RIGHT)
+        compose.onNodeWithText("Left to right (manhua)").assertIsDisplayed()
+        state = SeriesUiState(true, series[1], emptyList())
+        compose.onNodeWithText("Automatic (from the pages)").assertIsDisplayed()
+    }
+
     @Test
     fun seriesScreenSelectionBar() {
         val chapters = (1L..3L).map { LibraryChapter(it, 1, "Chapter $it", it.toDouble(), "Team", 10, false, it == 1L, null, "c$it", 0) }
         var state by androidx.compose.runtime.mutableStateOf(SeriesUiState(true, series[0], chapters))
         val toggled = mutableListOf<Long>()
-        compose.setContent { MtlTheme { SeriesScreen(state, {}, { toggled += it.id }, {}, {}, {}) } }
+        compose.setContent { MtlTheme { SeriesScreen(state, {}, { toggled += it.id }, {}, {}, {}, {}) } }
         compose.onNodeWithText("Chapter 2").assertIsDisplayed()
         // Not selecting: a tap explains that opening comes later (and toggles nothing).
         compose.onNodeWithTag("chapter_2").performClick()

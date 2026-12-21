@@ -79,4 +79,11 @@
     <string name="series_gone">This series is no longer in the Mihon folder.</string>
     <string name="series_header">%1$s · %2$s</string>
     <string name="series_counts">%1$d translated · %2$d not translated</string>
+    <string name="reading_title">Reading order</string>
+    <string name="reading_auto_japanese">Automatic (right to left)</string>
+    <string name="reading_auto_pages">Automatic (from the pages)</string>
+    <string name="reading_rtl">Right to left (manga)</string>
+    <string name="reading_ltr">Left to right (manhua)</string>
+    <string name="reading_ttb">Top to bottom (long strip)</string>
+    <string name="reading_close">Close</string>
 </resources>

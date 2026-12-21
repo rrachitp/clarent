@@ -2,10 +2,13 @@ package dev.rrachitp.mtl.feature.devtools
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
+import dev.rrachitp.mtl.core.model.ReadingDirection
+import dev.rrachitp.mtl.core.model.TextLanguage
 import dev.rrachitp.mtl.ml.detect.Box
 import dev.rrachitp.mtl.ml.detect.DetectOutcome
 import dev.rrachitp.mtl.ml.detect.PageDetection
 import dev.rrachitp.mtl.ml.detect.TextKind
+import dev.rrachitp.mtl.ml.ocr.OcrOutcome
 
 /** Bundled pages (drawn by tools/fixtures/detect_pages.py, the same as the M05 fixture set). */
 enum class SamplePage(
@@ -85,6 +88,53 @@ sealed interface OverlayStatus {
     ) : OverlayStatus
 }
 
+/** One block of read text, in reading order (M06). */
+@Immutable
+data class OverlayText(
+    /** 1, 2, 3 … as drawn on the page. */
+    val number: Int,
+    val box: Box,
+    val text: String,
+    /** 0..100. */
+    val confidence: Int,
+)
+
+/** The text recognition part of the overlay (M06); starts when the user asks for it. */
+sealed interface OverlayReading {
+    data object Idle : OverlayReading
+
+    data class Running(
+        val done: Int,
+        val total: Int,
+    ) : OverlayReading
+
+    data class NoModel(
+        val modelName: String?,
+    ) : OverlayReading
+
+    data class Failed(
+        val message: String,
+    ) : OverlayReading
+
+    data class Done(
+        val texts: List<OverlayText>,
+        val language: TextLanguage,
+        val direction: ReadingDirection,
+        val totalMs: Long,
+        val ranOn: String,
+    ) : OverlayReading {
+        companion object {
+            fun from(done: OcrOutcome.Done) = Done(
+                done.page.blocks.map { OverlayText(it.order + 1, it.box, it.text, (it.confidence * 100).toInt()) },
+                done.page.language,
+                done.page.direction,
+                done.page.stats.totalMs,
+                "${done.modelId} on ${done.accelerator.name}",
+            )
+        }
+    }
+}
+
 @Immutable
 data class OverlayUiState(
     val sample: SamplePage? = null,
@@ -92,6 +142,7 @@ data class OverlayUiState(
     val image: ImageBitmap? = null,
     val status: OverlayStatus = OverlayStatus.Idle,
     val shown: Set<OverlayKind> = OverlayKind.entries.toSet(),
+    val reading: OverlayReading = OverlayReading.Idle,
 ) {
     val hasPage: Boolean get() = sample != null || pickedName != null
 }
@@ -106,6 +157,8 @@ sealed interface OverlayEvent {
     ) : OverlayEvent
 
     data object RunAgain : OverlayEvent
+
+    data object ReadText : OverlayEvent
 
     data class Toggle(
         val kind: OverlayKind,

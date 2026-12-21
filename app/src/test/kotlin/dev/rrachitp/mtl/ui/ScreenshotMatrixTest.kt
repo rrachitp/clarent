@@ -1,7 +1,12 @@
 package dev.rrachitp.mtl.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToNode
 import androidx.navigation3.runtime.NavKey
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.rrachitp.mtl.core.model.ColorSource
@@ -28,7 +33,9 @@ import dev.rrachitp.mtl.core.testing.ScreenshotFrame
 import dev.rrachitp.mtl.core.testing.assertNoClippedText
 import dev.rrachitp.mtl.feature.devtools.DetectionOverlayScreen
 import dev.rrachitp.mtl.feature.devtools.OverlaySamples
+import dev.rrachitp.mtl.feature.devtools.ReadingPreview
 import dev.rrachitp.mtl.feature.library.LibraryOptions
+import dev.rrachitp.mtl.feature.library.ReadingOrderPreview
 import dev.rrachitp.mtl.feature.models.StorageSamples
 import dev.rrachitp.mtl.feature.onboarding.FolderUiState
 import dev.rrachitp.mtl.feature.onboarding.OnboardingScreen
@@ -44,7 +51,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Screenshot matrix (M02, extended in M03, M04 and M05): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
+ * Screenshot matrix (M02, extended in M03 to M06): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
  * Each render is saved under app/build/outputs/roborazzi/ (CI artifact "screenshots") and must have no clipped text.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -163,6 +170,34 @@ class ScreenshotMatrixTest(
         capture("overlay_running_failed")
     }
 
+    // ---- M06: text recognition on the overlay (read, running, no model) and the reading order choice ----
+    @Test
+    fun ocrRead() {
+        compose.setContent { ScreenshotFrame(config) { DetectionOverlayScreen(OverlaySamples.read(), onEvent = {}, onPickImage = {}, onOpenStorage = {}, onBack = {}) } }
+        compose.onNodeWithTag("overlay_list").performScrollToNode(hasTestTag("overlay_page"))
+        capture("ocr_read")
+    }
+
+    @Test
+    fun ocrRunningAndNoModel() {
+        compose.setContent {
+            ScreenshotFrame(config) {
+                androidx.compose.material3.Surface {
+                    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
+                        listOf(OverlaySamples.readingRunning(), OverlaySamples.readingNoModel(), OverlaySamples.read()).forEach { ReadingPreview(it.reading) }
+                    }
+                }
+            }
+        }
+        capture("ocr_states")
+    }
+
+    @Test
+    fun readingOrder() {
+        compose.setContent { ScreenshotFrame(config) { androidx.compose.material3.Surface { ReadingOrderPreview() } } }
+        capture("reading_order")
+    }
+
     @Test fun queue() = shell("queue", QueueKey)
 
     @Test fun glossary() = shell("glossary", GlossaryKey)
@@ -187,7 +222,9 @@ class ScreenshotMatrixTest(
         capture("appearance_custom")
     }
 
-    private fun prefix(screen: String) = if (screen.startsWith("advanced") || screen.startsWith("overlay")) {
+    private fun prefix(screen: String) = if (screen.startsWith("ocr") || screen.startsWith("reading")) {
+        "M06"
+    } else if (screen.startsWith("advanced") || screen.startsWith("overlay")) {
         "M05"
     } else if (screen.startsWith("storage")) {
         "M04"

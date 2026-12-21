@@ -22,7 +22,7 @@ class SchemaGuardTest {
     fun currentSchemaFileMatchesTheEntities() {
         val json = File(dir, "${MtlDatabase.VERSION}.json").readText()
         assertThat(json).contains("\"version\": ${MtlDatabase.VERSION}")
-        for (table in listOf("series", "chapters", "pages", "jobs")) assertThat(json).contains("\"tableName\": \"$table\"")
+        for (table in listOf("series", "series_settings", "chapters", "pages", "jobs")) assertThat(json).contains("\"tableName\": \"$table\"")
     }
 
     @Test

@@ -126,6 +126,19 @@ class ModelManifestTest {
         assertThat(script).contains(detector.sha256)
     }
 
+    /** M06: the same for the text recognition entry (ADR 0010). */
+    @Test
+    fun ocrEntryIsPinnedAndMatchesTheTestModelScript() {
+        val root = File(System.getProperty("mtl.repoRoot") ?: "../..")
+        val specs = ModelManifestParser.parse(File(root, "ml/runtime/src/main/assets/models/manifest.json").readText(), raw)
+        val ocr = specs.single { it.purpose == ModelPurpose.OCR }
+        assertThat(ocr.url).matches("https://huggingface\\.co/fumetodev/PP-OCRv6_small_rec_manga_ONNX/resolve/[0-9a-f]{40}/.+\\.onnx")
+        assertThat(ocr.licence).isEqualTo("Apache-2.0")
+        val script = File(root, "scripts/fetch-test-models.sh").readText()
+        assertThat(script).contains(ocr.url)
+        assertThat(script).contains(ocr.sha256)
+    }
+
     /** The app's self-test check uses the same weights and answer as the fixture generator. */
     @Test
     fun selfTestAnswerMatchesTheGenerator() {

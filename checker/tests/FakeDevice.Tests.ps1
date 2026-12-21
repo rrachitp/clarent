@@ -51,7 +51,7 @@ try {
     Assert ($r1.Text -match 'mihonScanMs = 2[,.]?350') 'mihonScanMs number recorded'
     Assert ($r1.Text -match '\[PASS\] M03\.app\.screens\s+5 screenshots') 'M03 screenshots pulled'
     Assert ($r1.Text -match 'device: SM-S931B, Android 16 \(API 36\)') 'device info'
-    Assert ($r1.Text -match 'mode: verify M05 \+ regression M01, M02, M03, M04') 'M05 verified, M01-M04 regression-tested'
+    Assert ($r1.Text -match 'mode: verify M06 \+ regression M01, M02, M03, M04, M05') 'M06 verified, M01-M05 regression-tested'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.no-ort-telemetry') 'M04 no ONNX Runtime telemetry provider'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.load-unload-20\s+20 rounds of a 16 MB model on XNNPACK: native heap 24(\.0)? -> 24\.6 MB \(growth 0\.6 MB') 'M04 leak check reported with its numbers'
     Assert ($r1.Text -match 'ortLoadUnloadNativePssGrowthMb = 0[,.]8') 'dumpsys Native Heap growth recorded'
@@ -65,6 +65,12 @@ try {
     Assert ($r1.Text -match '\[PASS\] M05\.device\.overlay') 'M05 overlay on the phone'
     Assert ($r1.Text -match '\[PASS\] M05\.app\.screens\s+1 screenshot') 'M05 overlay screenshot pulled'
     Assert ($r1.Text -match '\[SKIP\] M05\.metrics\.ci\s+CI status not available') 'M05 CI-proven claims follow the CI status (none in the fake run)'
+    Assert ($r1.Text -match '\[PASS\] M06\.device\.model\s+downloaded the text recognition model from huggingface\.co in 5210 ms') 'M06 model download reported'
+    Assert ($r1.Text -match '\[PASS\] M06\.device\.cer\s+10 fixture pages on XNNPACK: Japanese 0[.,]21% \(1 wrong of 487 characters, 38/39 bubbles exact\); simplified Chinese 0[.,]00%.*traditional Chinese 1[.,]11%.*median 640 ms/page') 'M06 error rate per language reported'
+    Assert ($r1.Text -match '\[PASS\] M06\.device\.order\s+410 of 410 bubble pairs in the right order') 'M06 reading order reported'
+    Assert ($r1.Text -match 'ocrCerHantPct = 1[.,]1' -and $r1.Text -match 'ocrOrderPct = 100' -and $r1.Text -match 'ocrPssGrowthMb = 90[.,]5') 'M06 numbers recorded'
+    Assert ($r1.Text -match '\[PASS\] M06\.device\.override' -and $r1.Text -match '\[PASS\] M06\.device\.overlay' -and $r1.Text -match '\[PASS\] M06\.device\.reading-choice') 'M06 override, overlay and series choice on the phone'
+    Assert ($r1.Text -match '\[PASS\] M06\.app\.screens\s+2 screenshots') 'M06 screenshots pulled'
 
     # 1b) M01.fix.all-skip-not-good: the first real run (2026-12-20 12:54). Phone fine, but gh fails because
     #     ci.yml is not on main yet, so nothing is installed and every claim is SKIP. Must not say ALL GOOD.
@@ -127,9 +133,9 @@ try {
 
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'
-    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'; $env:FAKE_DETECT_LOW = '1'; $env:FAKE_STRIP_PSS = '780.0'
+    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'; $env:FAKE_DETECT_LOW = '1'; $env:FAKE_STRIP_PSS = '780.0'; $env:FAKE_OCR_BAD = '1'
     $r2 = Run-Check 'run2'
-    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''; $env:FAKE_DETECT_LOW = ''; $env:FAKE_STRIP_PSS = ''
+    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''; $env:FAKE_DETECT_LOW = ''; $env:FAKE_STRIP_PSS = ''; $env:FAKE_OCR_BAD = ''
     Assert ($r2.Text -match '\[REGRESSION\] M02\.fix\.strictmode') 'StrictMode violation from app code fails M02.fix.strictmode (REGRESSION)'
     Assert ($r2.Text -match 'DiskWriteViolation at dev\.rrachitp\.mtl\.logging\.AppLogging') 'the app frame of the violation is named'
     Assert ($r2.Text -match 'innermost frames first:') 'the failing violation''s stack is in the response file'
@@ -148,6 +154,8 @@ try {
     Assert ($r2.Text -match '\[REGRESSION\] M05\.device\.metrics .*all P=0[.,]986 R=0[.,]710.*limits: all P and R >= 0[.,]9') 'low detection recall fails the M05 AC with its numbers'
     Assert ($r2.Text -match 'detectRecall = 0[.,]7[^\r\n]*REGRESSED') 'a recall drop is flagged as a number regression (higher is better)'
     Assert ($r2.Text -match '\[REGRESSION\] M05\.device\.tall-strip .*\(\+619[.,]6\).*limits: test passes, PSS growth < 500 MB') 'too much memory on the tall strip fails the M05 AC'
+    Assert ($r2.Text -match '\[REGRESSION\] M06\.device\.cer .*Japanese 12[.,]00%.*limit: 5% per language') 'a high error rate fails the M06 AC with its numbers'
+    Assert ($r2.Text -match '\[REGRESSION\] M06\.device\.order\s+350 of 410 bubble pairs') 'bubbles out of order fail the M06 AC'
 
     # 3) CI #1 (2026-12-20 13:14): latest CI run failed and no green run exists. The response file must show the
     #    real error of EVERY failed job, not the tail of a Gradle stack trace. Runs last because a NEEDS FIXES

@@ -16,8 +16,8 @@ import java.io.File
 
 /**
  * M03.db.migrations: every exported schema version can be created, migrated step by step to the current version and
- * validated, and the result opens with Room and keeps its rows. With one version so far this proves the committed
- * schema matches the entities; each schema change adds its step here (ADR 0007).
+ * validated, and the result opens with Room and keeps its rows. Each schema
+ * change adds its step here (ADR 0007).
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
@@ -57,6 +57,11 @@ class DatabaseMigrationTest {
         try {
             val series = db.library().observeSeries(7).first()
             assertThat(series?.title).isEqualTo("Kept")
+            // v2 (M06): the reading order of a series kept from v1 can be set, and set again.
+            assertThat(db.library().observeSettings().first()).isEmpty()
+            db.library().saveSettings(SeriesSettingsEntity("MangaDex (JA)", "Kept", "LEFT_TO_RIGHT"))
+            db.library().saveSettings(SeriesSettingsEntity("MangaDex (JA)", "Kept", "RIGHT_TO_LEFT"))
+            assertThat(db.library().observeSettings().first().single().readingChoice).isEqualTo("RIGHT_TO_LEFT")
         } finally {
             db.close()
         }
