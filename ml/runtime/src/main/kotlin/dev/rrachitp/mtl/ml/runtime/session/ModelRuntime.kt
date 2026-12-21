@@ -39,7 +39,7 @@ sealed interface OpenResult {
 
 /**
  * A loaded model with exactly one owner (DESIGN.md §6): whoever called [ModelRuntime.open] must [close] it, normally
- * with `use {}`. Closing is idempotent and waits for a running inference; after closing, [runFloat] throws.
+ * with `use {}`. Closing is idempotent and waits for a running inference; after closing, [runFloat] and [run] throw.
  */
 class ModelSession internal constructor(
     val info: SessionInfo,
@@ -64,6 +64,14 @@ class ModelSession internal constructor(
         check(!closed.get()) { "session ${info.handle} (${info.modelId}) is closed" }
         engine.runFloat(input, shape, data)
     }
+
+    /** Runs the model on named inputs and returns all outputs (M05). Same locking and closed check as [runFloat]. */
+    fun run(inputs: Map<String, Tensor>): Map<String, Tensor> = synchronized(lock) {
+        check(!closed.get()) { "session ${info.handle} (${info.modelId}) is closed" }
+        engine.run(inputs)
+    }
+
+    val outputNames: Set<String> get() = engine.outputNames
 
     override fun close() {
         synchronized(lock) {

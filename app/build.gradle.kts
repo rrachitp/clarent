@@ -15,6 +15,19 @@ android {
     }
 }
 
+// M05: CI emulator jobs pass -Pmtl.testModelDir=.models (the detector, downloaded and SHA-checked by CI), so the
+// detection device tests can install the model without the network. Normal builds and the phone's test APK never
+// contain it; on the phone the tests download it through the app (checker: -e mtlNetwork true).
+(findProperty("mtl.testModelDir") as String?)?.let { dir ->
+    val models = rootProject.file(dir).absolutePath
+    androidComponents.onVariants { variant ->
+        variant.androidTest
+            ?.sources
+            ?.assets
+            ?.addStaticSourceDirectory(models)
+    }
+}
+
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:logging"))
@@ -27,7 +40,9 @@ dependencies {
     implementation(project(":feature:onboarding"))
     implementation(project(":feature:library"))
     implementation(project(":feature:models"))
+    implementation(project(":feature:devtools"))
     implementation(project(":ml:runtime"))
+    implementation(project(":ml:detect"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -60,6 +75,7 @@ dependencies {
     androidTestImplementation(project(":core:database"))
     androidTestImplementation(libs.kotlinx.coroutines.android)
     androidTestImplementation(project(":ml:runtime"))
+    androidTestImplementation(project(":ml:detect"))
     androidTestImplementation(libs.mockwebserver3)
     androidTestImplementation(libs.okhttp.tls)
 }

@@ -8,8 +8,14 @@ SHA-256, licence, minimum RAM, memory need). Every download is checked against i
 |---|---|---|
 | `selftest/selftest-matmul-v1.onnx` | Runtime self-test: one 256 × 256 MatMul written by `core/fixtures` `OnnxModels.matMul(256)`. For input all ones the output is the weight matrix's column sums, which the app checks after loading it. | MIT (this repo) |
 
-Real models (text detection, OCR, inpainting) are added from M05 on, each with an ADR covering its licence. Large
-models are hosted on their publisher's own servers (Hugging Face, GitHub Releases), not in this folder.
+Real models are hosted on their publisher's own servers (Hugging Face, GitHub Releases), not in this folder, each
+pinned to a fixed revision with its SHA-256 and covered by an ADR:
+
+| Manifest id | What | Where | Licence |
+|---|---|---|---|
+| `comic-detector-v4s` | Speech bubble and text detector (RT-DETR-v2 int8, 11.1 MB), M05 | Hugging Face `ogkalu/comic-text-and-bubble-detector`, revision `16e8a62`, `detector-v4-s_int8.onnx` | Apache-2.0 (ADR 0009) |
+
+`scripts/fetch-test-models.sh` downloads the same files for tests (CI caches them in `.models/`, git-ignored).
 
 `ModelManifestFileTest` fails if this file, the generator and the manifest's size/SHA-256 ever disagree. To change
 the self-test model, bump its version, regenerate it with the generator, and update the manifest.

@@ -30,6 +30,7 @@ import androidx.navigation3.ui.NavDisplay
 import dev.rrachitp.mtl.BuildConfig
 import dev.rrachitp.mtl.R
 import dev.rrachitp.mtl.core.designsystem.component.EmptyState
+import dev.rrachitp.mtl.core.navigation.DetectionOverlayKey
 import dev.rrachitp.mtl.core.navigation.GlossaryKey
 import dev.rrachitp.mtl.core.navigation.LibraryKey
 import dev.rrachitp.mtl.core.navigation.MoreKey
@@ -96,6 +97,7 @@ fun AppShell(
                 mapOf(
                     SettingsCategory.LIBRARY to { onBack -> screens.LibrarySettings(onBack) },
                     SettingsCategory.STORAGE to { onBack -> screens.StorageSettings(onBack) },
+                    SettingsCategory.ADVANCED to { onBack -> screens.AdvancedSettings(onOpenOverlay = { navState.navigate(DetectionOverlayKey) }, onBack = onBack) },
                 ),
             )
         }

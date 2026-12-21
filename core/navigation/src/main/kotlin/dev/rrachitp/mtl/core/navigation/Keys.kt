@@ -56,3 +56,7 @@ data class SeriesKey(
 /** Pick or change the Mihon folder (from the Library's empty state or Settings > Library & Mihon folder). */
 @Serializable
 data object MihonFolderKey : NavKey
+
+/** Settings > Advanced > Detection overlay: the boxes the text detector finds on a page (M05 developer tool). */
+@Serializable
+data object DetectionOverlayKey : NavKey

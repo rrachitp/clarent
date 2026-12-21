@@ -58,6 +58,14 @@ then builds the next milestone and delivers its own manifest. Repeat.
   heap and the process's own `dumpsys meminfo` Native Heap before and after (`M04-loadunload.json`); the checker fails
   the claim at 8 MB / 16 MB growth or any session left open. The test leaves your own models alone (it restores the
   self-test model if you had it, and your Wi-Fi-only choice).
+- **Detection (checker 1.5.0, M05):** `DetectionDeviceTest` needs the detector (11 MB). It uses an installed copy if
+  there is one; on CI emulators the test APK carries it (`-Pmtl.testModelDir=.models`, fetched by
+  `scripts/fetch-test-models.sh`); on the phone the checker passes `mtlNetwork=true`, so the test downloads it from
+  Hugging Face through the app (SHA-256 checked) and removes it again afterwards if you had not installed it. It records
+  precision/recall on the fixture set (`M05-detect.json`), the 1080 × 20000 strip run with PSS sampled after every tile
+  (`M05-tallstrip.json`), where the model came from (`M05-model.json`) and a screenshot of the detection overlay.
+  Numbers: `detectPrecision`, `detectRecall` (higher is better), `detectMsPerPage`, `tallStripMs`,
+  `tallStripPssGrowthMb`, `detectorDownloadMs`. The claim fails below P/R 0.9 (bubble recall 0.95) or at 500 MB PSS growth.
 - **Verdict (checker 1.4.0):** a skipped phone check of *any* milestone in the run (not only the newest) gives
   NOT VERIFIED, because an untested earlier claim is not a pass either.
 - **Baselines:** each run saves its numbers to `checker/baselines/` on your PC. The next run compares memory,
@@ -69,7 +77,7 @@ then builds the next milestone and delivers its own manifest. Repeat.
 
 | Layer | Runs where | What it covers |
 |---|---|---|
-| Unit tests (JVM) | CI + local | Model manifest/store/downloader (local HTTPS server), memory policy, runtime fallback, pipeline logic, prompt builder, JSON validation, glossary, ZIP guards (22 hostile fixtures from `:core:fixtures`), scanner, 500-chapter budget, redactor, theme maths |
+| Unit tests (JVM) | CI + local | Detection: tiling, post-processing, metrics, and the **real detector** on the fixture set (`DetectorAccuracyTest`, ONNX Runtime desktop build; needs `MTL_DETECTOR_MODEL`, CI sets `MTL_REQUIRE_DETECTOR=1`, results in the `detection-metrics` artifact); model manifest/store/downloader (local HTTPS server), memory policy, runtime fallback, pipeline logic, prompt builder, JSON validation, glossary, ZIP guards (22 hostile fixtures from `:core:fixtures`), scanner, 500-chapter budget, redactor, theme maths |
 | Robolectric | CI | ViewModels, Room (DAO + MigrationTestHelper + schema guard), DataStore, repositories, WorkManager logic |
 | Screenshot tests | CI | Every screen on phone / foldable / tablet × light / dark / AMOLED × font 1.0 / 2.0 (Roborazzi on Robolectric native graphics, record-only; every render must have no clipped text; images in the `screenshots` CI artifact; ADR 0006) |
 | Emulator tests | CI (API 31 + newest) | UI flows (Compose UI test + UI Automator), fake translation provider, fixture chapters |

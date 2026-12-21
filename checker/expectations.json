@@ -45,6 +45,35 @@
     "selftestDownloadMs": {
       "max": 120000,
       "higherIsBetter": false
+    },
+    "detectPrecision": {
+      "min": 0.9,
+      "regressPct": 5,
+      "higherIsBetter": true
+    },
+    "detectRecall": {
+      "min": 0.9,
+      "regressPct": 5,
+      "higherIsBetter": true
+    },
+    "detectMsPerPage": {
+      "max": 5000,
+      "regressPct": 50,
+      "higherIsBetter": false
+    },
+    "tallStripMs": {
+      "max": 120000,
+      "regressPct": 50,
+      "higherIsBetter": false
+    },
+    "tallStripPssGrowthMb": {
+      "max": 500,
+      "regressPct": 50,
+      "higherIsBetter": false
+    },
+    "detectorDownloadMs": {
+      "max": 180000,
+      "higherIsBetter": false
     }
   }
 }

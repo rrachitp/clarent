@@ -11,6 +11,7 @@ import dev.rrachitp.mtl.core.model.LibraryLayout
 import dev.rrachitp.mtl.core.model.LibraryPrefs
 import dev.rrachitp.mtl.core.model.MihonFolderKind
 import dev.rrachitp.mtl.core.model.SourceLanguage
+import dev.rrachitp.mtl.core.navigation.DetectionOverlayKey
 import dev.rrachitp.mtl.core.navigation.GlossaryKey
 import dev.rrachitp.mtl.core.navigation.LibraryKey
 import dev.rrachitp.mtl.core.navigation.MihonFolderKey
@@ -25,6 +26,8 @@ import dev.rrachitp.mtl.core.testing.BeforeRule
 import dev.rrachitp.mtl.core.testing.ScreenshotConfig
 import dev.rrachitp.mtl.core.testing.ScreenshotFrame
 import dev.rrachitp.mtl.core.testing.assertNoClippedText
+import dev.rrachitp.mtl.feature.devtools.DetectionOverlayScreen
+import dev.rrachitp.mtl.feature.devtools.OverlaySamples
 import dev.rrachitp.mtl.feature.library.LibraryOptions
 import dev.rrachitp.mtl.feature.models.StorageSamples
 import dev.rrachitp.mtl.feature.onboarding.FolderUiState
@@ -41,7 +44,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Screenshot matrix (M02, extended in M03 and M04): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
+ * Screenshot matrix (M02, extended in M03, M04 and M05): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
  * Each render is saved under app/build/outputs/roborazzi/ (CI artifact "screenshots") and must have no clipped text.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -134,6 +137,32 @@ class ScreenshotMatrixTest(
         TestFeatureScreens(storage = StorageSamples.refusedAndDeleting()),
     )
 
+    // ---- M05: Settings > Advanced and the detection overlay (result, no model, running, failed) ----
+    @Test fun advanced() = shell("advanced", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.ADVANCED)))
+
+    @Test fun overlay() = shell("overlay", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.ADVANCED), DetectionOverlayKey))
+
+    @Test
+    fun overlayNoModel() = shell(
+        "overlay_no_model",
+        MoreKey,
+        listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.ADVANCED), DetectionOverlayKey),
+        TestFeatureScreens(overlay = OverlaySamples.noModel()),
+    )
+
+    @Test
+    fun overlayRunningAndFailed() {
+        compose.setContent {
+            ScreenshotFrame(config) {
+                androidx.compose.foundation.layout.Column {
+                    DetectionOverlayScreen(OverlaySamples.running(), onEvent = {}, onPickImage = {}, onOpenStorage = {}, onBack = {}, modifier = androidx.compose.ui.Modifier.weight(1f))
+                    DetectionOverlayScreen(OverlaySamples.failed(), onEvent = {}, onPickImage = {}, onOpenStorage = {}, onBack = {}, modifier = androidx.compose.ui.Modifier.weight(1f))
+                }
+            }
+        }
+        capture("overlay_running_failed")
+    }
+
     @Test fun queue() = shell("queue", QueueKey)
 
     @Test fun glossary() = shell("glossary", GlossaryKey)
@@ -158,7 +187,9 @@ class ScreenshotMatrixTest(
         capture("appearance_custom")
     }
 
-    private fun prefix(screen: String) = if (screen.startsWith("storage")) {
+    private fun prefix(screen: String) = if (screen.startsWith("advanced") || screen.startsWith("overlay")) {
+        "M05"
+    } else if (screen.startsWith("storage")) {
         "M04"
     } else if (screen == "library" || screen.startsWith("library_") || screen.startsWith("series") || screen.startsWith("onboarding") || screen.startsWith("mihon")) {
         "M03"

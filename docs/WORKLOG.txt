@@ -30,6 +30,92 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-21 03:40] Chat: M05 Text and bubble detection (continue Clarent)
+Milestone: M05 (built and delivered; waiting for CI green + checker 1.5.0 ALL GOOD on the S25)
+Verified previous chat: yes (clarent-response-M04-2026-12-21_0156.txt, commit ae38623, CI run 50673821392,
+  checker 1.4.0): ALL GOOD, PASS 86 | FAIL 0 | SKIP 0 | REGRESSIONS 0. Every M04, M03, M02 and M01 claim PASS.
+Regressions found/fixed: none.
+Done:
+  - Detector choice (ADR 0009): compared 7 options on licence, size, accuracy and speed. Chosen: ogkalu/comic-text-and-
+    bubble-detector detector-v4-s_int8.onnx (RT-DETR-v2, Apache-2.0, 11 120 765 bytes, sha 5fe9e4f5...31ea79), pinned to
+    HF revision 16e8a622f91fabc6b5b65c96d32d1183f8843546; manifest id comic-detector-v4s (purpose detection, memory
+    256 MB, min RAM 2048 MB). GPL/AGPL detectors (comic-text-detector, Ultralytics YOLO) excluded by licence.
+  - :ml:runtime: Tensor (Floats/Longs), EngineSession.run + ORT implementation, ModelSession.run/outputNames,
+    ModelManager.open(id); manifest entry; TensorTest; ModelManifestTest checks the pin and the fetch script.
+  - :ml:detect (new): Geometry (Box, PixelRect), Detections (RegionClass, TextKind DIALOGUE/FREE, PageDetection,
+    stats), TilePlanner (1 tile up to 1.6:1, else tiles 1.4x short side, >= 30% overlap, power-of-two subsample),
+    Preprocess (Pillow-style triangle resize, CHW 0..1), RtDetrDetector, PostProcessor (threshold 0.5, cut pieces
+    dropped/joined, NMS, nested text, text grouped into bubbles, one region per bubble), TextDetector (one tile alive,
+    DecodeBudget, cancellation), DetectionMetrics (bubble IoU 0.5; text coverage >= 0.9 and <= 4x area),
+    BitmapPageSource (BitmapRegionDecoder after ImageLimits), DetectionService (Hilt; model by purpose, load/run/close).
+  - :feature:devtools (new): Settings > Advanced screen, Detection overlay (samples + photo picker, copy capped at
+    64 MB into cache, display copy <= 1440 px / 32 MB, B/D/F labels + legend toggles, stats, no-model state with
+    Open Storage). DetectionOverlayKey; AppShell ADVANCED category; FeatureScreens.AdvancedSettings.
+  - Fixtures: tools/fixtures/detect_pages.py (own drawings, Noto CJK text) -> core/fixtures resources/detect (8 pages,
+    800x6000 strip, 1080x20000 strip, annotations); DetectionFixtures loader (kotlinx.serialization).
+  - Tests: GeometryAndTilesTest 7, PostProcessorTest 8, TextDetectorTest 4, DetectorAccuracyTest 2 (real model, ORT
+    desktop build), TensorTest 3, ModelManifestTest +1, OverlayTest 2, ScreenshotMatrixTest +4 screens (72 renders).
+    Device: DetectionDeviceTest (metrics, 1080x20000 strip with PSS per tile, overlay screenshot; model from install,
+    test APK assets or a real download with mtlNetwork, removed afterwards if the test installed it).
+  - CI: scripts/fetch-test-models.sh (+ actions/cache v6) in build and emulator jobs; MTL_DETECTOR_MODEL +
+    MTL_REQUIRE_DETECTOR=1; detection-metrics artifact; emulators ram-size 4096M and -Pmtl.testModelDir=.models.
+  - Checker 1.5.0: milestones/M05.ps1, manifests/M05.json (16 claims: 11 CI-proven, 5 phone), expectations for
+    detectPrecision, detectRecall, detectMsPerPage, tallStripMs, tallStripPssGrowthMb, detectorDownloadMs; fake adb
+    FAKE_DETECT_LOW, FAKE_STRIP_PSS; FakeDevice asserts (run 1 + run 2).
+  - Docs: ADR 0009, DESIGN 4.7 (+ module layout, dependency rule), TESTING, ROADMAP, CHANGELOG, README, models/README.
+Files/modules changed: new ml/detect, feature/devtools, tools/fixtures, scripts/fetch-test-models.sh,
+  core/fixtures resources/detect; ml/runtime, core/fixtures, core/navigation, app (shell, entry point, build, tests),
+  .github/workflows/ci.yml, .gitignore (.models/), gradle/libs.versions.toml, settings.gradle.kts, checker/*.
+Versions added/updated: com.microsoft.onnxruntime:onnxruntime 1.32.0 (unit tests only; same as the Android AAR,
+  latest stable 2026-12-21); actions/cache v6. Detector model as above.
+Tests: sandbox `gradlew verify assembleDebug assembleDebugAndroidTest` BUILD SUCCESSFUL, Lint clean, brand guard OK.
+  681 JVM/Robolectric tests, 0 failures (app 432, core:designsystem 82, ml:runtime 49, core:storage 25, core:logging 22,
+  ml:detect 21, core:data 12, core:database 8, feature:models 7, feature:library 5, core:model 5, feature:more 3,
+  feature:settings 3, core:common 3, feature:devtools 2, feature:onboarding 2). FakeDevice.Tests.ps1 all asserts pass
+  (pwsh 7.7.1); PSScriptAnalyzer 0 issues. Device tests compile; not run here (no emulator).
+Checker: not run on this build yet.
+Manifest delivered: checker/manifests/M05.json (16 claims)
+Last delivered commit: made on the PC by apply_M05.ps1 on top of ae38623 (the checker reads it from CI).
+Numbers measured (sandbox, not phone): real detector on the CI-style JVM (ORT 1.32 CPU, 2 threads), 9 fixture pages:
+  bubble P 0.971 R 0.986, text in bubble P 1.000 R 0.986, free text P 1.000 R 0.455, all P 0.986 R 0.946,
+  ~490 ms/page; 1080x20000 strip: 19 tiles, peak tile 6.2 MB, all P 1.000 R 0.984, ~5 s. Python ORT 1.29: v4-s int8
+  219 ms/page vs r50 int8 891 ms with equal bubble/dialogue accuracy; peak RSS ~210 MB for the detector.
+Decisions: ADR 0009. Text metric = coverage (model draws padded text boxes). QNN/NPU not used (dynamic int8 model).
+  Device test removes a detector it installed itself (keeps the user's own state).
+Open issues / risks:
+  - First phone run downloads 11 MB from Hugging Face (CDN redirect); if blocked, M05.device.* fail with the download error.
+  - Free-text (sound effect) recall is low (~0.45 on fixtures); fixtures are synthetic, real-page evaluation in M15.
+  - CI emulator with the detector on x86_64 + 4 GB RAM is untested until CI runs; the overlay device test waits 60 s.
+  - The DESIGN dependency rule is documented but no Gradle task enforces it yet.
+  - The checker caches one instrumentation run per class; DetectionDeviceTest runs all 3 tests in one run.
+Next step: next chat reads the M05 response file; fix anything red first; if ALL GOOD, tick M05 verified and start M06.
+User action needed:
+  1. Extract clarent-M05.zip anywhere, then run: powershell -ExecutionPolicy Bypass -File .\apply_M05.ps1
+  2. Wait for the new CI run to finish (Actions tab).
+  3. Phone connected, unlocked and online. In D:\111111111111111111111\clarent:
+     powershell -ExecutionPolicy Bypass -File .\checker\check.ps1
+  4. Upload clarent-response-M05-*.txt to the Project and say "Continue Clarent from clarent/ROADMAP.md."
+
+------------------------------------------------------------
+
+[2026-12-21 02:05] Note: M04 VERIFIED (clarent-response-M04-2026-12-21_0156.txt, in the Project)
+  - Commit ae38623 (made on the PC by apply_M04fix.ps1 on top of 64243db), CI run 50673821392 success (both builds,
+    both emulators, checker jobs), checker 1.4.0.
+  - RESULT: ALL GOOD. PASS 86 | FAIL 0 | SKIP 0 | REGRESSIONS 0. All 23 M04 claims, all M01-M03 claims and
+    CORE.install PASS.
+  - M04 numbers on the S25 (SM-S931B, Android 17 / API 37): 20 load/unload rounds of a 16 MB model on XNNPACK:
+    native heap 49.4 -> 49.4 MB (growth 0.0, peak 49.8), dumpsys Native Heap 31.6 -> 31.9 MB (+0.3), 0 open after,
+    mean load 39 ms. Corrupted download redone: 2 attempts, 219 ms. Real download of the self-test model from GitHub:
+    685 ms, check on XNNPACK correct. ONNX Runtime 1.32.0; automatic = XNNPACK, CPU only = CPU. No telemetry provider.
+  - App numbers: cold start 246 ms (286, 246, 252); idle PSS 147.8 MB = app 107.5 (was 99.1, +8.5%, under the 25%
+    limit) + window buffers 40.3; code 47.7 MB (was 42.4: ONNX Runtime Java + OkHttp + WorkManager classes); Java heap
+    17.5, native heap 10.8 (unchanged: the native library is not loaded at start). M03 numbers unchanged (scan500 516 ms,
+    rescan 35 ms, real folder 33/10 ms).
+  - WARNINGS only: 116 StrictMode reads, all inside Android's Application.onCreate or without an app frame.
+  - Next: M05 (Text and bubble detection) in a new chat.
+
+------------------------------------------------------------
+
 [2026-12-21 01:35] Note: M04 CI run 50671324291 (commit 64243db): every job green except Build + unit tests
   (windows-latest): ModelStoreTest > installMovesTheVerifiedFileIntoPlaceAndRecordsIt (line 35) compared File.path
   with "models/m/1/model.onnx"; Windows paths use "\". Test bug, app code unchanged. Emulator jobs were skipped

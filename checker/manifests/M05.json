@@ -1,0 +1,87 @@
+{
+  "milestone": "M05",
+  "chatDate": "2026-12-21",
+  "commit": "made on the PC by apply_M05.ps1",
+  "claims": [
+    {
+      "id": "M05.model.pinned",
+      "story": "ADR 0009: the detector is ogkalu/comic-text-and-bubble-detector v4-s int8 (RT-DETR-v2, Apache-2.0, 11.1 MB), listed in the model manifest at a pinned Hugging Face revision with its SHA-256; CI's test-model script fetches the same file",
+      "check": "CI: ModelManifestTest#detectorEntryIsPinnedAndMatchesTheTestModelScript"
+    },
+    {
+      "id": "M05.runtime.tensors",
+      "story": "Runtime: ModelSession.run with named float/int64 inputs and outputs (ONNX Runtime), wrong types and closed sessions fail clearly",
+      "check": "CI: TensorTest"
+    },
+    {
+      "id": "M05.tiling",
+      "story": "Tiling with overlap for tall manhua/webtoon strips (and wide spreads): ordinary pages are one tile, a 1080 x 20000 strip is 19 tiles of 1080 x 1512 overlapping by at least 30%; large scans are subsampled; Pillow-style resize filter",
+      "check": "CI: GeometryAndTilesTest"
+    },
+    {
+      "id": "M05.postprocess",
+      "story": "Post-processing: score threshold, per-class NMS, boxes cut by a tile edge dropped when seen whole elsewhere or joined when taller than the overlap, text grouped into its bubble, free text inside a bubble becomes dialogue; dialogue vs free text (sound effects/captions) from the model's classes",
+      "check": "CI: PostProcessorTest"
+    },
+    {
+      "id": "M05.detector.strip-ci",
+      "story": "TextDetector over a 20000 px strip holds one tile of pixels at a time and finds every object exactly once; subsampled pages scale back; the memory budget can refuse a tile; cancellation between tiles",
+      "check": "CI: TextDetectorTest"
+    },
+    {
+      "id": "M05.metrics.ci",
+      "story": "AC (detection metrics recorded): the real detector on the CI JVM over the fixture set (9 pages + 1080 x 20000 strip), thresholds bubble P/R >= 0.95, dialogue R >= 0.9, all P/R >= 0.9; numbers in the detection-metrics artifact",
+      "check": "CI: DetectorAccuracyTest"
+    },
+    {
+      "id": "M05.fixtures",
+      "story": "Small annotated fixture set (own work): 8 manga/manhua pages in Japanese, simplified and traditional Chinese, an 800 x 6000 strip and the 1080 x 20000 acceptance strip, drawn with their true boxes by tools/fixtures/detect_pages.py",
+      "check": "CI: DetectorAccuracyTest (reads them)"
+    },
+    {
+      "id": "M05.ui.overlay",
+      "story": "Debug overlay viewer: Settings > Advanced > Detection overlay (sample pages or an image from the phone), boxes labelled B/D/F with a text legend and toggles, tiles/time/accelerator, a clear message when the detector is not downloaded",
+      "check": "CI: OverlayTest + ScreenshotMatrixTest"
+    },
+    {
+      "id": "M05.screens.matrix",
+      "story": "Screenshot matrix: Advanced, overlay (result, no model, running + failed) on phone/foldable/tablet x light/dark/pure black x font 100%/200%, no clipped text",
+      "check": "CI: ScreenshotMatrixTest"
+    },
+    {
+      "id": "M05.ci.emulator",
+      "story": "Detection device tests on emulators API 31 + 36 (model installed from the test APK, no network)",
+      "check": "CI: emulator jobs"
+    },
+    {
+      "id": "M05.checker.m05",
+      "story": "Checker 1.5.0: M05.ps1 reads the detection JSON, records detectPrecision, detectRecall, detectMsPerPage, tallStripMs, tallStripPssGrowthMb, detectorDownloadMs; fails on low metrics or memory growth",
+      "check": "CI: FakeDevice.Tests.ps1 runs 1 + 2"
+    },
+    {
+      "id": "M05.device.model",
+      "story": "[device] The detector is downloaded on the phone from its pinned Hugging Face URL through the app's downloader (SHA-256 checked), or is already installed; a model the test installed is removed afterwards",
+      "check": "instrumented:DetectionDeviceTest (setup)"
+    },
+    {
+      "id": "M05.device.metrics",
+      "story": "[device] AC: precision/recall on the fixture set through the app's own path on the phone (BitmapRegionDecoder, XNNPACK), with time per page",
+      "check": "instrumented:DetectionDeviceTest#fixturePagesMeetPrecisionAndRecall"
+    },
+    {
+      "id": "M05.device.tall-strip",
+      "story": "[device] AC: a 1080 x 20000 strip processes without an out-of-memory error (one 1080 x 1512 tile decoded at a time, PSS growth < 500 MB)",
+      "check": "instrumented:DetectionDeviceTest#aTallStripProcessesWithoutRunningOutOfMemory"
+    },
+    {
+      "id": "M05.device.overlay",
+      "story": "[device] Settings > Advanced > Detection overlay shows boxes on the sample manga page",
+      "check": "instrumented:DetectionDeviceTest#overlayShowsBoxesOnTheSamplePage"
+    },
+    {
+      "id": "M05.app.screens",
+      "story": "[device] Overlay screenshot pulled into the evidence zip",
+      "check": "checker: pulls M05-*.png"
+    }
+  ]
+}

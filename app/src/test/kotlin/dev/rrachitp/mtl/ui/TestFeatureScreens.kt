@@ -8,10 +8,15 @@ import dev.rrachitp.mtl.core.model.LibraryChapter
 import dev.rrachitp.mtl.core.model.LibraryPrefs
 import dev.rrachitp.mtl.core.model.LibrarySeries
 import dev.rrachitp.mtl.core.model.ScanState
+import dev.rrachitp.mtl.core.navigation.DetectionOverlayKey
 import dev.rrachitp.mtl.core.navigation.LibraryKey
 import dev.rrachitp.mtl.core.navigation.MihonFolderKey
 import dev.rrachitp.mtl.core.navigation.Navigator
 import dev.rrachitp.mtl.core.navigation.SeriesKey
+import dev.rrachitp.mtl.feature.devtools.AdvancedSettingsScreen
+import dev.rrachitp.mtl.feature.devtools.DetectionOverlayScreen
+import dev.rrachitp.mtl.feature.devtools.OverlaySamples
+import dev.rrachitp.mtl.feature.devtools.OverlayUiState
 import dev.rrachitp.mtl.feature.library.LibraryScreen
 import dev.rrachitp.mtl.feature.library.LibraryUiState
 import dev.rrachitp.mtl.feature.library.SeriesScreen
@@ -58,11 +63,13 @@ class TestFeatureScreens(
     private val series: SeriesUiState = SampleLibrary.seriesState(),
     private val folder: FolderUiState = FolderUiState("Mihon", FolderAccess.OK),
     private val storage: StorageUiState = StorageSamples.all(),
+    private val overlay: OverlayUiState = OverlaySamples.done(),
 ) : FeatureScreens {
     override fun EntryProviderScope<NavKey>.featureEntries(navigator: Navigator) {
         entry<LibraryKey> { LibraryScreen(library, onEvent = {}, onOpenSeries = { navigator.navigate(SeriesKey(it)) }, onChooseFolder = { navigator.navigate(MihonFolderKey) }) }
         entry<SeriesKey> { key -> SeriesScreen(series, onBack = { navigator.closeFrom(key) }, onToggle = {}, onSelectAll = {}, onInvert = {}, onClear = {}) }
         entry<MihonFolderKey> { MihonFolderScreen(folder, onChoose = {}, onBack = { navigator.closeFrom(MihonFolderKey) }) }
+        entry<DetectionOverlayKey> { DetectionOverlayScreen(overlay, onEvent = {}, onPickImage = {}, onOpenStorage = {}, onBack = { navigator.closeFrom(DetectionOverlayKey) }) }
     }
 
     @Composable
@@ -70,4 +77,10 @@ class TestFeatureScreens(
 
     @Composable
     override fun StorageSettings(onBack: () -> Unit) = StorageScreen(storage, onEvent = {}, onBack = onBack)
+
+    @Composable
+    override fun AdvancedSettings(
+        onOpenOverlay: () -> Unit,
+        onBack: () -> Unit,
+    ) = AdvancedSettingsScreen(onOpenOverlay = onOpenOverlay, onBack = onBack)
 }

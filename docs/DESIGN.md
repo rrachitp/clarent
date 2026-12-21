@@ -69,7 +69,7 @@ clarent/
 │   └── testing/                  # Compose test helpers, screenshot matrix, no-clipped-text check
 ├── ml/
 │   ├── runtime/                  # model list, downloads (WorkManager), model store, ONNX sessions, memory budget
-│   ├── detect/                   # bubble/text detection
+│   ├── detect/                   # bubble/text detector (RT-DETR adapter), tiling, post-processing, metrics, DetectionService
 │   ├── ocr/                      # recognition, grouping, reading order, language id
 │   ├── inpaint/                  # text removal
 │   └── typeset/                  # text fitting and rendering
@@ -79,7 +79,8 @@ clarent/
 │   └── ondevice/                 # LiteRT-LM provider + model catalog
 ├── pipeline/                     # orchestrates page → detect → ocr → translate → inpaint → typeset → export
 ├── feature/
-│   ├── onboarding/  library/ (Library + Series)  models/ (Settings > Storage)  queue/  review/  glossary/  settings/  more/  quick/
+│   ├── onboarding/  library/ (Library + Series)  models/ (Settings > Storage)  devtools/ (Settings > Advanced, detection overlay)
+│   ├── queue/  review/  glossary/  settings/  more/  quick/
 ├── benchmark/                    # macrobenchmarks, baseline profile generator
 ├── checker/                      # PowerShell output checker (TESTING.md)
 ├── models/                       # small model files served from the repo (self-test); list in ml/runtime assets
@@ -87,8 +88,9 @@ clarent/
 └── docs/                         # ROADMAP, DESIGN, TESTING, WORKLOG copies, ADRs, screenshots
 ```
 
-**Dependency rules (checked by a Gradle task):** `feature:*` → `core:*`, `pipeline`, `translate:api`, and the
-`ModelManager` API of `ml:runtime` (only `:feature:models`, the Storage screen, since M04);
+**Dependency rules (to be checked by a Gradle task; not built yet):** `feature:*` → `core:*`, `pipeline`, `translate:api`, the
+`ModelManager` API of `ml:runtime` (only `:feature:models`, the Storage screen, since M04), and `ml:detect`'s
+`DetectionService` (only `:feature:devtools`, the detection overlay, since M05);
 `ml:*` and `translate:*` never depend on `feature:*` or Compose; `core:model` depends on nothing. Features talk
 to each other only through navigation keys.
 
@@ -161,7 +163,26 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
   start-up provider removed from the manifest.
 - **UI:** `ModelManager` (entries flow = manifest + store + work state; download, cancel, delete, check, disk use)
   backs Settings > Storage (`:feature:models`). "Check" loads the model, runs the self-test model's known answer,
-  and unloads.
+  and unloads. `ModelManager.open(id)` (M05) loads an installed model for a pipeline stage with the user's accelerator
+  choice; `ModelSession.run` takes and returns named float/int64 tensors.
+
+### 4.7 Text and bubble detection (built in M05, ADR 0009)
+- **Model:** `comic-detector-v4s` = ogkalu/comic-text-and-bubble-detector `detector-v4-s_int8.onnx` (RT-DETR-v2,
+  Apache-2.0, 11.1 MB) from a pinned Hugging Face revision. Classes: bubble, text in a bubble, text outside bubbles.
+  `DetectionService` finds the installed model by purpose `detection` (so the manifest can swap it), opens it, runs one
+  page, and closes it.
+- **Stages inside `:ml:detect`:** `TilePlanner` (one tile for pages up to 1.6:1; else tiles 1.4× the short side with
+  ≥ 30% overlap along the long side; power-of-two subsampling so the short side stays ≥ 640) → `PageSource.decode`
+  (`BitmapPageSource` = `BitmapRegionDecoder`, header checked against `ImageLimits` first; one tile alive at a time;
+  `DecodeBudget` asks the memory budget) → `Preprocess` (Pillow-style triangle resize to 640×640, RGB 0..1, CHW) →
+  `RtDetrDetector` (`images` + `orig_target_sizes` in, `labels`/`boxes`/`scores` out, boxes in tile pixels) →
+  `PostProcessor` (score ≥ 0.5, cut boxes dropped or joined, per-class NMS, text grouped into bubbles) →
+  `PageDetection` (bubbles, texts with `TextKind.DIALOGUE`/`FREE` and their bubble id, stats). Cancellation is checked
+  between tiles.
+- **Metrics:** `DetectionMetrics` (bubbles IoU ≥ 0.5; text: covers ≥ 90% of the true ink box and ≤ 4× its area), used
+  by the JVM accuracy test, the device test and later by the eval harness (M15).
+- **Overlay (developer tool):** Settings > Advanced > Detection overlay (`:feature:devtools`) copies a sample or picked
+  page into the cache and draws the boxes (labels B/D/F, text legend, toggles).
 
 ## 5. UI design (Mihon-inspired)
 
@@ -217,7 +238,7 @@ landscape, multi-window and foldable postures are all tested with screenshots.
 - **Budget (M04):** `MemoryPolicy` decides from `ActivityManager.MemoryInfo` (total, available, kill threshold,
   low-memory flag) and the last trim level: the model's `minRamMb` (10% slack), at most half the RAM, only small
   models (≤ 64 MB) under pressure, model + 25% headroom (≥ 64 MB) above the threshold. Every stage asks before
-  loading a model (and, from M05, before decoding a large page). Refusals are typed and shown in words.
+  loading a model, and detection asks before decoding each tile (since M05). Refusals are typed and shown in words.
 - **Images:** decode with `inSampleSize`/target sizes; process tall pages in tiles with overlap via
   `BitmapRegionDecoder`; reuse bitmaps from a small bounded pool; recycle work bitmaps in `finally` blocks.
 - **Native memory (ONNX/LiteRT):** every session lives in an `AutoCloseable` owner used with `use {}`; one

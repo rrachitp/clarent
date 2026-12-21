@@ -84,6 +84,12 @@ interface ModelManager {
 
     suspend fun check(id: String): CheckResult
 
+    /**
+     * Loads an installed model for a pipeline stage (M05) with the user's accelerator choice. The caller owns the
+     * returned session and must close it (`use {}`). Null when the model is unknown or not installed.
+     */
+    suspend fun open(id: String): OpenResult?
+
     suspend fun diskUsage(): ModelDiskUsage
 
     /** Queued downloads take the new Wi-Fi setting (running ones keep going). */
@@ -193,6 +199,12 @@ class DefaultModelManager(
                     CheckResult.Loaded(s.accelerator, s.loadMs, s.fallbacks, ok)
                 }
         }
+    }
+
+    override suspend fun open(id: String): OpenResult? = withContext(io) {
+        val spec = catalog.find(id) ?: return@withContext null
+        val model = store.installed(id) ?: return@withContext null
+        runtime.open(spec, model, settings.prefs.first().accelerator)
     }
 
     override suspend fun diskUsage(): ModelDiskUsage = withContext(io) { store.usage() }

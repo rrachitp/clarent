@@ -1,6 +1,8 @@
 package dev.rrachitp.mtl.ml.runtime.session
 
+import ai.onnxruntime.OnnxJavaType
 import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OnnxValue
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtException
 import ai.onnxruntime.OrtLoggingLevel
@@ -8,6 +10,7 @@ import ai.onnxruntime.OrtSession
 import dev.rrachitp.mtl.core.logging.Log
 import java.io.File
 import java.nio.FloatBuffer
+import java.nio.LongBuffer
 
 /**
  * ONNX Runtime for Android (ADR 0008). The environment is created once per process, on first use (never on the main
@@ -83,6 +86,38 @@ class OrtInferenceEngine(
                     val buf = out.floatBuffer
                     return FloatArray(buf.remaining()).also { buf.get(it) }
                 }
+            }
+        }
+
+        override fun run(inputs: Map<String, Tensor>): Map<String, Tensor> {
+            val created = ArrayList<OnnxTensor>(inputs.size)
+            try {
+                val feed =
+                    inputs.mapValues { (_, t) ->
+                        when (t) {
+                            is Tensor.Floats -> OnnxTensor.createTensor(env, FloatBuffer.wrap(t.data), t.shape)
+                            is Tensor.Longs -> OnnxTensor.createTensor(env, LongBuffer.wrap(t.data), t.shape)
+                        }.also { created += it }
+                    }
+                session.run(feed).use { result ->
+                    return result.associate { (name, value) -> name to toTensor(name, value) }
+                }
+            } finally {
+                created.forEach { it.close() }
+            }
+        }
+
+        private fun toTensor(
+            name: String,
+            value: OnnxValue,
+        ): Tensor {
+            val t = value as? OnnxTensor ?: throw EngineException("output '$name' is not a tensor")
+            val shape = t.info.shape
+            return when (t.info.type) {
+                OnnxJavaType.FLOAT -> t.floatBuffer.let { b -> Tensor.Floats(shape, FloatArray(b.remaining()).also { b.get(it) }) }
+                OnnxJavaType.INT64 -> t.longBuffer.let { b -> Tensor.Longs(shape, LongArray(b.remaining()).also { b.get(it) }) }
+                OnnxJavaType.INT32 -> t.intBuffer.let { b -> Tensor.Longs(shape, LongArray(b.remaining()) { b.get(it).toLong() }) }
+                else -> throw EngineException("output '$name' has unsupported type ${t.info.type}")
             }
         }
 

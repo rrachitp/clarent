@@ -7,7 +7,8 @@
 #      the state file lives in <dir>), FAKE_EGL_KB (EGL mtrack = window buffers, default 20480), FAKE_NO_MIHON=1 (no Mihon folder picked in the app: the real-folder test is
 #      skipped by its assumption), FAKE_MIHON_CHANGES=1 (the Mihon folder listing differs between two reads),
 #      FAKE_LEAK=1 (M04: 20 loads/unloads grew native memory by 40 MB), FAKE_ORT_TELEMETRY=1 (M04: the installed app still
-#      declares ONNX Runtime's telemetry provider)
+#      declares ONNX Runtime's telemetry provider), FAKE_DETECT_LOW=1 (M05: low recall on the fixture set),
+#      FAKE_STRIP_PSS=<peak PSS MB during the 1080 x 20000 strip, default 412.6>
 if [ "$1" = "-s" ]; then shift 2; fi
 cmd="$1"; shift
 case "$cmd" in
@@ -56,7 +57,16 @@ case "$cmd" in
         echo "M02-appearance-pure-black.png"; echo "M02-settings-font200.png"
         for n in onboarding library-fixture series-fixture series-selecting library-access-lost; do echo "M03-$n.png"; done
         echo "M03-scan500.json"; echo "M03-mihon.json"
-        echo "M04-storage.png"; echo "M04-storage-checked.png"; echo "M04-loadunload.json" ;;
+        echo "M04-storage.png"; echo "M04-storage-checked.png"; echo "M04-loadunload.json"
+        echo "M05-overlay.png"; echo "M05-detect.json"; echo "M05-tallstrip.json"; echo "M05-model.json" ;;
+      "cat /sdcard/Android/data/"*"/M05-model.json")
+        echo '{"source":"download","bytes":11120765,"downloadMs":3870,"host":"huggingface.co"}' ;;
+      "cat /sdcard/Android/data/"*"/M05-detect.json")
+        if [ "$FAKE_DETECT_LOW" = "1" ]; then r=0.7100; br=0.8000; else r=0.9463; br=0.9855; fi
+        echo "{\"pages\":9,\"modelId\":\"comic-detector-v4s\",\"accelerator\":\"XNNPACK\",\"medianMsPerPage\":180,\"maxMsPerPage\":1310,\"metrics\":{\"bubble\":{\"precision\":0.9714,\"recall\":$br,\"tp\":68,\"fp\":2,\"fn\":1},\"text_in_bubble\":{\"precision\":1.0000,\"recall\":0.9855,\"tp\":68,\"fp\":0,\"fn\":1},\"free_text\":{\"precision\":1.0000,\"recall\":0.4545,\"tp\":5,\"fp\":0,\"fn\":6},\"all\":{\"precision\":0.9860,\"recall\":$r}}}" ;;
+      "cat /sdcard/Android/data/"*"/M05-tallstrip.json")
+        pk="${FAKE_STRIP_PSS:-412.6}"
+        echo "{\"width\":1080,\"height\":20000,\"tiles\":19,\"totalMs\":3420,\"inferMs\":3100,\"decodeMs\":250,\"peakTileMb\":6.2,\"pssBeforeMb\":160.4,\"peakPssMb\":$pk,\"pssAfterMb\":171.0,\"peakJavaHeapMb\":48.3,\"bubbles\":61,\"accelerator\":\"XNNPACK\",\"metrics\":{\"bubble\":{\"precision\":1.0000,\"recall\":1.0000,\"tp\":61,\"fp\":0,\"fn\":0},\"text_in_bubble\":{\"precision\":1.0000,\"recall\":1.0000,\"tp\":61,\"fp\":0,\"fn\":0},\"free_text\":{\"precision\":1.0000,\"recall\":0.3333,\"tp\":1,\"fp\":0,\"fn\":2},\"all\":{\"precision\":1.0000,\"recall\":0.9840}}}" ;;
       "cat /sdcard/Android/data/"*"/M04-accelerators.json")
         echo '{"auto":"XNNPACK","cpuOnly":"CPU","ort":"1.32.0"}' ;;
       "cat /sdcard/Android/data/"*"/M04-loadunload.json")
@@ -93,6 +103,7 @@ case "$cmd" in
           *ModelRuntimeDeviceTest) tests="selftestModelIsCorrectOnEveryAccelerator brokenModelFailsCleanly loadUnloadTwentyTimesLeaksNoNativeMemory" ;;
           *ModelDownloadDeviceTest) tests="corruptedDownloadIsDetectedAndRedone interruptedDownloadResumes" ;;
           *StorageScreenDeviceTest) tests="storageScreenShowsModelsSettingsAndUsage downloadCheckAndDeleteTheSelftestModel" ;;
+          *DetectionDeviceTest) tests="fixturePagesMeetPrecisionAndRecall aTallStripProcessesWithoutRunningOutOfMemory overlayShowsBoxesOnTheSamplePage" ;;
           *) tests="" ;;
         esac
         for t in $tests; do

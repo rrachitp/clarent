@@ -19,7 +19,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M04 built and delivered (21 Dec 2026, `apply_M04.ps1` on top of `3630c2b`); waiting for CI green + checker 1.4.0 ALL GOOD on the S25.** M03 verified on the S25 (21 Dec 2026, commit `3630c2b`, CI run 50661464006, checker 1.3.1 ALL GOOD 63/63). M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next chat: verify M04 from the response file, then **M05** |
+| Status | **M05 built and delivered (21 Dec 2026, `apply_M05.ps1` on top of `ae38623`); waiting for CI green + checker 1.5.0 ALL GOOD on the S25.** M04 verified on the S25 (21 Dec 2026, commit `ae38623`, CI run 50673821392, checker 1.4.0 ALL GOOD 86/86). M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next chat: verify M05 from the response file, then **M06** |
 | Version | none yet. `v0.1.0` was planned after M03, but no release workflow exists until M15, so no tag was made; tag `3630c2b` or later by hand if wanted |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -97,8 +97,8 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | M01 | Foundation: repo, build, CI, logging, checker v0 | ✅ verified 2026-12-20 |
 | M02 | Design system and adaptive app shell | ✅ verified 2026-12-20 |
 | M03 | Mihon storage integration and library | ✅ verified 2026-12-21 |
-| M04 | Model manager and ML runtime | 🔨 built 2026-12-21, awaiting phone verification |
-| M05 | Text and bubble detection | ⏳ |
+| M04 | Model manager and ML runtime | ✅ verified 2026-12-21 |
+| M05 | Text and bubble detection | 🔨 built 2026-12-21, awaiting phone verification |
 | M06 | OCR and reading order | ⏳ |
 | M07 | Translation core and Gemini provider | ⏳ |
 | M08 | On-device LLM provider | ⏳ |
@@ -150,15 +150,17 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] `:ml:runtime`: ONNX Runtime 1.32 sessions with provider selection **XNNPACK → CPU** and fallback (NNAPI left out: deprecated in Android 15, ADR 0008); `ModelSession` with one owner, idempotent close that waits for a running inference; open-session registry; load/unload API (`ModelRuntime.open` / `close`). ONNX Runtime's start-up telemetry provider removed, telemetry off.
 - [x] Memory budget (`MemoryPolicy` + `AndroidMemoryBudget`): device RAM (`ActivityManager.MemoryInfo`) and `onTrimMemory` (UI_HIDDEN, BACKGROUND); refuses a model that won't fit (too little RAM, not enough free now, system pressure) and tells the user why (Check on the Storage screen).
 - [x] Checker 1.4.0: `milestones/M04.ps1`, `manifests/M04.json` (23 claims: 14 CI-proven, 9 on the phone; incl. fix `M04.fix.windows-path`), instrumentation arguments (`-e mtlNetwork true` for the real download), numbers `ortLoadUnloadNativeGrowthMb`, `ortLoadUnloadNativePssGrowthMb`, `ortLoadMs`, `selftestDownloadMs`; a skipped phone check of any milestone now gives NOT VERIFIED.
-- [ ] Verified on the S25 (next chat, from the response file).
+- [x] Verified on the S25: CI run 50673821392 green; `clarent-response-M04-2026-12-21_0156.txt` says ALL GOOD (PASS 86, 0 FAIL/SKIP, checker 1.4.0, commit `ae38623`). Took 1 follow-up fix (Windows path in a test) plus a PowerShell 5.1 fix to the apply script. Numbers: 20 load/unload rounds of a 16 MB model: native heap growth 0.0 MB (dumpsys +0.3 MB), load 39 ms on XNNPACK; corrupted download redone in 219 ms; real self-test download 685 ms; cold start 246 ms; idle PSS 148 MB = app 107.5 MB + window buffers 40 MB.
 - AC: a corrupted download is detected and redone (JVM `ModelDownloaderTest` + phone `ModelDownloadDeviceTest`); loading/unloading 20 times leaks no native memory (`ModelRuntimeDeviceTest`: 16 MB model, allocated native heap growth < 8 MB, dumpsys Native Heap growth < 16 MB, 0 sessions open; read by the checker).
 
 ### M05 · Text and bubble detection
-- [ ] Detector for speech bubbles and text regions (choose the model in an ADR after comparing current options; tiling with overlap for tall manhua/webtoon strips).
-- [ ] Post-processing: NMS, merging, sound-effect vs dialogue classification where the model supports it.
-- [ ] Debug overlay viewer (dev setting) showing boxes on a page.
-- [ ] Small annotated fixture set (own pages or permissively licensed samples) + precision/recall test.
-- AC: detection metrics recorded; a 1080×20000 px strip processes without an out-of-memory error.
+- [x] Detector (`:ml:detect`, ADR 0009): **ogkalu/comic-text-and-bubble-detector v4-s int8** (RT-DETR-v2, Apache-2.0, 11.1 MB; bubble / text in bubble / text outside bubbles), chosen after comparing 7 options (licence, size, measured accuracy and speed); in the model manifest as `comic-detector-v4s`, pinned Hugging Face revision + SHA-256, downloaded from Settings > Storage. Runtime: `ModelSession.run` with named float/int64 tensors. Tiling: pages up to 1.6:1 are one tile; strips (and wide spreads) are cut into tiles 1.4× the short side with ≥ 30% overlap (1080×20000 = 19 tiles of 1080×1512), decoded one at a time with `BitmapRegionDecoder`, subsampled for big scans; memory budget asked before each tile.
+- [x] Post-processing (`PostProcessor`): score threshold, per-class NMS, boxes cut by a tile edge dropped when seen whole elsewhere or joined when taller than the overlap, text grouped into its bubble; dialogue vs free text (sound effects and captions; the model can't separate those two) from the model's classes.
+- [x] Debug overlay viewer: Settings > Advanced > **Detection overlay** (`:feature:devtools`): sample manga/manhua/strip pages or an image from the phone (copied into the cache), boxes labelled B/D/F with a text legend and per-kind toggles, tiles/time/model/accelerator, "download the detector" state with a button to Storage.
+- [x] Fixture set (own work, `tools/fixtures/detect_pages.py` → `core/fixtures/.../resources/detect`): 8 pages (Japanese vertical, simplified + traditional Chinese), an 800×6000 strip and the 1080×20000 acceptance strip, with true boxes. `DetectorAccuracyTest` runs the real model on the CI JVM (ONNX Runtime desktop build, model fetched + SHA-checked + cached by `scripts/fetch-test-models.sh`); `DetectionDeviceTest` runs it on emulators (model in the test APK) and the phone (downloaded through the app).
+- [x] Checker 1.5.0: `milestones/M05.ps1`, `manifests/M05.json` (16 claims: 11 CI-proven, 5 on the phone), numbers `detectPrecision`, `detectRecall`, `detectMsPerPage`, `tallStripMs`, `tallStripPssGrowthMb`, `detectorDownloadMs`.
+- [ ] Verified on the S25 (next chat, from the response file).
+- AC: detection metrics recorded (sandbox JVM, CPU: 9 fixture pages all P 0.986 / R 0.946, bubbles 0.971 / 0.986, text in bubbles 1.000 / 0.986, free text 1.000 / 0.455; phone numbers from the checker); a 1080×20000 px strip processes without an out-of-memory error (sandbox JVM: 19 tiles, peak tile 6.2 MB, recall 0.984; phone PSS from the checker).
 
 ### M06 · OCR and reading order
 - [ ] PP-OCRv5 mobile recognition (covers simplified Chinese, traditional Chinese and Japanese, including vertical text) through ONNX Runtime; compare against a Japanese manga-specialist OCR model and record the result in an ADR.
@@ -254,3 +256,4 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | 2026-12-20 | New modules: `:core:model`, `:core:designsystem`, `:core:data`, `:core:navigation`, `:core:testing`, `:feature:more`, `:feature:settings`. Library/Queue/Glossary stay placeholders in `:app` until their milestones. |
 | 2026-12-20 | M03: Room 3 (`androidx.room3` 3.0.3, framework SQLite driver) instead of Room 2.8; own `SafeZip` reader; SAF via DocumentsContract; Coil 3.7.0 for covers; Turbine 1.2.1 for flow tests (ADR 0007). New modules `:core:storage`, `:core:database`, `:core:fixtures` (JVM), `:feature:onboarding`, `:feature:library` (Library + Series in one module). Library scan runs in an app-scope coroutine for now; periodic scans move to WorkManager in M11. |
 | 2026-12-21 | M04: ONNX Runtime 1.32.0 (XNNPACK → CPU; NNAPI not used, deprecated in Android 15; QNN evaluated in M05), its telemetry provider removed; WorkManager 2.12.0 with androidx.hilt hilt-work 1.4.0 (on-demand init); OkHttp 5.5.1 (+ mockwebserver3/okhttp-tls in tests); only arm64-v8a + x86_64 packaged (ADR 0008). New modules `:ml:runtime`, `:feature:models`. Features may use `:ml:runtime`'s `ModelManager` API (DESIGN.md §3). |
+| 2026-12-21 | M05: detector = ogkalu/comic-text-and-bubble-detector v4-s int8 (Apache-2.0) from a pinned Hugging Face revision; tiles 1.4× width with 30% overlap; text metric = coverage ≥ 90% and ≤ 4× area; fixtures drawn by our own script; QNN/NPU not used (dynamic int8 model) (ADR 0009). ONNX Runtime desktop build 1.32.0 on the unit-test classpath only. New modules `:ml:detect`, `:feature:devtools`; `:feature:devtools` may use `:ml:detect`'s `DetectionService` (DESIGN.md §3). |

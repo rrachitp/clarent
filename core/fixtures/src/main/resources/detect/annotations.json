@@ -1,0 +1,1581 @@
+{
+ "schema": 1,
+ "classes": [
+  "bubble",
+  "text_bubble",
+  "text_free"
+ ],
+ "pages": [
+  {
+   "file": "ja-01.png",
+   "width": 1080,
+   "height": 1528,
+   "lang": "ja",
+   "vertical": true,
+   "objects": [
+    {
+     "cls": "bubble",
+     "box": [
+      104,
+      82,
+      313,
+      489
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      163,
+      178,
+      253,
+      405
+     ],
+     "text": "知らないよまた明日本当にそう思う？",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      758,
+      76,
+      985,
+      377
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      807,
+      139,
+      936,
+      336
+     ],
+     "text": "それは違うおはようそれは違う",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      419,
+      557,
+      511,
+      951
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      453,
+      651,
+      477,
+      869
+     ],
+     "text": "本当にそう思う？",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      112,
+      687,
+      278,
+      941
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      152,
+      739,
+      239,
+      902
+     ],
+     "text": "早く来てどこへ行くのなんで？",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      662,
+      687,
+      884,
+      980
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      709,
+      745,
+      834,
+      938
+     ],
+     "text": "また明日ありがとう行こう",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      152,
+      1133,
+      253,
+      1427
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      188,
+      1209,
+      216,
+      1365
+     ],
+     "text": "大丈夫だよ",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      631,
+      1106,
+      793,
+      1407
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      671,
+      1167,
+      752,
+      1366
+     ],
+     "text": "早く来て大丈夫だよ",
+     "lang": "ja"
+    },
+    {
+     "cls": "text_free",
+     "box": [
+      661,
+      1053,
+      755,
+      1084
+     ],
+     "kind": "narration"
+    },
+    {
+     "cls": "text_free",
+     "box": [
+      901,
+      1178,
+      992,
+      1270
+     ],
+     "kind": "sfx"
+    }
+   ]
+  },
+  {
+   "file": "ja-02.png",
+   "width": 1080,
+   "height": 1528,
+   "lang": "ja",
+   "vertical": true,
+   "objects": [
+    {
+     "cls": "bubble",
+     "box": [
+      156,
+      58,
+      235,
+      244
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      184,
+      103,
+      207,
+      212
+     ],
+     "text": "なんで？",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      712,
+      202,
+      798,
+      368
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      740,
+      245,
+      769,
+      339
+     ],
+     "text": "行こう",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      98,
+      460,
+      204,
+      659
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      137,
+      524,
+      166,
+      617
+     ],
+     "text": "いいね",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      824,
+      830,
+      992,
+      1077
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      874,
+      897,
+      939,
+      1024
+     ],
+     "text": "やめろ待って！",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      334,
+      869,
+      441,
+      1073
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      372,
+      929,
+      403,
+      1030
+     ],
+     "text": "行こう",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      414,
+      1167,
+      618,
+      1381
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      473,
+      1227,
+      560,
+      1333
+     ],
+     "text": "行こう待って！やめろ",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      245,
+      1162,
+      337,
+      1466
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      279,
+      1239,
+      303,
+      1402
+     ],
+     "text": "今日は雨だね",
+     "lang": "ja"
+    },
+    {
+     "cls": "text_free",
+     "box": [
+      752,
+      591,
+      802,
+      617
+     ],
+     "kind": "narration"
+    }
+   ]
+  },
+  {
+   "file": "ja-03.png",
+   "width": 960,
+   "height": 1360,
+   "lang": "ja",
+   "vertical": true,
+   "objects": [
+    {
+     "cls": "bubble",
+     "box": [
+      244,
+      148,
+      507,
+      425
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      316,
+      222,
+      434,
+      365
+     ],
+     "text": "なんで？行こう行こう",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      558,
+      139,
+      665,
+      343
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      597,
+      200,
+      625,
+      300
+     ],
+     "text": "やめろ",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      727,
+      112,
+      810,
+      343
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      755,
+      163,
+      781,
+      306
+     ],
+     "text": "それは違う",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      179,
+      493,
+      285,
+      860
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      217,
+      584,
+      247,
+      785
+     ],
+     "text": "今日は雨だね",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      537,
+      514,
+      621,
+      752
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      565,
+      564,
+      591,
+      715
+     ],
+     "text": "知らないよ",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      302,
+      962,
+      464,
+      1263
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      342,
+      1023,
+      424,
+      1222
+     ],
+     "text": "それは違う大丈夫だよ",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      665,
+      953,
+      767,
+      1149
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      702,
+      1015,
+      730,
+      1105
+     ],
+     "text": "いいね",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      786,
+      942,
+      894,
+      1269
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      824,
+      1025,
+      854,
+      1202
+     ],
+     "text": "知らないよ",
+     "lang": "ja"
+    },
+    {
+     "cls": "text_free",
+     "box": [
+      109,
+      142,
+      157,
+      167
+     ],
+     "kind": "narration"
+    }
+   ]
+  },
+  {
+   "file": "ja-04.png",
+   "width": 1080,
+   "height": 1528,
+   "lang": "ja",
+   "vertical": true,
+   "objects": [
+    {
+     "cls": "bubble",
+     "box": [
+      272,
+      146,
+      365,
+      327
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      303,
+      192,
+      333,
+      298
+     ],
+     "text": "やめろ",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      209,
+      404,
+      415,
+      677
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      255,
+      460,
+      369,
+      637
+     ],
+     "text": "行こう知らないよいいね",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      92,
+      87,
+      236,
+      345
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      130,
+      141,
+      198,
+      308
+     ],
+     "text": "おはよう大丈夫だよ",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      788,
+      304,
+      991,
+      709
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      834,
+      375,
+      946,
+      652
+     ],
+     "text": "待って！本当にそう思う？やめろ",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      259,
+      1079,
+      403,
+      1293
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      297,
+      1129,
+      366,
+      1260
+     ],
+     "text": "早く来てやめろ",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      720,
+      1159,
+      842,
+      1377
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      754,
+      1207,
+      809,
+      1342
+     ],
+     "text": "大丈夫だよありがとう",
+     "lang": "ja"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      668,
+      866,
+      866,
+      1124
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      714,
+      920,
+      821,
+      1087
+     ],
+     "text": "知らないよ知らないよまた明日",
+     "lang": "ja"
+    }
+   ]
+  },
+  {
+   "file": "zh-hans-01.png",
+   "width": 1080,
+   "height": 1528,
+   "lang": "zh-Hans",
+   "vertical": false,
+   "objects": [
+    {
+     "cls": "bubble",
+     "box": [
+      219,
+      200,
+      445,
+      353
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      264,
+      242,
+      382,
+      320
+     ],
+     "text": "等一下！谢谢你",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      799,
+      311,
+      933,
+      461
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      839,
+      359,
+      893,
+      421
+     ],
+     "text": "你好你好",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      746,
+      193,
+      912,
+      282
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      782,
+      228,
+      875,
+      258
+     ],
+     "text": "谢谢你",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      269,
+      626,
+      443,
+      832
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      307,
+      674,
+      405,
+      794
+     ],
+     "text": "住手谢谢你没关系",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      695,
+      693,
+      947,
+      889
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      742,
+      741,
+      899,
+      853
+     ],
+     "text": "明天见明天见你要去哪里",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      142,
+      1182,
+      360,
+      1269
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      200,
+      1218,
+      289,
+      1242
+     ],
+     "text": "真的吗？",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      643,
+      1081,
+      911,
+      1252
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      713,
+      1135,
+      825,
+      1208
+     ],
+     "text": "真的吗？没关系",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      680,
+      1330,
+      1005,
+      1432
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      761,
+      1371,
+      923,
+      1402
+     ],
+     "text": "你要去哪里",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "text_free",
+     "box": [
+      80,
+      872,
+      198,
+      896
+     ],
+     "kind": "narration"
+    },
+    {
+     "cls": "text_free",
+     "box": [
+      543,
+      308,
+      676,
+      334
+     ],
+     "kind": "narration"
+    }
+   ]
+  },
+  {
+   "file": "zh-hans-02.png",
+   "width": 1080,
+   "height": 1528,
+   "lang": "zh-Hans",
+   "vertical": false,
+   "objects": [
+    {
+     "cls": "bubble",
+     "box": [
+      60,
+      70,
+      348,
+      178
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      134,
+      112,
+      251,
+      146
+     ],
+     "text": "等一下！",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      651,
+      86,
+      953,
+      358
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      728,
+      163,
+      857,
+      295
+     ],
+     "text": "明天见没关系真的吗？",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      127,
+      569,
+      309,
+      650
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      165,
+      601,
+      253,
+      626
+     ],
+     "text": "等一下！",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      711,
+      449,
+      923,
+      572
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      753,
+      486,
+      880,
+      543
+     ],
+     "text": "真的吗？不是这样的",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      666,
+      641,
+      885,
+      722
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      709,
+      673,
+      842,
+      698
+     ],
+     "text": "你要去哪里",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      135,
+      850,
+      365,
+      1068
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      180,
+      900,
+      303,
+      1027
+     ],
+     "text": "没关系真的吗？没关系",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      590,
+      843,
+      835,
+      1035
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      636,
+      889,
+      788,
+      998
+     ],
+     "text": "你要去哪里真的吗？你要去哪里",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      159,
+      1338,
+      344,
+      1436
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      198,
+      1374,
+      304,
+      1409
+     ],
+     "text": "没关系",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      515,
+      1205,
+      697,
+      1299
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      554,
+      1240,
+      657,
+      1274
+     ],
+     "text": "没关系",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      725,
+      1195,
+      1019,
+      1357
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      779,
+      1240,
+      964,
+      1325
+     ],
+     "text": "不是这样的谢谢你",
+     "lang": "zh-Hans"
+    }
+   ]
+  },
+  {
+   "file": "zh-hant-01.png",
+   "width": 1080,
+   "height": 1528,
+   "lang": "zh-Hant",
+   "vertical": true,
+   "objects": [
+    {
+     "cls": "bubble",
+     "box": [
+      505,
+      309,
+      597,
+      479
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      539,
+      362,
+      563,
+      441
+     ],
+     "text": "明天見",
+     "lang": "zh-Hant"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      228,
+      82,
+      390,
+      277
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      267,
+      131,
+      349,
+      249
+     ],
+     "text": "你好沒關係",
+     "lang": "zh-Hant"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      745,
+      158,
+      846,
+      452
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      781,
+      236,
+      809,
+      391
+     ],
+     "text": "不是這樣的",
+     "lang": "zh-Hant"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      424,
+      726,
+      572,
+      940
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      470,
+      786,
+      526,
+      892
+     ],
+     "text": "真的嗎？沒關係",
+     "lang": "zh-Hant"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      766,
+      659,
+      969,
+      925
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      811,
+      714,
+      924,
+      887
+     ],
+     "text": "你好不是這樣的你要去哪裡",
+     "lang": "zh-Hant"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      286,
+      1203,
+      522,
+      1450
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      351,
+      1270,
+      456,
+      1397
+     ],
+     "text": "等一下！明天見你好",
+     "lang": "zh-Hant"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      72,
+      1196,
+      150,
+      1304
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      99,
+      1231,
+      123,
+      1283
+     ],
+     "text": "住手",
+     "lang": "zh-Hant"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      838,
+      1134,
+      1000,
+      1418
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      888,
+      1207,
+      950,
+      1359
+     ],
+     "text": "不是這樣的真的嗎？",
+     "lang": "zh-Hant"
+    },
+    {
+     "cls": "text_free",
+     "box": [
+      890,
+      303,
+      963,
+      377
+     ],
+     "kind": "sfx"
+    }
+   ]
+  },
+  {
+   "file": "zh-hant-02.png",
+   "width": 1080,
+   "height": 1528,
+   "lang": "zh-Hant",
+   "vertical": false,
+   "objects": [
+    {
+     "cls": "bubble",
+     "box": [
+      240,
+      72,
+      499,
+      274
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      288,
+      120,
+      451,
+      236
+     ],
+     "text": "快點來謝謝你你要去哪裡",
+     "lang": "zh-Hant"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      695,
+      150,
+      861,
+      346
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      731,
+      197,
+      824,
+      310
+     ],
+     "text": "住手你好快點來",
+     "lang": "zh-Hant"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      677,
+      587,
+      945,
+      689
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      747,
+      628,
+      863,
+      659
+     ],
+     "text": "等一下！",
+     "lang": "zh-Hant"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      178,
+      559,
+      320,
+      682
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      211,
+      596,
+      287,
+      653
+     ],
+     "text": "明天見快點來",
+     "lang": "zh-Hant"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      379,
+      1292,
+      597,
+      1379
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      437,
+      1327,
+      529,
+      1353
+     ],
+     "text": "等一下！",
+     "lang": "zh-Hant"
+    },
+    {
+     "cls": "text_free",
+     "box": [
+      395,
+      780,
+      450,
+      836
+     ],
+     "kind": "sfx"
+    },
+    {
+     "cls": "text_free",
+     "box": [
+      771,
+      1294,
+      889,
+      1323
+     ],
+     "kind": "narration"
+    }
+   ]
+  },
+  {
+   "file": "strip-01.png",
+   "width": 800,
+   "height": 6000,
+   "lang": "zh-Hans",
+   "vertical": false,
+   "objects": [
+    {
+     "cls": "bubble",
+     "box": [
+      380,
+      78,
+      680,
+      301
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      457,
+      141,
+      603,
+      247
+     ],
+     "text": "不是这样的住手谢谢你",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      520,
+      1280,
+      696,
+      1357
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      557,
+      1311,
+      642,
+      1335
+     ],
+     "text": "等一下！",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      126,
+      1609,
+      408,
+      1701
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      199,
+      1646,
+      335,
+      1672
+     ],
+     "text": "不是这样的",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      182,
+      2306,
+      343,
+      2446
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      217,
+      2346,
+      306,
+      2415
+     ],
+     "text": "没关系没关系",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      543,
+      3381,
+      715,
+      3578
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      591,
+      3437,
+      667,
+      3529
+     ],
+     "text": "快点来快点来快点来",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      361,
+      4060,
+      594,
+      4193
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      407,
+      4098,
+      548,
+      4162
+     ],
+     "text": "不是这样的不是这样的",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      131,
+      5087,
+      265,
+      5179
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      171,
+      5124,
+      225,
+      5150
+     ],
+     "text": "你好",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      216,
+      4670,
+      541,
+      4910
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      297,
+      4737,
+      459,
+      4853
+     ],
+     "text": "你要去哪里你要去哪里快点来",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "bubble",
+     "box": [
+      524,
+      5538,
+      738,
+      5683
+     ]
+    },
+    {
+     "cls": "text_bubble",
+     "box": [
+      567,
+      5579,
+      679,
+      5652
+     ],
+     "text": "真的吗？谢谢你",
+     "lang": "zh-Hans"
+    },
+    {
+     "cls": "text_free",
+     "box": [
+      189,
+      3811,
+      364,
+      3877
+     ],
+     "kind": "sfx"
+    },
+    {
+     "cls": "text_free",
+     "box": [
+      119,
+      4085,
+      291,
+      4165
+     ],
+     "kind": "sfx"
+    }
+   ]
+  }
+ ]
+}

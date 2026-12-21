@@ -39,10 +39,31 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      # M05: the real detector for DetectorAccuracyTest (SHA-256 checked; cached so Hugging Face is hit rarely).
+      - name: Cache test models
+        uses: actions/cache@v6
+        with:
+          path: .models
+          key: test-models-${{ hashFiles('scripts/fetch-test-models.sh') }}
+      - name: Fetch test models
+        run: bash scripts/fetch-test-models.sh
+        shell: bash
       # --continue: report every failing task in one run instead of stopping at the first.
+      # MTL_REQUIRE_DETECTOR: the accuracy test fails (instead of skipping) if the model is missing.
       - name: Verify (format, brand guard, lint, unit + Robolectric tests)
         run: bash ./gradlew verify assembleDebug assembleDebugAndroidTest --continue --stacktrace
         shell: bash
+        env:
+          MTL_DETECTOR_MODEL: .models/detector-v4-s_int8.onnx
+          MTL_REQUIRE_DETECTOR: '1'
+      - name: Upload detection metrics
+        if: matrix.os == 'ubuntu-latest' && always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: detection-metrics
+          path: ml/detect/build/reports/detection/
+          if-no-files-found: ignore
+          retention-days: 30
       # M02.fix.stable-debug-key: the APK must be signed with config/debug.keystore, or the phone checker can't
       # install it over the previous build.
       - name: Check debug signing key
@@ -94,6 +115,13 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      - name: Cache test models
+        uses: actions/cache@v6
+        with:
+          path: .models
+          key: test-models-${{ hashFiles('scripts/fetch-test-models.sh') }}
+      - name: Fetch test models
+        run: bash scripts/fetch-test-models.sh
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -106,8 +134,11 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          # M05: the detector needs a few hundred MB; the default 2 GB image leaves too little free.
+          ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash ./gradlew connectedDebugAndroidTest --stacktrace
+          # -Pmtl.testModelDir: the detection device tests install the detector from the test APK (no network).
+          script: bash ./gradlew connectedDebugAndroidTest -Pmtl.testModelDir=.models --stacktrace
       # Prints "TEST FAILED: Class#method: message" lines so the failed-job log (and the checker's response
       # file) names the failing tests; Gradle itself only points at the HTML report.
       - name: Print failed tests

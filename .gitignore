@@ -29,3 +29,6 @@ keystore.properties
 
 # Checker output on the user's PC
 checker/baselines/
+
+# M05: detector model downloaded for tests (CI caches it; never committed)
+.models/

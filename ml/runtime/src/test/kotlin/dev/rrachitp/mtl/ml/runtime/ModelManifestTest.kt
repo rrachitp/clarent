@@ -109,6 +109,23 @@ class ModelManifestTest {
         assertThat(file.readBytes()).isEqualTo(OnnxModels.matMul(OnnxModels.SELFTEST_N))
     }
 
+    /**
+     * M05: the bundled detector entry is pinned (a Hugging Face revision, not "main"), HTTPS, Apache-2.0 as in ADR 0009,
+     * and the test-model script that CI uses downloads exactly the same file.
+     */
+    @Test
+    fun detectorEntryIsPinnedAndMatchesTheTestModelScript() {
+        val root = File(System.getProperty("mtl.repoRoot") ?: "../..")
+        val specs = ModelManifestParser.parse(File(root, "ml/runtime/src/main/assets/models/manifest.json").readText(), raw)
+        val detector = specs.single { it.purpose == ModelPurpose.DETECTION }
+        assertThat(detector.url).startsWith("https://huggingface.co/ogkalu/comic-text-and-bubble-detector/resolve/")
+        assertThat(detector.url).doesNotContain("/resolve/main/")
+        assertThat(detector.licence).isEqualTo("Apache-2.0")
+        val script = File(root, "scripts/fetch-test-models.sh").readText()
+        assertThat(script).contains(detector.url)
+        assertThat(script).contains(detector.sha256)
+    }
+
     /** The app's self-test check uses the same weights and answer as the fixture generator. */
     @Test
     fun selfTestAnswerMatchesTheGenerator() {

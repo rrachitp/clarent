@@ -5,6 +5,23 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added (M05 Text and bubble detection)
+- Text and bubble detection (`:ml:detect`, ADR 0009) with the comic-text-and-bubble-detector v4-s int8 model
+  (Apache-2.0, 11 MB, downloaded from a pinned Hugging Face revision in Settings > Storage): finds speech bubbles, text
+  in bubbles (dialogue) and text outside bubbles (sound effects, captions).
+- Tall manhua/webtoon strips are detected in overlapping tiles, decoded one at a time (a 1080 × 20000 strip holds
+  one 6 MB tile in memory); boxes cut by a tile edge are merged; text is grouped into its bubble.
+- Settings > Advanced > Detection overlay: run the detector on a sample page or an image from the phone and see the
+  boxes (labelled B/D/F, with toggles and timing).
+- Fixture set drawn by `tools/fixtures/detect_pages.py` (8 pages in Japanese and Chinese, two strips, true boxes),
+  a precision/recall metric, and an accuracy test that runs the real model in CI; `scripts/fetch-test-models.sh`.
+- Runtime: `ModelSession.run` with named float/int64 inputs and outputs; `ModelManager.open` for pipeline stages.
+- Checker 1.5.0: `milestones/M05.ps1`, `manifests/M05.json` (16 claims), numbers `detectPrecision`, `detectRecall`,
+  `detectMsPerPage`, `tallStripMs`, `tallStripPssGrowthMb`, `detectorDownloadMs`.
+
+### Changed (M05)
+- CI emulators get 4 GB of RAM and the detector in the test APK; CI caches the test models.
+
 ### Added (M04 Model manager and ML runtime)
 - Settings > Storage: on-device models with download, cancel, check and delete (delete asks first); every state in
   words (installed, downloading with progress, waiting for Wi-Fi, retrying, failed with the reason, update

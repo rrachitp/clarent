@@ -51,13 +51,20 @@ try {
     Assert ($r1.Text -match 'mihonScanMs = 2[,.]?350') 'mihonScanMs number recorded'
     Assert ($r1.Text -match '\[PASS\] M03\.app\.screens\s+5 screenshots') 'M03 screenshots pulled'
     Assert ($r1.Text -match 'device: SM-S931B, Android 16 \(API 36\)') 'device info'
-    Assert ($r1.Text -match 'mode: verify M04 \+ regression M01, M02, M03') 'M04 verified, M01-M03 regression-tested'
+    Assert ($r1.Text -match 'mode: verify M05 \+ regression M01, M02, M03, M04') 'M05 verified, M01-M04 regression-tested'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.no-ort-telemetry') 'M04 no ONNX Runtime telemetry provider'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.load-unload-20\s+20 rounds of a 16 MB model on XNNPACK: native heap 24(\.0)? -> 24\.6 MB \(growth 0\.6 MB') 'M04 leak check reported with its numbers'
     Assert ($r1.Text -match 'ortLoadUnloadNativePssGrowthMb = 0[,.]8') 'dumpsys Native Heap growth recorded'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.e2e-download\s+downloaded the self-test model from GitHub in 2140 ms') 'network test ran because the checker passed -e mtlNetwork true (M04.checker.args)'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.download-corrupt\s+corrupted file detected, downloaded again \(2 attempts') 'M04 corrupted download redone on the phone'
     Assert ($r1.Text -match '\[PASS\] M04\.app\.screens\s+2 screenshots') 'M04 screenshots pulled'
+    Assert ($r1.Text -match '\[PASS\] M05\.device\.model\s+downloaded the detector from huggingface\.co in 3870 ms') 'M05 model download reported (checker passed -e mtlNetwork true)'
+    Assert ($r1.Text -match '\[PASS\] M05\.device\.metrics\s+9 fixture pages on XNNPACK: bubbles P=0[.,]971 R=0[.,]986.*all P=0[.,]986 R=0[.,]946; median 180 ms/page') 'M05 phone metrics reported with every class'
+    Assert ($r1.Text -match '\[PASS\] M05\.device\.tall-strip\s+1080 x 20000 strip in 19 tiles, 3420 ms on XNNPACK: peak tile 6[.,]2 MB, PSS 160[.,]4 -> peak 412[.,]6 MB') 'M05 tall strip AC reported with its memory numbers'
+    Assert ($r1.Text -match 'detectRecall = 0[.,]9' -and $r1.Text -match 'tallStripPssGrowthMb = 252[.,]2' -and $r1.Text -match 'detectMsPerPage = 180') 'M05 numbers recorded'
+    Assert ($r1.Text -match '\[PASS\] M05\.device\.overlay') 'M05 overlay on the phone'
+    Assert ($r1.Text -match '\[PASS\] M05\.app\.screens\s+1 screenshot') 'M05 overlay screenshot pulled'
+    Assert ($r1.Text -match '\[SKIP\] M05\.metrics\.ci\s+CI status not available') 'M05 CI-proven claims follow the CI status (none in the fake run)'
 
     # 1b) M01.fix.all-skip-not-good: the first real run (2026-12-20 12:54). Phone fine, but gh fails because
     #     ci.yml is not on main yet, so nothing is installed and every claim is SKIP. Must not say ALL GOOD.
@@ -120,9 +127,9 @@ try {
 
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'
-    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'
+    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'; $env:FAKE_DETECT_LOW = '1'; $env:FAKE_STRIP_PSS = '780.0'
     $r2 = Run-Check 'run2'
-    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''
+    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''; $env:FAKE_DETECT_LOW = ''; $env:FAKE_STRIP_PSS = ''
     Assert ($r2.Text -match '\[REGRESSION\] M02\.fix\.strictmode') 'StrictMode violation from app code fails M02.fix.strictmode (REGRESSION)'
     Assert ($r2.Text -match 'DiskWriteViolation at dev\.rrachitp\.mtl\.logging\.AppLogging') 'the app frame of the violation is named'
     Assert ($r2.Text -match 'innermost frames first:') 'the failing violation''s stack is in the response file'
@@ -138,6 +145,9 @@ try {
     Assert ($r2.Text -match 'RESULT: NEEDS FIXES') 'says NEEDS FIXES'
     Assert ($r2.Text -match '\[REGRESSION\] M04\.device\.load-unload-20 .*growth 40(\.0)? MB.*limits: growth < 8 MB') 'a native-memory leak fails the M04 AC with its numbers'
     Assert ($r2.Text -match '\[REGRESSION\] M04\.device\.no-ort-telemetry') 'a leftover ONNX Runtime telemetry provider fails'
+    Assert ($r2.Text -match '\[REGRESSION\] M05\.device\.metrics .*all P=0[.,]986 R=0[.,]710.*limits: all P and R >= 0[.,]9') 'low detection recall fails the M05 AC with its numbers'
+    Assert ($r2.Text -match 'detectRecall = 0[.,]7[^\r\n]*REGRESSED') 'a recall drop is flagged as a number regression (higher is better)'
+    Assert ($r2.Text -match '\[REGRESSION\] M05\.device\.tall-strip .*\(\+619[.,]6\).*limits: test passes, PSS growth < 500 MB') 'too much memory on the tall strip fails the M05 AC'
 
     # 3) CI #1 (2026-12-20 13:14): latest CI run failed and no green run exists. The response file must show the
     #    real error of EVERY failed job, not the tail of a Gradle stack trace. Runs last because a NEEDS FIXES

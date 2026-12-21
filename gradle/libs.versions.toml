@@ -79,6 +79,8 @@ room3-testing = { module = "androidx.room3:room3-testing", version.ref = "room3"
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
+# M05: ONNX Runtime's desktop build, unit tests only (runs the real detector on the CI JVM).
+onnxruntime-jvm = { module = "com.microsoft.onnxruntime:onnxruntime", version.ref = "onnxruntime" }
 androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
 androidx-hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "hiltNavigation" }

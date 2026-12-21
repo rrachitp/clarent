@@ -38,6 +38,12 @@ interface EngineSession : AutoCloseable {
         shape: LongArray,
         data: FloatArray,
     ): FloatArray
+
+    /**
+     * Runs the model on several named inputs and returns every output by name (M05: the detector takes the image and
+     * its size, and returns labels, boxes and scores). Engines that only know [runFloat] say so.
+     */
+    fun run(inputs: Map<String, Tensor>): Map<String, Tensor> = throw EngineException("this engine runs single float inputs only")
 }
 
 /** Creates sessions. [OrtInferenceEngine] is the real one; tests use a fake. */

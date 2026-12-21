@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="advanced_title">Advanced</string>
+    <string name="advanced_devtools_group">Developer tools</string>
+    <string name="advanced_overlay">Detection overlay</string>
+    <string name="advanced_overlay_summary">See the speech bubbles and text the detector finds on a page</string>
+    <string name="advanced_more_later">Logs and diagnostics arrive in a later update.</string>
+
+    <string name="overlay_title">Detection overlay</string>
+    <string name="overlay_page_group">Page</string>
+    <string name="overlay_sample_manga">Sample manga page</string>
+    <string name="overlay_sample_manhua">Sample manhua page</string>
+    <string name="overlay_sample_strip">Sample tall strip</string>
+    <string name="overlay_selected">Shown now</string>
+    <string name="overlay_pick">Open an image…</string>
+    <string name="overlay_pick_hint">Pick a page from your phone (PNG, JPEG or WebP). It is copied into the app\'s cache and never changed.</string>
+    <string name="overlay_run_again">Detect again</string>
+    <string name="overlay_idle">Choose a page to see what the detector finds.</string>
+    <string name="overlay_running">Detecting… tile %1$d of %2$d</string>
+    <string name="overlay_loading">Loading the page…</string>
+    <string name="overlay_no_model_title">The detector is not downloaded</string>
+    <string name="overlay_no_model">Download \"%1$s\" in Settings &gt; Storage, then come back.</string>
+    <string name="overlay_no_model_unknown">The model list has no text detector. Check Settings &gt; Storage.</string>
+    <string name="overlay_open_storage">Open Storage</string>
+    <string name="overlay_failed_title">Detection did not finish</string>
+    <string name="overlay_retry">Try again</string>
+    <string name="overlay_result">%1$d bubbles · %2$d dialogue · %3$d free text</string>
+    <string name="overlay_stats">%1$d × %2$d px · %3$d tile(s) · %4$d ms · %5$s</string>
+    <string name="overlay_show_group">Show</string>
+    <string name="overlay_kind_bubble">B · Bubble</string>
+    <string name="overlay_kind_dialogue">D · Dialogue</string>
+    <string name="overlay_kind_free">F · Free text (sound effects, captions)</string>
+    <string name="overlay_kind_bubble_desc">Speech bubble outlines</string>
+    <string name="overlay_kind_dialogue_desc">Text inside bubbles</string>
+    <string name="overlay_kind_free_desc">Text outside bubbles</string>
+    <string name="overlay_image_desc">Page with %1$d bubbles, %2$d dialogue and %3$d free text boxes drawn on it</string>
+    <string name="overlay_error_image">This file is not an image the app can open, or it is too large.</string>
+    <string name="overlay_error_read">The page could not be read.</string>
+    <string name="overlay_error_memory">Not enough free memory right now: %1$s</string>
+</resources>

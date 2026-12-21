@@ -1,0 +1,56 @@
+package dev.rrachitp.mtl.feature.devtools
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.PaintingStyle
+import dev.rrachitp.mtl.ml.detect.Box
+
+/** Fixed overlay states for screenshot and Robolectric tests (no model, no files). */
+object OverlaySamples {
+    /** A plain drawn "page" (white, panel lines, two ellipse bubbles), 540 x 764. */
+    fun page(): ImageBitmap {
+        val img = ImageBitmap(540, 764)
+        val canvas = Canvas(img)
+        canvas.drawRect(Rect(0f, 0f, 540f, 764f), Paint().apply { color = Color.White })
+        val ink = Paint().apply {
+            color = Color.Black
+            style = PaintingStyle.Stroke
+            strokeWidth = 3f
+        }
+        canvas.drawRect(Rect(20f, 20f, 520f, 370f), ink)
+        canvas.drawRect(Rect(20f, 390f, 520f, 744f), ink)
+        canvas.drawOval(Rect(60f, 60f, 230f, 300f), ink)
+        canvas.drawOval(Rect(300f, 440f, 480f, 680f), ink)
+        canvas.drawLine(Offset(250f, 200f), Offset(480f, 330f), ink)
+        return img
+    }
+
+    val result =
+        OverlayResult(
+            width = 540,
+            height = 764,
+            boxes =
+            listOf(
+                OverlayBox(Box(55f, 55f, 235f, 305f), OverlayKind.BUBBLE, "B1"),
+                OverlayBox(Box(295f, 435f, 485f, 685f), OverlayKind.BUBBLE, "B2"),
+                OverlayBox(Box(100f, 100f, 190f, 260f), OverlayKind.DIALOGUE, "D1"),
+                OverlayBox(Box(345f, 480f, 435f, 640f), OverlayKind.DIALOGUE, "D2"),
+                OverlayBox(Box(320f, 60f, 470f, 140f), OverlayKind.FREE, "F1"),
+            ),
+            tiles = 1,
+            totalMs = 312,
+            ranOn = "comic-detector-v4s on XNNPACK",
+        )
+
+    fun done() = OverlayUiState(sample = SamplePage.MANGA, image = page(), status = OverlayStatus.Done(result))
+
+    fun noModel() = OverlayUiState(sample = SamplePage.MANGA, image = page(), status = OverlayStatus.NoModel("Text and bubble detector"))
+
+    fun running() = OverlayUiState(sample = SamplePage.STRIP, image = page(), status = OverlayStatus.Running(3, 8))
+
+    fun failed() = OverlayUiState(pickedName = "page_0001.webp", status = OverlayStatus.Failed("This file is not an image the app can open, or it is too large."))
+}

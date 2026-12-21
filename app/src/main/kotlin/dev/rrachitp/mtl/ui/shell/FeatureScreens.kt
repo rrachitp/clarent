@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.rrachitp.mtl.core.navigation.Navigator
+import dev.rrachitp.mtl.feature.devtools.AdvancedSettingsScreen
+import dev.rrachitp.mtl.feature.devtools.devtoolsEntries
 import dev.rrachitp.mtl.feature.library.libraryEntries
 import dev.rrachitp.mtl.feature.models.StorageRoute
 import dev.rrachitp.mtl.feature.onboarding.MihonFolderRoute
@@ -22,12 +24,20 @@ interface FeatureScreens {
     /** Settings > Storage: on-device models and disk use (M04). */
     @Composable
     fun StorageSettings(onBack: () -> Unit)
+
+    /** Settings > Advanced: developer tools such as the detection overlay (M05). */
+    @Composable
+    fun AdvancedSettings(
+        onOpenOverlay: () -> Unit,
+        onBack: () -> Unit,
+    )
 }
 
 object HiltFeatureScreens : FeatureScreens {
     override fun EntryProviderScope<NavKey>.featureEntries(navigator: Navigator) {
         libraryEntries(navigator)
         onboardingEntries(navigator)
+        devtoolsEntries(navigator)
     }
 
     @Composable
@@ -35,4 +45,10 @@ object HiltFeatureScreens : FeatureScreens {
 
     @Composable
     override fun StorageSettings(onBack: () -> Unit) = StorageRoute(onBack = onBack)
+
+    @Composable
+    override fun AdvancedSettings(
+        onOpenOverlay: () -> Unit,
+        onBack: () -> Unit,
+    ) = AdvancedSettingsScreen(onOpenOverlay = onOpenOverlay, onBack = onBack)
 }
