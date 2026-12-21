@@ -97,6 +97,14 @@ interface ModelManager {
     suspend fun applyWifiOnly(wifiOnly: Boolean)
 }
 
+/** Loads and closes a model that ONNX Runtime can't open (Hilt map, keyed by file format). */
+fun interface FormatCheck {
+    suspend fun check(
+        spec: ModelSpec,
+        model: InstalledModel,
+    ): CheckResult
+}
+
 /** [ModelManager] on WorkManager, the [ModelStore] and the [ModelRuntime]. */
 class DefaultModelManager(
     private val context: Context,
@@ -105,6 +113,7 @@ class DefaultModelManager(
     private val runtime: ModelRuntime,
     private val settings: ModelSettingsRepository,
     private val io: CoroutineDispatcher,
+    private val otherFormats: Map<String, FormatCheck> = emptyMap(),
 ) : ModelManager {
     private val changes = MutableStateFlow(0)
     private val workLock = Mutex()
@@ -197,6 +206,7 @@ class DefaultModelManager(
     override suspend fun check(id: String): CheckResult = withContext(io) {
         val spec = catalog.find(id) ?: return@withContext CheckResult.NotInstalled
         val model = store.installed(id) ?: return@withContext CheckResult.NotInstalled
+        otherFormats[spec.format]?.let { return@withContext it.check(spec, model) }
         val pref = settings.prefs.first().accelerator
         when (val r = runtime.open(spec, model, pref)) {
             is OpenResult.Refused -> CheckResult.Refused(r.refusal)

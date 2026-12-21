@@ -45,6 +45,7 @@ dependencies {
     implementation(project(":core:network"))
     implementation(project(":core:security"))
     implementation(project(":translate:gemini"))
+    implementation(project(":translate:ondevice"))
     implementation(project(":ml:runtime"))
     implementation(project(":ml:detect"))
     implementation(project(":ml:ocr"))
@@ -85,6 +86,7 @@ dependencies {
     androidTestImplementation(project(":core:network"))
     androidTestImplementation(project(":core:security"))
     androidTestImplementation(project(":translate:gemini"))
+    androidTestImplementation(project(":translate:ondevice"))
     androidTestImplementation(libs.mockwebserver3)
     androidTestImplementation(libs.okhttp.tls)
 }

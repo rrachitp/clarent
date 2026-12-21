@@ -1,0 +1,139 @@
+{
+  "milestone": "M08",
+  "chatDate": "2026-12-21",
+  "commit": "made on the PC by apply_M08.ps1",
+  "claims": [
+    {
+      "id": "M08.route",
+      "story": "Per-task routing the user can change: Automatic (short tasks on the phone, pages with Gemini while online), Gemini first, This phone first, Only this phone (nothing is sent to Google)",
+      "check": "CI: RoutingTest + TranslationSettingsTest: every route, task and connection state"
+    },
+    {
+      "id": "M08.release",
+      "story": "The on-device model is loaded once for a job and closed when the job ends, fails or is cancelled",
+      "check": "CI: RoutingTest: the model is given back when a job ends, fails or is cancelled"
+    },
+    {
+      "id": "M08.backend",
+      "story": "Backends in the order GPU, NPU, CPU with fallback, also when a driver loads the model and fails at its first word; what failed is remembered until LiteRT-LM is updated or the user taps Test",
+      "check": "CI: OnDeviceModelTest: GPU, NPU, CPU in order; a backend that fails to load or to answer is replaced and remembered"
+    },
+    {
+      "id": "M08.crash-guard",
+      "story": "A graphics driver that takes the whole app down is not tried again at the next start",
+      "check": "CI: OnDeviceModelTest: a backend that killed the app is left out at the next start"
+    },
+    {
+      "id": "M08.memory",
+      "story": "The memory budget is asked before every load; two language models are never open at once",
+      "check": "CI: OnDeviceModelTest: nothing is loaded without enough memory; never two models at once"
+    },
+    {
+      "id": "M08.cancel",
+      "story": "Stopping a job stops the model within seconds and does not count against the backend (bug found by this test before delivery)",
+      "check": "CI: OnDeviceModelTest + RealModelTest: a running answer stops and the model stays usable"
+    },
+    {
+      "id": "M08.split",
+      "story": "Requests are cut to at most 12 bubbles for the small model and carry the lines before them; a part that fails twice is tried in halves; a model stuck in a loop is cut off",
+      "check": "CI: OnDeviceProviderTest: pages cut for a small model, stuck answers halved, answers limited"
+    },
+    {
+      "id": "M08.privacy",
+      "story": "Messages of the native library are reduced to words that cannot contain page text",
+      "check": "CI: LiteRtLmVersionTest: error texts never quote the page"
+    },
+    {
+      "id": "M08.catalog",
+      "story": "Model list: Gemma 4 E2B (recommended) and Gemma 4 E4B (better, slower), Apache-2.0, pinned revision and SHA-256, with the backends each file supports",
+      "check": "CI: ModelManifestTest: both models pinned, SHA-256, Apache-2.0"
+    },
+    {
+      "id": "M08.download",
+      "story": "Downloads of several gigabytes run as a foreground service with progress and cancel in a notification, instead of being stopped after ten minutes",
+      "check": "CI: DownloadNotificationTest + build: notification and foreground service for big downloads"
+    },
+    {
+      "id": "M08.storage",
+      "story": "Storage screen: Check works for language models; the data prepared for faster loading is shown, limited and can be cleared",
+      "check": "CI: StorageScreenTest, AppStorageTest, OnDeviceProviderTest: check, prepared data counted, limited and cleared"
+    },
+    {
+      "id": "M08.quality.ci",
+      "story": "AC (part): the real model translates the evaluation set through the app's own prompt and checks on every push: chrF at least 60, meaning at least 90%",
+      "check": "CI: RealModelTest: Gemma 4 E2B translates the evaluation set on the CI machine (artifact llm-evaluation)"
+    },
+    {
+      "id": "M08.eval",
+      "story": "Evaluation set (own text, 8 pages, 41 lines, Japanese and both kinds of Chinese) with two scores",
+      "check": "CI: OnDeviceProviderTest: scores tell good from bad, chrF equals sacrebleu"
+    },
+    {
+      "id": "M08.ui.translation",
+      "story": "Settings > Translation: who translates, the on-device model, GPU switch and test",
+      "check": "CI: TranslationScreenTest: route, model, test, CPU fallback, missing model"
+    },
+    {
+      "id": "M08.screens.matrix",
+      "story": "5 new M08 screens on phone, foldable and tablet in light, dark and pure black at 100% and 200% font, no clipped text",
+      "check": "CI: ScreenshotMatrixTest (90 renders): 5 new M08 screens x 18, no clipped text"
+    },
+    {
+      "id": "M08.ci.emulator",
+      "story": "M08 device tests on emulators API 31 + 36 (without a model: native library, route)",
+      "check": "CI: OnDeviceLlmDeviceTest: API 31 + 36"
+    },
+    {
+      "id": "M08.checker.m08",
+      "story": "Checker 1.8.0: M08 numbers and limits, the one question before the first model download, a second run after the app died",
+      "check": "CI: FakeDevice.Tests.ps1 runs 1, 1h, 1l, 1m and 2: M08 numbers, no model, app death, weak translations"
+    },
+    {
+      "id": "M08.device.library",
+      "story": "LiteRT-LM runs on the phone and refuses a broken file without a crash",
+      "check": "instrumented: OnDeviceLlmDeviceTest#aBrokenModelFailsCleanlyOnEveryBackend",
+      "needsDevice": true
+    },
+    {
+      "id": "M08.device.route",
+      "story": "The route is chosen on the screen, saved and followed",
+      "check": "instrumented: OnDeviceLlmDeviceTest#theRouteIsChosenAndSaved",
+      "needsDevice": true
+    },
+    {
+      "id": "M08.device.speed",
+      "story": "AC: tokens per second on the S25, with the backend that was used",
+      "check": "instrumented: OnDeviceLlmDeviceTest#theModelTranslatesTheEvaluationSetOnThePhone (numbers)",
+      "needsDevice": true
+    },
+    {
+      "id": "M08.device.memory",
+      "story": "AC: peak memory on the S25 while the model translates",
+      "check": "instrumented: OnDeviceLlmDeviceTest#theModelTranslatesTheEvaluationSetOnThePhone (numbers)",
+      "needsDevice": true
+    },
+    {
+      "id": "M08.device.quality",
+      "story": "The model translates as well on the phone (GPU) as on a PC",
+      "check": "instrumented: OnDeviceLlmDeviceTest#theModelTranslatesTheEvaluationSetOnThePhone (numbers)",
+      "needsDevice": true
+    },
+    {
+      "id": "M08.device.unload",
+      "story": "The memory comes back after the job",
+      "check": "instrumented: OnDeviceLlmDeviceTest#theModelTranslatesTheEvaluationSetOnThePhone (numbers)",
+      "needsDevice": true
+    },
+    {
+      "id": "M08.app.screens",
+      "story": "Screenshots of the route and the on-device model",
+      "check": "screenshots in the evidence zip",
+      "needsDevice": true
+    },
+    {
+      "id": "M08.cloud.compare",
+      "story": "AC: quality compared with Gemini on the same lines. Optional: runs only with -WithCloud and a key saved in the app; a SKIP does not make the run NOT VERIFIED",
+      "check": "instrumented: OnDeviceLlmDeviceTest#geminiTranslatesTheSameEvaluationSet"
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 # CI runs this (cached by actions/cache); locally: bash scripts/fetch-test-models.sh, then
 #   ./gradlew :ml:detect:testDebugUnitTest -Pmtl.detectorModel=.models/detector-v4-s_int8.onnx
 # The URL and SHA-256 must match ml/runtime/src/main/assets/models/manifest.json (ModelManifestTest checks this file).
+# `bash scripts/fetch-test-models.sh llm` gets the on-device language model instead (2.5 GB, M08): only the CI job for it does.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .models
@@ -27,6 +28,14 @@ fetch() {
   echo "::error::could not download $name with the expected SHA-256" >&2
   return 1
 }
+
+# LLM (keep in step with the manifest entry gemma-4-e2b)
+if [ "${1:-}" = "llm" ]; then
+  fetch gemma-4-E2B-it.litertlm \
+    https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/c6a1202a829ddd234650c1adaebfa7215c935c8b/gemma-4-E2B-it.litertlm \
+    3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415
+  exit 0
+fi
 
 # DETECTOR (keep in step with the manifest entry comic-detector-v4s)
 fetch detector-v4-s_int8.onnx \

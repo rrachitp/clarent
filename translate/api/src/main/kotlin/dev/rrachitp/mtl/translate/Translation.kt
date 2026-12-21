@@ -44,9 +44,19 @@ data class TranslationContext(
     val previousLines: List<String> = emptyList(),
 )
 
+/** What the translation is for. The user's route can send short tasks to the phone and pages to Gemini (ROADMAP M08). */
+enum class TranslationTask {
+    /** Pages of a chapter. */
+    PAGES,
+
+    /** Something short that somebody is waiting for: one bubble again (M12), a test line. */
+    QUICK,
+}
+
 data class TranslationRequest(
     val pages: List<SourcePage>,
     val context: TranslationContext = TranslationContext(),
+    val task: TranslationTask = TranslationTask.PAGES,
 ) {
     val bubbles: Int get() = pages.sumOf { it.bubbles.size }
 }

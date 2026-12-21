@@ -30,6 +30,68 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-21 23:15] Chat: M08 On-device LLM provider (continue Clarent)
+Milestone: M08 (built and delivered; waiting for CI green + checker 1.8.0 ALL GOOD on the S25)
+Verified previous chat: yes (clarent-response-M07-2026-12-21_2136.txt, commit c1bea5c, CI run 50816103118, checker 1.7.2):
+  ALL GOOD, PASS 156 | FAIL 0 | SKIP 1 (optional Gemini call) | REGRESSIONS 0.
+Regressions found/fixed: none.
+Done:
+  - Five models measured through the app's own prompt, checks and scores (ADR 0012, PC, CPU): Qwen3.5 0.8B chrF 22.8 / meaning 30%,
+    Qwen3.5 2B 60.4 / 86%, Gemma 4 E2B 67.9 / 100%, Qwen3.5 4B 70.5 / 100%, Gemma 4 E4B 73.5 / 100%. Offered: Gemma E2B
+    (recommended) and E4B. After the first runs one word list was widened ("my place" for "my house"): E2B 97 -> 100%.
+  - :translate:ondevice (new): LlmEngine, LiteRtLmEngine, OnDeviceModel, OnDeviceProvider, OnDeviceSettings, OnDeviceModels, OnDeviceCheck.
+  - :translate:api: TranslationTask, TranslationRouter, release(), timeout per provider, reasons NO_DEVICE_MODEL, NOT_ENOUGH_MEMORY,
+    MODEL_FAILED. :app builds the chain (TranslationRoutingModule). :core:model TranslationRoute, stored by :core:data.
+  - :ml:runtime: field "backends", accelerators GPU and NPU, FormatCheck (Storage > Check for language models), foreground downloads
+    from 100 MB on, at most about 400 progress reports per download.
+  - Settings > Translation: Who translates, On this phone (model, GPU switch, test). Storage: prepared data.
+  - core:fixtures TranslationEval + ChrF (equal to sacrebleu 2.6.0) + resources/translate/eval.json.
+  - CI job "On-device model (real)". Checker 1.8.0 with M08.ps1, Invoke-PrepareMxx, a second run after the app died.
+  - Bugs found by the new tests before delivery: a job cancelled before the first answer would have left the GPU out for good; the
+    checker blanked the reason for a refused Gemini key ("key: PAYMENT_NEEDED" looks like a secret).
+Versions added/updated: com.google.ai.edge.litertlm:litertlm-android 0.21.0 (+ litertlm-jvm, tests only). Models as in ADR 0012.
+Tests: sandbox `gradlew verify assembleDebug assembleDebugAndroidTest` BUILD SUCCESSFUL; 1135 JVM/Robolectric tests, 0 failures, 1 class skipped
+  there (RealModelTest) and run separately with the CI job's command: 3 tests, 0 failures. FakeDevice 123 asserts pass; PSScriptAnalyzer 0
+  issues. Device tests compile; NOT run here (no emulator). apply_M08.ps1 rehearsed against a throwaway remote.
+Checker: not run on this build yet.
+Manifest delivered: checker/manifests/M08.json (25 claims: 17 CI-proven, 7 phone, 1 optional)
+Last delivered commit: made on the PC by apply_M08.ps1 on top of c1bea5c (the checker reads it from CI).
+Numbers measured: only the PC numbers above; nothing on the phone yet.
+Decisions: ADR 0012.
+Open issues / risks:
+  - THE GPU HAS NEVER RUN. The sandbox and CI emulators have no OpenCL, so speed, memory and quality on the S25's GPU are unknown.
+    Google's model card gives 52 tokens/s for E2B on an S26 Ultra; that is not our number.
+  - No NPU file is offered (ADR 0012).
+  - The foreground download (notification, permission question, 2.5 GB) has not run on a device; its declaration is tested.
+  - The first CI run downloads 2.5 GB from Hugging Face for the new job; later runs use the cache.
+  - The evaluation set is small and our own text. Real manga: M15.
+Next step: next chat reads the M08 response file; fix anything red first; if ALL GOOD, tick M08 verified and start M09.
+User action needed:
+  1. Extract clarent-M08.zip anywhere, then run: powershell -ExecutionPolicy Bypass -File .\apply_M08.ps1
+  2. Wait for the new CI run to finish (Actions tab).
+  3. Phone connected, unlocked, on Wi-Fi, about 5 GB free. In D:\111111111111111111111\clarent:
+     powershell -ExecutionPolicy Bypass -File .\checker\check.ps1 -WithCloud
+     Answer y when it asks about the model (2.5 GB, once).
+  4. Upload clarent-response-M08-*.txt to the Project and say "Continue Clarent from clarent/ROADMAP.md."
+
+------------------------------------------------------------
+
+[2026-12-21 21:45] Note: M07 VERIFIED (clarent-response-M07-2026-12-21_2136.txt, in the Project)
+  - Commit c1bea5c (made on the PC by apply_M07fix2.ps1 on top of 4b14d4d; tree identical to the sandbox build), CI run
+    50816103118 success, checker 1.7.2.
+  - RESULT: ALL GOOD. PASS 156 | FAIL 0 | SKIP 1 | REGRESSIONS 0. The SKIP is the optional M07.cloud.gemini (run without
+    -WithCloud). It passed in the 18:53 run on 4b14d4d, and fix 2 changed no translation code.
+  - Numbers on the S25 (CPU): reading 899 ms, detection 295 ms a page; true peak 330.3 MB, kept growth 1.8 MB; CER ja 0.21%,
+    zh-Hans 0.00%, zh-Hant 1.11%, all 0.40%; 410/410 pairs; tall strip peak 393.3 MB; downloads 2120 ms (detector) and
+    2650 ms (reading model); cold start 257 ms; idle PSS 144.9 MB.
+  - The model downloads did not stall this time, so the recovery from a dead connection is proven by the CI tests, not yet
+    by a real stall on the phone.
+  - To watch, not failures: detectMsPerPage 300 (prev 214, +40%, limit 50%) and ocrReadCpuMs 899 (prev 735, +22%), phone
+    2 C warmer; ocrTruePeakMb 330 (prev 279, 364 before that). Cause not checked.
+  - Next: M08 (On-device LLM provider) in a new chat.
+
+------------------------------------------------------------
+
 [2026-12-21 19:25] Note: checker run clarent-response-M07-2026-12-21_1853.txt (checker 1.7.1, commit 4b14d4d, CI run
   50806525196 green): PASS 149 | FAIL 6 | SKIP 0 | REGRESSIONS 7 -> NEEDS FIXES. All 30 M07 claims PASS, all M01-M05 PASS.
   - FIRST REAL TRANSLATION (M07.cloud.gemini): gemini-3.5-flash-lite, 1576 ms, 453 tokens in, 56 out, 1 request.

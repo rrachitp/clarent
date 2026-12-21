@@ -110,6 +110,44 @@ jobs:
             **/build/test-results/**
           retention-days: 14
 
+  # M08: the real on-device model translates the evaluation set through the app's own prompt and checks (CPU). A job of its
+  # own, because it needs 2.5 GB and Java 25 (LiteRT-LM's classes are Java 25 bytecode).
+  llm:
+    name: On-device model (real)
+    needs: wrapper
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      # The last version listed is the default; Gradle itself keeps running on 21.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Cache the language model
+        uses: actions/cache@v6
+        with:
+          path: .models
+          key: llm-gemma-4-e2b-c6a1202
+      - name: Fetch the language model
+        run: bash scripts/fetch-test-models.sh llm
+      - name: Translate the evaluation set
+        run: bash ./gradlew :translate:ondevice:testDebugUnitTest --tests '*RealModelTest*' -Porg.gradle.java.installations.fromEnv=JAVA_HOME_25_X64 --stacktrace
+        env:
+          MTL_LLM_MODEL: .models/gemma-4-E2B-it.litertlm
+          MTL_REQUIRE_LLM: '1'
+      - name: Upload the translations and scores
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: llm-evaluation
+          path: translate/ondevice/build/reports/llm/
+          if-no-files-found: ignore
+          retention-days: 30
+
   emulator:
     name: Emulator tests (API ${{ matrix.api }})
     needs: build

@@ -71,7 +71,7 @@ function Invoke-MilestoneM07 {
         $why = 'no Gemini key saved in the app (Settings > Translation)'
         if ($res[$cloudTest].Stack -match 'no key can translate right now: ([^\r\n]+)') {
             $why = ('Google refused every saved key, the app itself works: {0}. PAYMENT_NEEDED = no credit left, QUOTA_USED_UP = daily limit' -f $Matches[1])
-        } elseif ($res[$cloudTest].Stack -match 'Google: (\w+)') { $why = ('Google refused the key: {0}' -f $Matches[1]) }
+        } elseif ($res[$cloudTest].Stack -match 'Google: (\w+)') { $why = ('Google said {0}' -f $Matches[1]) }
         Add-Result $Ctx 'M07.cloud.gemini' 'SKIP' $why
     } else {
         $cloudDetail = 'one line translated'

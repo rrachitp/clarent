@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_channel">Model downloads</string>
+    <string name="download_notification_title">Downloading %1$s</string>
+    <string name="download_notification_text">%1$d%% done</string>
+    <string name="download_notification_cancel">Cancel</string>
+</resources>

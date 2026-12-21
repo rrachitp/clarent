@@ -14,6 +14,12 @@ class AppStorage(
 
     fun coverCacheBytes(): Long = sizeOf(coversDir)
 
+    /** What the on-device language model prepared for faster loading (M08). */
+    fun llmCacheBytes(): Long = sizeOf(File(dataDir, LLM_CACHE))
+
+    /** Prepared again the next time the model loads. */
+    fun clearLlmCache(): Boolean = File(dataDir, LLM_CACHE).deleteRecursively()
+
     /** Log files and crash reports (5 x 1 MB at most, DESIGN.md §8). */
     fun logBytes(): Long = sizeOf(logsDir) + sizeOf(crashesDir)
 
@@ -28,6 +34,7 @@ class AppStorage(
     companion object {
         /** Same folders as DataModule (covers) and AppLogging (logs, crashes), relative to the app's data folder. */
         const val COVERS = "cache/covers"
+        const val LLM_CACHE = "cache/llm"
         const val LOGS = "files/logs"
         const val CRASHES = "files/crashes"
     }

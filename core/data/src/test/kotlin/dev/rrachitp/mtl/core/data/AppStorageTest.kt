@@ -36,4 +36,16 @@ class AppStorageTest {
         assertThat(storage.logBytes()).isEqualTo(0)
         assertThat(storage.clearCoverCache()).isEqualTo(0)
     }
+
+    @Test
+    fun thePreparedLanguageModelIsCountedAndCleared() {
+        val data = tmp.newFolder("llm")
+        val storage = AppStorage(data, free = { 0 })
+        assertThat(storage.llmCacheBytes()).isEqualTo(0)
+        File(data, "cache/llm/m-1").mkdirs()
+        File(data, "cache/llm/m-1/weights").writeBytes(ByteArray(700))
+        assertThat(storage.llmCacheBytes()).isEqualTo(700)
+        assertThat(storage.clearLlmCache()).isTrue()
+        assertThat(storage.llmCacheBytes()).isEqualTo(0)
+    }
 }

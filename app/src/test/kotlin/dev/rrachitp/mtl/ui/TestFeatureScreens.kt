@@ -85,7 +85,10 @@ class TestFeatureScreens(
     override fun StorageSettings(onBack: () -> Unit) = StorageScreen(storage, onEvent = {}, onBack = onBack)
 
     @Composable
-    override fun TranslationSettings(onBack: () -> Unit) = TranslationScreen(translation, onEvent = {}, onBack = onBack)
+    override fun TranslationSettings(
+        onOpenStorage: () -> Unit,
+        onBack: () -> Unit,
+    ) = TranslationScreen(translation, onEvent = {}, onOpenStorage = onOpenStorage, onBack = onBack)
 
     @Composable
     override fun offline() = OfflineControl(offline) {}

@@ -77,7 +77,7 @@ clarent/
 ├── translate/
 │   ├── api/                      # plain Kotlin: TranslationProvider, chain, prompt, answer check, batches
 │   ├── gemini/                   # Gemini provider + model list
-│   └── ondevice/                 # LiteRT-LM provider + model catalog
+│   └── ondevice/                 # LiteRT-LM: backends, memory, loading and unloading, OnDeviceProvider
 ├── pipeline/                     # orchestrates page → detect → ocr → translate → inpaint → typeset → export
 ├── feature/
 │   ├── onboarding/  library/ (Library + Series)  models/ (Settings > Storage)  devtools/ (Settings > Advanced, detection overlay)
@@ -94,7 +94,8 @@ clarent/
 **Dependency rules (to be checked by a Gradle task; not built yet):** `feature:*` → `core:*`, `pipeline`, `translate:api`, the
 `ModelManager` API of `ml:runtime` (only `:feature:models`, the Storage screen, since M04), and `ml:detect`'s
 `DetectionService` (only `:feature:devtools`, the detection overlay, since M05) and `ml:ocr`'s `OcrService` (same
-feature, since M06), and `translate:gemini`'s `GeminiAccount` and `GeminiCheck` (only `:feature:translation`, since M07);
+feature, since M06), and `translate:gemini`'s `GeminiAccount` and `GeminiCheck` (only `:feature:translation`, since M07),
+and `translate:ondevice`'s `OnDeviceModels` and `OnDeviceCheck` (same feature, since M08);
 `ml:*` and `translate:*` never depend on `feature:*` or Compose; `core:model` depends on nothing. Features talk
 to each other only through navigation keys.
 
@@ -150,10 +151,18 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
   Rests are kept in the settings under a short fingerprint. Limits count per Google project, so backups should be from others.
 - A key is saved only after Google accepted it. Token use is counted per day and in total (`TokenUseRepository`).
 
-### 4.5 On-device LLM
-- LiteRT-LM with a catalog (JSON manifest, like the model manager) of current small models it supports.
-- Backend order GPU → NPU → CPU with automatic fallback; refuse to load if free memory is too low.
-- Loaded only for the translate stage and unloaded after the job.
+### 4.5 On-device LLM (built in M08, ADR 0012)
+- **Models:** in the same model list as the vision models (purpose `translation`, format `litertlm`, field `backends`): Gemma 4 E2B
+  (recommended) and E4B. The user's choice, else the first installed one.
+- `LlmEngine` / `LlmSession` hide the library; `LiteRtLmEngine` is LiteRT-LM: one conversation per prompt, JSON schema, no thinking, always
+  the most likely word. `OnDeviceModel` is the only owner of a loaded model: memory budget, then GPU → NPU → CPU, one request at a
+  time, `release()` closes it, a BACKGROUND trim closes it when idle.
+- `OnDeviceSettings` notes a backend before it is used and clears the note after its first answer or an orderly close. A note left over at
+  the next start means that it killed the app: it is left out until the library is updated or the user taps Test.
+- `OnDeviceProvider` cuts requests to ≤ 12 bubbles and 600 characters, carries lines and summary, and halves a part that failed twice.
+- `TranslationRouter` (`:translate:api`) orders the engines by the user's `TranslationRoute`, the task (`PAGES` or `QUICK`) and the
+  connection; `:app` builds the chain. Whoever runs a job must call `ProviderChain.release()` at its end (`ChapterTranslator` does).
+- Prepared data in `cache/llm/<model>-<version>` (0.8 GB for E2B on the CPU): one model at a time, emptied above 3 GB.
 
 ---
 
@@ -167,6 +176,7 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
 - **Downloads:** `ModelDownloadWorker` (one unique WorkManager job per model, Hilt worker, on-demand WorkManager
   init) runs `ModelDownloader`: HTTPS only, free-space check, Range/If-Range resume, whole-file SHA-256 before
   install, one redo on mismatch, retryable vs final failures (shown in words). Wi-Fi only = `UNMETERED`.
+  From 100 MB on the worker runs in the foreground (type `dataSync`) with a notification (M08): Android stops other work after ten minutes.
   Its client is derived from the app's (offline guard kept) but uses HTTP/1.1 without idle connections: one connection per
   try, closed on cancel; 15 s without data ends the try. `QuickRetries` tries again after 1.5 s and 4 s and starts counting
   anew when a try got at least 256 KB further. One writer per model (a restart waits for the stopped download).

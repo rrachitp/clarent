@@ -267,6 +267,8 @@ class ModelDownloader(
             val base = if (append) have else 0L
             var written = 0L
             var lastReport = base
+            // At most a few hundred reports: each one is a database write, and a language model has gigabytes.
+            val reportEvery = maxOf(REPORT_EVERY, spec.sizeBytes / 400)
             try {
                 FileOutputStream(part, append).use { out ->
                     body.byteStream().use { input ->
@@ -279,7 +281,7 @@ class ModelDownloader(
                             written += n
                             if (base + written > spec.sizeBytes) break
                             val now = base + written
-                            if (now - lastReport >= REPORT_EVERY || now == spec.sizeBytes) {
+                            if (now - lastReport >= reportEvery || now == spec.sizeBytes) {
                                 lastReport = now
                                 progress.onProgress(now, spec.sizeBytes)
                             }

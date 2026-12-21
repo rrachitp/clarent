@@ -55,7 +55,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Screenshot matrix (M02, extended in M03 to M07): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
+ * Screenshot matrix (M02, extended in M03 to M08): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
  * Each render is saved under app/build/outputs/roborazzi/ (CI artifact "screenshots") and must have no clipped text.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -208,18 +208,18 @@ class ScreenshotMatrixTest(
         state: TranslationUiState,
         scrollTo: String? = null,
     ) {
-        compose.setContent { ScreenshotFrame(config) { TranslationScreen(state, onEvent = {}, onBack = {}) } }
+        compose.setContent { ScreenshotFrame(config) { TranslationScreen(state, onEvent = {}, onOpenStorage = {}, onBack = {}) } }
         if (scrollTo != null) compose.onNodeWithTag("translation_list").performScrollToNode(hasTestTag(scrollTo))
         capture(screen)
     }
 
     @Test fun translationInShell() = shell("translation", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.TRANSLATION)))
 
-    @Test fun translationNoKey() = translation("translation_bad_key", TranslationSamples.badKey())
+    @Test fun translationNoKey() = translation("translation_bad_key", TranslationSamples.badKey(), scrollTo = "key_failure")
 
     @Test fun translationResult() = translation("translation_use", TranslationSamples.ready(), scrollTo = "use_total")
 
-    @Test fun translationKeys() = translation("translation_keys", TranslationSamples.severalKeys())
+    @Test fun translationKeys() = translation("translation_keys", TranslationSamples.severalKeys(), scrollTo = "keys")
 
     @Test fun translationModelGone() = translation("translation_model_gone", TranslationSamples.modelGone(), scrollTo = "model_gone")
 
@@ -230,6 +230,17 @@ class ScreenshotMatrixTest(
         compose.setContent { ScreenshotFrame(config) { androidx.compose.material3.Surface { ModelPickerPreview(TranslationSamples.modelGone()) } } }
         capture("translation_models")
     }
+
+    // ---- M08: the route, and the on-device model (tested on the GPU, two models with a CPU fallback, none, no memory) ----
+    @Test fun deviceRoute() = translation("device_route", TranslationSamples.deviceMissing())
+
+    @Test fun deviceMissing() = translation("device_none", TranslationSamples.deviceMissing(), scrollTo = "device_none")
+
+    @Test fun deviceTested() = translation("device_tested", TranslationSamples.device(), scrollTo = "device_test_result")
+
+    @Test fun deviceModels() = translation("device_models", TranslationSamples.deviceModels(), scrollTo = "device_test_result")
+
+    @Test fun deviceNoMemory() = translation("device_no_memory", TranslationSamples.deviceNoMemory(), scrollTo = "device_test_failure")
 
     @Test fun moreOffline() = shell("offline_more", MoreKey, screens = TestFeatureScreens(offline = true))
 
@@ -257,7 +268,9 @@ class ScreenshotMatrixTest(
         capture("appearance_custom")
     }
 
-    private fun prefix(screen: String) = if (screen.startsWith("translation") || screen.startsWith("offline")) {
+    private fun prefix(screen: String) = if (screen.startsWith("device")) {
+        "M08"
+    } else if (screen.startsWith("translation") || screen.startsWith("offline")) {
         "M07"
     } else if (screen.startsWith("ocr") || screen.startsWith("reading")) {
         "M06"

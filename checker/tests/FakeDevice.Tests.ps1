@@ -51,7 +51,7 @@ try {
     Assert ($r1.Text -match 'mihonScanMs = 2[,.]?350') 'mihonScanMs number recorded'
     Assert ($r1.Text -match '\[PASS\] M03\.app\.screens\s+5 screenshots') 'M03 screenshots pulled'
     Assert ($r1.Text -match 'device: SM-S931B, Android 16 \(API 36\)') 'device info'
-    Assert ($r1.Text -match 'mode: verify M07 \+ regression M01, M02, M03, M04, M05, M06') 'M07 verified, M01-M06 regression-tested'
+    Assert ($r1.Text -match 'mode: verify M08 \+ regression M01, M02, M03, M04, M05, M06, M07') 'M08 verified, M01-M07 regression-tested'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.no-ort-telemetry') 'M04 no ONNX Runtime telemetry provider'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.load-unload-20\s+20 rounds of a 16 MB model on XNNPACK: native heap 24(\.0)? -> 24\.6 MB \(growth 0\.6 MB') 'M04 leak check reported with its numbers'
     Assert ($r1.Text -match 'ortLoadUnloadNativePssGrowthMb = 0[,.]8') 'dumpsys Native Heap growth recorded'
@@ -78,6 +78,11 @@ try {
     Assert ($r1.Text -match '\[PASS\] M07\.device\.ocr-memory\s+PSS 185[.,]2 MB at the start.*growth 1[.,]2 MB') 'M07 memory over rounds reported'
     Assert ($r1.Text -match '\[SKIP\] M07\.cloud\.gemini\s+optional') 'the Gemini call is optional: skipped without -WithCloud, and the run is still ALL GOOD'
     Assert ($r1.Text -match '\[PASS\] M07\.app\.screens\s+2 screenshots') 'M07 screenshots pulled'
+    Assert ($r1.Text -match '\[PASS\] M08\.device\.speed\s+Gemma 4 E2B on GPU: 48[.,]2 tokens/s written.*CPU alone: 19[.,]5') 'M08 speed reported with its backend'
+    Assert ($r1.Text -match '\[PASS\] M08\.device\.memory\s+PSS 150[.,]2 MB at the start, 1720[.,]4 MB peak') 'M08 peak memory reported'
+    Assert ($r1.Text -match '\[PASS\] M08\.device\.unload' -and $r1.Text -match '\[PASS\] M08\.device\.quality\s+8 pages: chrF 67[.,]9, meaning kept in 100') 'M08 unload and quality reported'
+    Assert ($r1.Text -match 'llmTokensPerSecond = 48[.,]2' -and $r1.Text -match 'llmPeakMb = 1[.,]?720[.,]4') 'M08 numbers recorded'
+    Assert ($r1.Text -match '\[SKIP\] M08\.cloud\.compare\s+optional' -and $r1.Text -match '\[PASS\] M08\.app\.screens\s+2 screenshots') 'the comparison with Gemini is optional; M08 screenshots pulled'
     Assert ((Protect-TextForTest ('sent AQ.' + ('x' * 40) + ' ok')) -eq 'sent [REDACTED] ok') 'Google authorization keys are redacted'
 
     # 1b) M01.fix.all-skip-not-good: the first real run (2026-12-20 12:54). Phone fine, but gh fails because
@@ -147,6 +152,7 @@ try {
     $t1h = Get-Content -Raw -Encoding UTF8 (Get-ChildItem $d1h -Filter '*-response-*.txt' | Select-Object -First 1).FullName
     Assert ($t1h -match '\[PASS\] M07\.cloud\.gemini\s+"Good morning, Senpai!" from gemini-9-flash in 1840 ms') '-WithCloud reports the real translation'
     Assert ($t1h -match 'geminiMs = 1[.,]?840') 'geminiMs recorded'
+    Assert ($t1h -match '\[PASS\] M08\.cloud\.compare\s+gemini-9-flash: chrF 76[.,]3.*Gemma 4 E2B on the phone: chrF 67[.,]9') '-WithCloud compares both engines on the same lines'
     $d1i = Join-Path $out 'run1i'; New-Item -ItemType Directory -Path $d1i | Out-Null
     & pwsh -NoProfile -File $check -SkipInstall -WithCloud -NoOpen -NoPrompt -OutDir $d1i | Out-Host
     $t1i = Get-Content -Raw -Encoding UTF8 (Get-ChildItem $d1i -Filter '*-response-*.txt' | Select-Object -First 1).FullName
@@ -161,6 +167,7 @@ try {
     Assert ($t1j -match '\[SKIP\] M07\.cloud\.gemini\s+Google refused every saved key, the app itself works: key 1 PAYMENT_NEEDED, key 2 QUOTA_USED_UP' -and $t1j -match 'RESULT: ALL GOOD') 'keys without credit are reported as an account problem'
     Assert ($console -match 'running OcrDeviceTest on the phone' -and $console -match 'fixturePagesAreReadInOrder' -and $console -match 'OcrDeviceTest took') 'running tests are shown live'
     Assert ($console -match 'ppocr-v6s-manga: 5120 of 20648 KB') 'download progress is shown live'
+    Assert ($t1j -match '\[SKIP\] M08\.cloud\.compare\s+Google said PAYMENT_NEEDED') 'no credit skips the comparison with the reason'
     Assert ($t1j -match '\[PASS\] M06\.device\.cer') 'progress lines are not mistaken for a result'
 
     # 1k) M07.fix.tall-strip-peak: the same peak from a lower start is not a regression.
@@ -170,11 +177,25 @@ try {
     Assert ($r1k.Text -match 'tallStripPssGrowthMb = 402[.,]6 MB \(prev 252[.,]2\)' -and $r1k.Text -match 'tallStripPeakMb = 412[.,]6 MB \(prev 412[.,]6\)') 'tall strip growth and peak are both recorded'
     Assert ($r1k.Text -notmatch 'REGRESSED' -and $r1k.Text -match 'RESULT: ALL GOOD') 'the same peak from a lower start is not a regression'
 
+    # 1l) M08: no on-device model on the phone, and nobody to ask: not tested is not good.
+    $env:FAKE_NO_LLM = '1'
+    $r1l = Run-Check 'run1l'
+    $env:FAKE_NO_LLM = ''
+    Assert ($r1l.Code -eq 2 -and $r1l.Text -match 'RESULT: NOT VERIFIED') 'without an on-device model the run is NOT VERIFIED'
+    Assert ($r1l.Text -match '\[SKIP\] M08\.device\.speed\s+no on-device model: run the checker again and answer y' -and $r1l.Text -match '\[PASS\] M08\.device\.library') 'it says how to get one; the checks without a model still run'
+
+    # 1m) M08: the graphics driver takes the app down once; the second run shows that the app left the GPU out.
+    $env:FAKE_LLM_DIES = Join-Path $out 'dies'; New-Item -ItemType Directory -Path $env:FAKE_LLM_DIES | Out-Null
+    $r1m = Run-Check 'run1m'
+    $env:FAKE_LLM_DIES = ''
+    Assert ($r1m.Text -match 'M08: the app died while the on-device model ran' -and $r1m.Text -match 'does not run on every part of this phone: GPU: did not work on this phone before') 'a death and the backend left out are warnings'
+    Assert ($r1m.Text -match '\[PASS\] M08\.device\.speed\s+Gemma 4 E2B on CPU') 'the second run passes on the CPU'
+
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'
-    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'; $env:FAKE_DETECT_LOW = '1'; $env:FAKE_STRIP_PSS = '780.0'; $env:FAKE_OCR_BAD = '1'; $env:FAKE_OCR_KEEPS = '1'
+    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'; $env:FAKE_DETECT_LOW = '1'; $env:FAKE_STRIP_PSS = '780.0'; $env:FAKE_OCR_BAD = '1'; $env:FAKE_OCR_KEEPS = '1'; $env:FAKE_LLM_BAD = '1'
     $r2 = Run-Check 'run2'
-    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''; $env:FAKE_DETECT_LOW = ''; $env:FAKE_STRIP_PSS = ''; $env:FAKE_OCR_BAD = ''; $env:FAKE_OCR_KEEPS = ''
+    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''; $env:FAKE_DETECT_LOW = ''; $env:FAKE_STRIP_PSS = ''; $env:FAKE_OCR_BAD = ''; $env:FAKE_OCR_KEEPS = ''; $env:FAKE_LLM_BAD = ''
     Assert ($r2.Text -match '\[REGRESSION\] M02\.fix\.strictmode') 'StrictMode violation from app code fails M02.fix.strictmode (REGRESSION)'
     Assert ($r2.Text -match 'DiskWriteViolation at dev\.rrachitp\.mtl\.logging\.AppLogging') 'the app frame of the violation is named'
     Assert ($r2.Text -match 'innermost frames first:') 'the failing violation''s stack is in the response file'
@@ -197,6 +218,10 @@ try {
     Assert ($r2.Text -match '\[REGRESSION\] M06\.device\.cer .*Japanese 12[.,]00%.*limit: 5% per language') 'a high error rate fails the M06 AC with its numbers'
     Assert ($r2.Text -match '\[REGRESSION\] M06\.device\.order\s+350 of 410 bubble pairs') 'bubbles out of order fail the M06 AC'
     Assert ($r2.Text -match '\[REGRESSION\] M07\.device\.ocr-memory .*growth 211(\.0)? MB.*limits: growth < 48 MB') 'memory that grows every round fails with its numbers'
+
+    Assert ($r2.Text -match '\[REGRESSION\] M08\.device\.speed .*limit: 5 tokens/s' -and $r2.Text -match '\[REGRESSION\] M08\.device\.quality .*chrF 21[.,]4.*limits: chrF 60') 'a slow or garbled model fails with its numbers'
+    Assert ($r2.Text -match '\[REGRESSION\] M08\.device\.unload .*limits: model closed') 'a model that stays in memory fails'
+    Assert ($r2.Text -match 'llmTokensPerSecond = 3[.,]1[^\r\n]*REGRESSED') 'a speed drop is flagged as a number regression'
 
     # 3) CI #1 (2026-12-20 13:14): latest CI run failed and no green run exists. The response file must show the
     #    real error of EVERY failed job, not the tail of a Gradle stack trace. Runs last because a NEEDS FIXES

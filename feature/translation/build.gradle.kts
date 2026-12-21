@@ -6,10 +6,11 @@ android {
     namespace = "dev.rrachitp.mtl.feature.translation"
 }
 
-// Settings > Translation: Gemini key, model picker, test, style and token use. Uses :translate:gemini's GeminiAccount and
-// GeminiCheck (DESIGN.md §3 allows it for this feature only).
+// Settings > Translation: route, Gemini key, model picker, on-device model, tests, style and token use. Uses :translate:gemini's
+// GeminiAccount and GeminiCheck and :translate:ondevice's OnDeviceModels and OnDeviceCheck (DESIGN.md §3, this feature only).
 dependencies {
     implementation(project(":translate:gemini"))
+    implementation(project(":translate:ondevice"))
     implementation(project(":core:data"))
     implementation(project(":core:network"))
 }

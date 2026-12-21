@@ -4,6 +4,7 @@ import dev.rrachitp.mtl.core.model.HonorificPolicy
 import dev.rrachitp.mtl.core.model.TextLanguage
 import dev.rrachitp.mtl.translate.BubbleRef
 import dev.rrachitp.mtl.translate.ProviderFailure
+import dev.rrachitp.mtl.translate.SAMPLE_LINE
 import dev.rrachitp.mtl.translate.SourceBubble
 import dev.rrachitp.mtl.translate.SourcePage
 import dev.rrachitp.mtl.translate.TokenUsage
@@ -44,6 +45,6 @@ class GeminiCheck(
     }
 
     companion object {
-        const val SAMPLE = "先輩、おはようございます！今日もいい天気ですね。"
+        const val SAMPLE = SAMPLE_LINE
     }
 }

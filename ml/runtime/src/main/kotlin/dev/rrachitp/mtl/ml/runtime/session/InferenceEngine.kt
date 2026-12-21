@@ -10,8 +10,14 @@ enum class Accelerator {
     /** ONNX Runtime's XNNPACK provider: optimised ARM/x86 kernels, falls back to CPU per operator. */
     XNNPACK,
 
-    /** ONNX Runtime's default CPU provider. */
+    /** The CPU: ONNX Runtime's default provider, or LiteRT-LM's CPU backend. */
     CPU,
+
+    /** On-device language models only (LiteRT-LM, ADR 0012). */
+    GPU,
+
+    /** On-device language models built for one chip only (LiteRT-LM, ADR 0012). */
+    NPU,
 }
 
 /** The user's choice (Settings > Storage): try XNNPACK first, or plain CPU only. */

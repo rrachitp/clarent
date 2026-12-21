@@ -22,6 +22,15 @@ data class ProviderFailure(
         NOT_ALLOWED,
         NO_MODEL,
 
+        /** No on-device model is installed. */
+        NO_DEVICE_MODEL,
+
+        /** The phone has not enough memory for the on-device model, now or ever. */
+        NOT_ENOUGH_MEMORY,
+
+        /** The on-device model runs on no part of this phone. */
+        MODEL_FAILED,
+
         /** The chosen model was retired or is not available to this key. */
         MODEL_GONE,
         RATE_LIMITED,
@@ -61,12 +70,21 @@ sealed interface TranslationResult {
     ) : TranslationResult
 }
 
-/** Something that translates pages: Gemini, an on-device model (M08), a fake in tests. Cancellable. */
+/** Something that translates pages: Gemini, an on-device model, a fake in tests. Cancellable. */
 interface TranslationProvider {
     val id: String
 
     /** True when the provider answers "rate limited" by itself without asking the service, so the chain need not pause it. */
     val managesPauses: Boolean get() = false
 
+    /** How long one request may take; null = the chain's own limit. */
+    val timeout: Duration? get() = null
+
     suspend fun translate(request: TranslationRequest): TranslationResult
+
+    /** The job is over: give back what was kept for its next request (a loaded model). */
+    suspend fun release() = Unit
 }
+
+/** The line behind every Test button. */
+const val SAMPLE_LINE = "先輩、おはようございます！今日もいい天気ですね。"

@@ -1,7 +1,12 @@
 package dev.rrachitp.mtl.feature.models
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -28,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.rrachitp.mtl.core.designsystem.component.BadgeSpec
@@ -49,6 +55,9 @@ import dev.rrachitp.mtl.ml.runtime.session.Accelerator
 import dev.rrachitp.mtl.ml.runtime.session.AcceleratorPreference
 import dev.rrachitp.mtl.core.designsystem.R as DsR
 
+/** Downloads from this size on show a notification (the same limit as the download itself uses). */
+private const val NOTIFY_FROM_BYTES = 100L * 1024 * 1024
+
 /** Settings > Storage (Hilt-backed). */
 @Composable
 fun StorageRoute(
@@ -56,7 +65,20 @@ fun StorageRoute(
     viewModel: StorageViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    StorageScreen(state, onEvent = viewModel::onEvent, onBack = onBack)
+    val context = LocalContext.current
+    // Only for the progress in the notification: the download runs either way.
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    StorageScreen(
+        state,
+        onEvent = { e ->
+            val big = e is StorageEvent.Download && (state.models.firstOrNull { it.spec.id == e.id }?.spec?.sizeBytes ?: 0) >= NOTIFY_FROM_BYTES
+            if (big && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            viewModel.onEvent(e)
+        },
+        onBack = onBack,
+    )
 }
 
 /** Stateless Storage screen: models (download, cancel, check, delete), download settings, disk use. */
@@ -131,6 +153,16 @@ fun StorageScreen(
                                     }
                                 },
                             )
+                        }
+                        if (u.llmCacheBytes > 0) {
+                            item {
+                                SettingsRow(
+                                    title = stringResource(R.string.usage_llm_cache),
+                                    subtitle = size(context, u.llmCacheBytes) + " · " + stringResource(R.string.usage_llm_cache_summary),
+                                    modifier = Modifier.testTag("usage_llm_cache"),
+                                    trailing = { TextButton(onClick = { onEvent(StorageEvent.ClearLlmCache) }, modifier = Modifier.testTag("usage_llm_cache_clear")) { Text(stringResource(R.string.action_clear)) } },
+                                )
+                            }
                         }
                         item { UsageRow(R.string.usage_logs, u.logBytes, "usage_logs") }
                         item { UsageRow(R.string.usage_free, u.freeBytes, "usage_free") }
@@ -299,7 +331,7 @@ internal fun checkText(
     return when (r) {
         is CheckResult.Loaded -> {
             val parts = mutableListOf(c.getString(R.string.check_loaded, acceleratorName(c, r.accelerator), r.loadMs.toInt()))
-            if (r.fallbacks.isNotEmpty()) parts += c.getString(R.string.check_fallback, c.getString(R.string.accelerator_xnnpack))
+            if (r.fallbacks.isNotEmpty()) parts += c.getString(R.string.check_fallback, fallbackName(c, r.fallbacks.first()))
             when (r.selftestOk) {
                 true -> parts += c.getString(R.string.check_selftest_ok)
                 false -> parts += c.getString(R.string.check_selftest_wrong)
@@ -324,7 +356,20 @@ internal fun checkText(
 private fun acceleratorName(
     c: Context,
     a: Accelerator,
-) = c.getString(if (a == Accelerator.XNNPACK) R.string.accelerator_xnnpack else R.string.accelerator_cpu)
+) = c.getString(
+    when (a) {
+        Accelerator.XNNPACK -> R.string.accelerator_xnnpack
+        Accelerator.CPU -> R.string.accelerator_cpu
+        Accelerator.GPU -> R.string.accelerator_gpu
+        Accelerator.NPU -> R.string.accelerator_npu
+    },
+)
+
+/** Errors start with the accelerator they came from ("GPU: ..."). */
+private fun fallbackName(
+    c: Context,
+    error: String,
+): String = Accelerator.entries.firstOrNull { it.name == error.substringBefore(':') }?.let { acceleratorName(c, it) } ?: c.getString(R.string.accelerator_xnnpack)
 
 @Composable
 private fun purposeText(p: ModelPurpose): String = stringResource(

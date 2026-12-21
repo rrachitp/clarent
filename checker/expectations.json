@@ -127,6 +127,43 @@
     "ocrKeptGrowthMb": {
       "max": 48,
       "higherIsBetter": false
+    },
+    "llmTokensPerSecond": {
+      "min": 5,
+      "regressPct": 40,
+      "higherIsBetter": true
+    },
+    "llmPromptTokensPerSecond": {
+      "regressPct": 60,
+      "higherIsBetter": true
+    },
+    "llmCpuTokensPerSecond": {
+      "regressPct": 60,
+      "higherIsBetter": true
+    },
+    "llmLoadMs": {
+      "max": 120000,
+      "higherIsBetter": false
+    },
+    "llmMsPerPage": {
+      "max": 120000,
+      "regressPct": 60,
+      "higherIsBetter": false
+    },
+    "llmPeakMb": {
+      "max": 5000,
+      "regressPct": 30,
+      "higherIsBetter": false
+    },
+    "llmChrf": {
+      "min": 60,
+      "regressPct": 10,
+      "higherIsBetter": true
+    },
+    "llmMeaningPct": {
+      "min": 85,
+      "regressPct": 10,
+      "higherIsBetter": true
     }
   }
 }

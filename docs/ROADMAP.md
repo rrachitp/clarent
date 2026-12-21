@@ -19,7 +19,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M07 fix 2 delivered (21 Dec 2026, `apply_M07fix2.ps1` on top of `4b14d4d`); waiting for CI green + checker 1.7.2 ALL GOOD on the S25.** M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify M07 fix 2, then **M08** (new chat) |
+| Status | **M08 built and delivered (21 Dec 2026, `apply_M08.ps1` on top of `c1bea5c`); waiting for CI green + checker 1.8.0 ALL GOOD on the S25.** M07 verified (`c1bea5c`), M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify M08, then **M09** (new chat) |
 | Version | none yet. `v0.1.0` was planned after M03, but no release workflow exists until M15, so no tag was made; tag `3630c2b` or later by hand if wanted |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -100,8 +100,8 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | M04 | Model manager and ML runtime | ✅ verified 2026-12-21 |
 | M05 | Text and bubble detection | ✅ verified 2026-12-21 |
 | M06 | OCR and reading order | ✅ verified 2026-12-21 |
-| M07 | Translation core and Gemini provider | 🔨 built, waiting for CI + checker |
-| M08 | On-device LLM provider | ⏳ |
+| M07 | Translation core and Gemini provider | ✅ verified 2026-12-21 |
+| M08 | On-device LLM provider | 🔨 built, waiting for CI + checker |
 | M09 | Text removal (inpainting) | ⏳ |
 | M10 | Typesetting and CBZ export to Mihon | ⏳ |
 | M11 | Background jobs, queue and auto-translate | ⏳ |
@@ -180,15 +180,20 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] Checker 1.7.0: `milestones/M07.ps1`, `manifests/M07.json` (25 claims: 18 CI-proven, 6 on the phone, 1 optional with `-WithCloud`).
 - [x] Fixes after the first phone run (PASS 144, FAIL 6): several Gemini keys with automatic switching (user's request), quick download retries with the reason shown, failed downloads cleared by delete, both vision models on CPU (reading 801 against 2008 ms a page on XNNPACK, detection 275 against 420 ms), live progress in the checker (1.7.1), one model download per run. Manifest: 30 claims.
 - [x] Fix 2 after the second phone run (PASS 149, FAIL 6, all M07 claims PASS; the reading model's download stalled): downloads leave a dead connection after 15 s and continue on a new one, stop at once, one writer per file; tall strip compared by peak memory (checker 1.7.2). Manifest: 32 claims.
-- [ ] Verified on the S25 (CI green + checker ALL GOOD).
+- [x] Verified on the S25: CI run 50816103118 green; `clarent-response-M07-2026-12-21_2136.txt` says ALL GOOD (PASS 156, 0 FAIL, 1 SKIP = the optional Gemini call, checker 1.7.2, commit `c1bea5c`). Took 2 follow-up fixes. Numbers (CPU): reading 899 ms and detection 295 ms a page, true peak 330 MB; CER all 0.40%, 410/410 pairs in order; model downloads 2.1 s and 2.7 s; cold start 257 ms; idle PSS 145 MB.
 - [x] One real Gemini translation (21 Dec, `clarent-response-M07-2026-12-21_1853.txt`): gemini-3.5-flash-lite, 1576 ms, 453 tokens in, 56 out, 1 request.
 - AC: the key never appears in logs, backups or crash files (tests on the JVM and on the phone); a retired model ID shows a clear message and a picker prompt rather than a crash (tests). Both met in tests; phone run pending.
 
 ### M08 · On-device LLM provider
-- [ ] LiteRT-LM (Kotlin) provider; model catalog for current small models that LiteRT-LM supports (candidates at planning time: Gemma 4 E2B, Qwen3.5 small models; re-check at build time).
-- [ ] Backend choice GPU → NPU → CPU with fallback; memory check before load; unload after each job.
-- [ ] Per-task routing: on-device for short/quick tasks, Gemini for full pages when online (user-configurable).
-- AC: tokens/s and peak memory recorded on the S25 by the checker `[device]`; quality compared with Gemini on the eval set.
+- [x] `:translate:ondevice` on LiteRT-LM 0.21.0 (ADR 0012); five models compared with the app's own prompt. Offered: **Gemma 4 E2B** (2.5 GB, recommended) and **Gemma 4 E4B** (3.5 GB, better and slower), Apache-2.0, pinned. Qwen3.5 0.8B, 2B and 4B were measured and left out.
+- [x] Backends GPU → NPU → CPU with fallback, also for a driver that fails at the first word or crashes the app; what failed is remembered. **No NPU file is offered** (none for the S25's chip, and it needs the chip vendor's libraries); the code path exists and is tested with a fake.
+- [x] Memory check before every load; loaded once per job, closed when the job ends, fails or is cancelled; at most 12 bubbles per request.
+- [x] Routing the user can change: Automatic (short tasks on the phone, pages with Gemini while online), Gemini first, This phone first, Only this phone. `TranslationTask.QUICK` is used by the Test button now, by M12 (one bubble again) and M14 (quick translate) later.
+- [x] Downloads of several gigabytes run as a foreground service with a notification; Storage shows and clears the prepared data.
+- [x] Evaluation set (`core/fixtures/.../translate/eval.json`, own text, 8 pages, 41 lines) with chrF and a meaning score; CI job "On-device model (real)" translates it on every push.
+- [x] Checker 1.8.0: `milestones/M08.ps1`, `manifests/M08.json` (25 claims: 17 CI-proven, 7 on the phone, 1 optional with `-WithCloud`); asks once at the start before downloading the model.
+- [ ] Verified on the S25 (tokens/s, peak memory, quality on the GPU, comparison with Gemini).
+- AC: tokens/s and peak memory recorded on the S25 by the checker `[device]` (waiting for the run); quality compared with Gemini on the eval set (needs `check.ps1 -WithCloud`; on a PC Gemma 4 E2B gets chrF 67.9 and 100% meaning, E4B 73.5 and 100%).
 
 ### M09 · Text removal (inpainting)
 - [ ] Text mask from detection + OCR boxes, with dilation.
@@ -269,3 +274,4 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | 2026-12-21 | M06: text recognition = PP-OCRv6 small manga fine-tune (fumetodev, Apache-2.0) instead of PP-OCRv5; lines found by image processing, no second detector; reading order per series in its own table (database version 2); `ReadingRules` in `:core:model`; bundled dictionary and OpenCC character tables (docs/THIRD_PARTY.md) (ADR 0010). New module `:ml:ocr`; `:feature:devtools` may use its `OcrService`. |
 | 2026-12-21 | M07: Gemini through the Interactions API with `store=false` (generateContent is legacy), no Google SDK; Tink 1.24.0 `AndroidKeystore` AEAD; secrets redacted by value; one guarded HTTP client; automatic model = Google's "latest Flash" name from the live list (ADR 0011). Honorifics setting is under Translation, not Pipeline. New modules `:core:network`, `:core:security`, `:translate:api`, `:translate:gemini`, `:feature:translation`. |
 | 2026-12-21 | Several Gemini keys, tried in order; a key without credit, over its limit or refused rests and the next takes over. Meant for keys of different projects (Google counts per project). Detector and recogniser run on ONNX Runtime's CPU provider (`fasterOnCpu` in the model manifest), measured on the S25. |
+| 2026-12-21 | M08: LiteRT-LM 0.21.0 with Gemma 4 E2B (recommended) and E4B; context 8192; no NPU file; a backend is trusted only after its first answer (ADR 0012). LiteRT-LM is Java 25 bytecode: the Android build converts it, the JVM test with the real model runs on Java 25 in its own CI job. Four routes, default Automatic. New module `:translate:ondevice`; the provider chain is built in `:app`, which alone knows both engines. The checker asks before the 2.5 GB download and leaves the model installed. |

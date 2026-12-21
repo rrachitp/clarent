@@ -26,6 +26,9 @@ interface TextModel {
     val managesPauses: Boolean get() = false
 
     suspend fun generate(prompt: ModelPrompt): Generation
+
+    /** See [TranslationProvider.release]. */
+    suspend fun release() = Unit
 }
 
 /** Turns any [TextModel] into a [TranslationProvider]: prompt, check, one repair request, then give up. */
@@ -34,6 +37,8 @@ class PromptedProvider(
 ) : TranslationProvider {
     override val id: String get() = model.id
     override val managesPauses: Boolean get() = model.managesPauses
+
+    override suspend fun release() = model.release()
 
     override suspend fun translate(request: TranslationRequest): TranslationResult {
         if (request.bubbles == 0) return TranslationResult.Success(Translation(emptyMap()), id, TokenUsage())

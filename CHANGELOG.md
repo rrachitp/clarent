@@ -5,6 +5,21 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added (M08 On-device LLM provider)
+- Translation on the phone (`:translate:ondevice`, ADR 0012) with LiteRT-LM: Gemma 4 E2B (2.5 GB, recommended) or Gemma 4 E4B (3.5 GB,
+  better and slower), both Apache-2.0, downloaded in Settings > Storage.
+- Graphics processor first, processor as fallback. A backend that fails, or that crashed the app, is left out from then on.
+- The model is loaded for a job after a memory check and closed when the job ends, fails or is cancelled.
+- Settings > Translation: who translates (Automatic, Gemini first, This phone first, Only this phone), on-device model, GPU switch, test.
+- Downloads of several gigabytes run with a notification (progress, cancel) instead of being stopped by Android after ten minutes.
+- Settings > Storage shows and clears the data prepared for faster loading.
+- Evaluation set (own text, 8 pages, 41 lines) with two scores; CI translates it with the real model on every push (`llm-evaluation` artifact).
+- Checker 1.8.0: `milestones/M08.ps1`, `manifests/M08.json` (25 claims); asks once before downloading the model; `-WithCloud` also
+  compares Gemini on the same lines.
+
+### Fixed (M08)
+- The checker's reason for a refused Gemini key was blanked by its own redaction.
+
 ### Added (M07 Translation core and Gemini provider)
 - Translation core (`:translate:api`): whole pages with context, checked answers with one repair request, and a chain of engines
   that falls back when one fails.

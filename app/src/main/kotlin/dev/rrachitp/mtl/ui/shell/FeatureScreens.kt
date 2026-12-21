@@ -12,7 +12,7 @@ import dev.rrachitp.mtl.feature.more.OfflineControl
 import dev.rrachitp.mtl.feature.more.offlineControl
 import dev.rrachitp.mtl.feature.onboarding.MihonFolderRoute
 import dev.rrachitp.mtl.feature.onboarding.onboardingEntries
-import dev.rrachitp.mtl.feature.translation.TranslationRoute
+import dev.rrachitp.mtl.feature.translation.TranslationSettingsRoute
 
 /**
  * Feature screens backed by Hilt ViewModels. The app uses [HiltFeatureScreens]; Robolectric and screenshot tests
@@ -28,9 +28,12 @@ interface FeatureScreens {
     @Composable
     fun StorageSettings(onBack: () -> Unit)
 
-    /** Settings > Translation: Gemini key, model, style and token use (M07). */
+    /** Settings > Translation: route, Gemini key and model, on-device model, style and token use (M07, M08). */
     @Composable
-    fun TranslationSettings(onBack: () -> Unit)
+    fun TranslationSettings(
+        onOpenStorage: () -> Unit,
+        onBack: () -> Unit,
+    )
 
     /** More > Offline mode (M07). */
     @Composable
@@ -58,7 +61,10 @@ object HiltFeatureScreens : FeatureScreens {
     override fun StorageSettings(onBack: () -> Unit) = StorageRoute(onBack = onBack)
 
     @Composable
-    override fun TranslationSettings(onBack: () -> Unit) = TranslationRoute(onBack = onBack)
+    override fun TranslationSettings(
+        onOpenStorage: () -> Unit,
+        onBack: () -> Unit,
+    ) = TranslationSettingsRoute(onOpenStorage = onOpenStorage, onBack = onBack)
 
     @Composable
     override fun offline(): OfflineControl = offlineControl()

@@ -32,7 +32,7 @@ object StorageSamples {
 
     private fun installed(s: ModelSpec) = InstalledModel(s.id, s.version, s.sha256, s.sizeBytes, File("/x"), 0)
 
-    val usage = StorageUsage(modelsBytes = 262_275, partialBytes = 18_874_368, coverCacheBytes = 3_145_728, logBytes = 524_288, freeBytes = 98_765_432_100)
+    val usage = StorageUsage(modelsBytes = 262_275, partialBytes = 18_874_368, coverCacheBytes = 3_145_728, logBytes = 524_288, freeBytes = 98_765_432_100, llmCacheBytes = 788_412_736)
 
     /** Every state at once: installed + checked, downloading, waiting for Wi-Fi, failed, not downloaded. */
     fun all(): StorageUiState = StorageUiState(

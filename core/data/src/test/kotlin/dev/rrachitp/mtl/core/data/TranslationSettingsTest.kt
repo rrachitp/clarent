@@ -3,6 +3,7 @@ package dev.rrachitp.mtl.core.data
 import com.google.common.truth.Truth.assertThat
 import dev.rrachitp.mtl.core.fixtures.MemoryPreferences
 import dev.rrachitp.mtl.core.model.HonorificPolicy
+import dev.rrachitp.mtl.core.model.TranslationRoute
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -31,5 +32,13 @@ class TranslationSettingsTest {
         assertThat(repo.honorifics.first()).isEqualTo(HonorificPolicy.KEEP)
         repo.setHonorifics(HonorificPolicy.ADAPT)
         assertThat(repo.honorifics.first()).isEqualTo(HonorificPolicy.ADAPT)
+    }
+
+    /** M08.route. */
+    @Test
+    fun theRouteIsAutomaticByDefaultAndRemembered() = runTest {
+        assertThat(repo.route.first()).isEqualTo(TranslationRoute.AUTOMATIC)
+        repo.setRoute(TranslationRoute.DEVICE_ONLY)
+        assertThat(repo.route.first()).isEqualTo(TranslationRoute.DEVICE_ONLY)
     }
 }

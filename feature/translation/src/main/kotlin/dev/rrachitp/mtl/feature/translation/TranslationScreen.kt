@@ -65,19 +65,21 @@ import dev.rrachitp.mtl.core.designsystem.R as DsR
 
 /** Settings > Translation (Hilt-backed). */
 @Composable
-fun TranslationRoute(
+fun TranslationSettingsRoute(
+    onOpenStorage: () -> Unit,
     onBack: () -> Unit,
     viewModel: TranslationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    TranslationScreen(state, onEvent = viewModel::onEvent, onBack = onBack)
+    TranslationScreen(state, onEvent = viewModel::onEvent, onOpenStorage = onOpenStorage, onBack = onBack)
 }
 
-/** Stateless Translation settings: Gemini key, model and test; honorifics; token use. */
+/** Stateless Translation settings: route; Gemini key, model and test; the on-device model; honorifics; token use. */
 @Composable
 fun TranslationScreen(
     state: TranslationUiState,
     onEvent: (TranslationEvent) -> Unit,
+    onOpenStorage: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -100,7 +102,9 @@ fun TranslationScreen(
                     }
                 }
             }
+            item(key = "route") { RouteGroup(state, onEvent) }
             item(key = "gemini") { GeminiGroup(state, onEvent) }
+            item(key = "device") { DeviceGroup(state, onEvent, onOpenStorage) }
             item(key = "style") {
                 SettingsGroup(stringResource(R.string.translation_style_group)) {
                     item {
@@ -365,7 +369,7 @@ internal fun ModelChoices(
 }
 
 @Composable
-private fun Choice(
+internal fun Choice(
     title: String,
     subtitle: String?,
     selected: Boolean,
@@ -393,13 +397,13 @@ private fun Buttons(content: @Composable () -> Unit) = FlowRow(
 ) { content() }
 
 @Composable
-private fun Note(
+internal fun Note(
     text: String,
     modifier: Modifier = Modifier,
 ) = Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-private fun Problem(
+internal fun Problem(
     text: String,
     modifier: Modifier = Modifier,
 ) = Text(text, modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
@@ -418,9 +422,9 @@ private fun modelText(g: GeminiState): String {
 @Composable
 private fun tokens(c: TokenCount): String = if (c.requests == 0L) stringResource(R.string.translation_use_none) else stringResource(R.string.translation_use_counts, number(c.requests), number(c.input), number(c.output))
 
-private fun number(n: Long): String = NumberFormat.getIntegerInstance().format(n)
+internal fun number(n: Long): String = NumberFormat.getIntegerInstance().format(n)
 
-private fun seconds(ms: Long): String = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(ms / 1000.0)
+internal fun seconds(ms: Long): String = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(ms / 1000.0)
 
 /** Every reason in words, with what to do about it. */
 internal fun failureText(
@@ -432,6 +436,9 @@ internal fun failureText(
     Reason.KEY_UNREADABLE -> c.getString(R.string.translation_fail_key_unreadable)
     Reason.BAD_KEY -> c.getString(R.string.translation_fail_bad_key)
     Reason.NOT_ALLOWED -> c.getString(R.string.translation_fail_not_allowed)
+    Reason.NO_DEVICE_MODEL -> c.getString(R.string.translation_fail_no_device_model)
+    Reason.NOT_ENOUGH_MEMORY -> c.getString(R.string.translation_fail_memory)
+    Reason.MODEL_FAILED -> c.getString(R.string.translation_fail_device_model, f.detail.orEmpty()).trimEnd()
     Reason.NO_MODEL -> c.getString(R.string.translation_fail_no_model)
     Reason.MODEL_GONE -> c.getString(R.string.translation_model_gone, f.detail.orEmpty())
     Reason.RATE_LIMITED -> c.getString(R.string.translation_fail_rate)

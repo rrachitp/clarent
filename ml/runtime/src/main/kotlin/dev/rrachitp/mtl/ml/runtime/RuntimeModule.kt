@@ -7,6 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.Multibinds
 import dev.rrachitp.mtl.core.network.OfflineMode
 import dev.rrachitp.mtl.ml.runtime.download.ModelDownloader
 import dev.rrachitp.mtl.ml.runtime.manifest.ModelCatalog
@@ -34,6 +35,10 @@ abstract class RuntimeModule {
 
     @Binds
     abstract fun settings(impl: DataStoreModelSettings): ModelSettingsRepository
+
+    /** Checks for other file formats; :translate:ondevice adds the one for language models. */
+    @Multibinds
+    abstract fun formatChecks(): Map<String, @JvmSuppressWildcards FormatCheck>
 
     companion object {
         /**
@@ -84,6 +89,7 @@ abstract class RuntimeModule {
             store: ModelStore,
             runtime: ModelRuntime,
             settings: ModelSettingsRepository,
-        ): ModelManager = DefaultModelManager(context, catalog, store, runtime, settings, Dispatchers.IO)
+            otherFormats: Map<String, @JvmSuppressWildcards FormatCheck>,
+        ): ModelManager = DefaultModelManager(context, catalog, store, runtime, settings, Dispatchers.IO, otherFormats)
     }
 }

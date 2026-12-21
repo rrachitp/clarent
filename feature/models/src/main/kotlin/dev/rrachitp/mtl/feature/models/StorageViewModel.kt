@@ -10,6 +10,7 @@ import dev.rrachitp.mtl.ml.runtime.ModelManager
 import dev.rrachitp.mtl.ml.runtime.ModelPrefs
 import dev.rrachitp.mtl.ml.runtime.ModelSettingsRepository
 import dev.rrachitp.mtl.ml.runtime.manifest.ManifestSource
+import dev.rrachitp.mtl.ml.runtime.manifest.ModelPurpose
 import dev.rrachitp.mtl.ml.runtime.session.AcceleratorPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,8 @@ data class StorageUsage(
     val coverCacheBytes: Long,
     val logBytes: Long,
     val freeBytes: Long,
+    /** Prepared data of the on-device language model. */
+    val llmCacheBytes: Long = 0,
 )
 
 data class StorageUiState(
@@ -77,6 +80,8 @@ sealed interface StorageEvent {
     ) : StorageEvent
 
     data object ClearCoverCache : StorageEvent
+
+    data object ClearLlmCache : StorageEvent
 }
 
 @HiltViewModel
@@ -138,7 +143,9 @@ constructor(
                 local.update { it.copy(confirmDelete = null) }
                 launch {
                     clearCheck(id)
+                    val llm = state.value.models.firstOrNull { it.spec.id == id }?.spec?.purpose == ModelPurpose.TRANSLATION
                     manager.delete(id)
+                    if (llm) withContext(Dispatchers.IO) { storage.clearLlmCache() }
                     refreshUsage()
                 }
             }
@@ -161,6 +168,11 @@ constructor(
                 settings.update { it.copy(accelerator = if (event.on) AcceleratorPreference.AUTO else AcceleratorPreference.CPU_ONLY) }
             }
 
+            StorageEvent.ClearLlmCache -> launch {
+                withContext(Dispatchers.IO) { storage.clearLlmCache() }
+                refreshUsage()
+            }
+
             StorageEvent.ClearCoverCache -> launch {
                 withContext(Dispatchers.IO) { storage.clearCoverCache() }
                 refreshUsage()
@@ -174,7 +186,7 @@ constructor(
         val disk = manager.diskUsage()
         val usage =
             withContext(Dispatchers.IO) {
-                StorageUsage(disk.installedBytes, disk.partialBytes, storage.coverCacheBytes(), storage.logBytes(), storage.freeBytes())
+                StorageUsage(disk.installedBytes, disk.partialBytes, storage.coverCacheBytes(), storage.logBytes(), storage.freeBytes(), storage.llmCacheBytes())
             }
         local.update { it.copy(usage = usage) }
     }

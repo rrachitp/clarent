@@ -11,4 +11,6 @@ android {
 dependencies {
     implementation(project(":ml:runtime"))
     implementation(project(":core:data"))
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.ktx)
 }

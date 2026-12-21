@@ -39,6 +39,7 @@ class OrtInferenceEngine(
         accelerator: Accelerator,
         threads: Int,
     ): EngineSession {
+        if (accelerator == Accelerator.GPU || accelerator == Accelerator.NPU) throw EngineException("${accelerator.name}: not available in ONNX Runtime")
         val options = OrtSession.SessionOptions()
         try {
             options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
@@ -51,7 +52,7 @@ class OrtInferenceEngine(
                     options.addXnnpack(mapOf("intra_op_num_threads" to threads.toString()) + xnnpackOptions)
                 }
 
-                Accelerator.CPU -> {
+                else -> {
                     options.setIntraOpNumThreads(threads)
                     options.addConfigEntry("session.intra_op.allow_spinning", "0")
                 }

@@ -7,17 +7,23 @@ import dev.rrachitp.mtl.core.data.TokenUse
 import dev.rrachitp.mtl.core.data.TokenUseRepository
 import dev.rrachitp.mtl.core.data.TranslationSettingsRepository
 import dev.rrachitp.mtl.core.model.HonorificPolicy
+import dev.rrachitp.mtl.core.model.TranslationRoute
 import dev.rrachitp.mtl.core.network.OfflineMode
 import dev.rrachitp.mtl.translate.ProviderFailure
 import dev.rrachitp.mtl.translate.gemini.CheckOutcome
 import dev.rrachitp.mtl.translate.gemini.GeminiAccount
 import dev.rrachitp.mtl.translate.gemini.GeminiCheck
 import dev.rrachitp.mtl.translate.gemini.GeminiState
+import dev.rrachitp.mtl.translate.ondevice.DeviceCheckOutcome
+import dev.rrachitp.mtl.translate.ondevice.OnDeviceCheck
+import dev.rrachitp.mtl.translate.ondevice.OnDeviceModels
+import dev.rrachitp.mtl.translate.ondevice.OnDeviceState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,6 +33,7 @@ enum class Busy {
     SAVING_KEY,
     LISTING,
     TESTING,
+    TESTING_DEVICE,
 }
 
 data class TranslationUiState(
@@ -46,6 +53,9 @@ data class TranslationUiState(
     val pickerOpen: Boolean = false,
     /** Id of the key the delete question is about. */
     val confirmDeleteKey: String? = null,
+    val route: TranslationRoute = TranslationRoute.AUTOMATIC,
+    val device: OnDeviceState = OnDeviceState(),
+    val deviceCheck: DeviceCheckOutcome? = null,
 )
 
 sealed interface TranslationEvent {
@@ -91,6 +101,20 @@ sealed interface TranslationEvent {
     ) : TranslationEvent
 
     data object ResetUse : TranslationEvent
+
+    data class SetRoute(
+        val route: TranslationRoute,
+    ) : TranslationEvent
+
+    data class ChooseDevice(
+        val modelId: String,
+    ) : TranslationEvent
+
+    data class SetCpuOnly(
+        val on: Boolean,
+    ) : TranslationEvent
+
+    data object TestDevice : TranslationEvent
 }
 
 @HiltViewModel
@@ -101,6 +125,8 @@ constructor(
     private val check: GeminiCheck,
     private val settings: TranslationSettingsRepository,
     private val use: TokenUseRepository,
+    private val device: OnDeviceModels,
+    private val deviceCheck: OnDeviceCheck,
     offline: OfflineMode,
 ) : ViewModel() {
     private data class Local(
@@ -111,14 +137,20 @@ constructor(
         val check: CheckOutcome? = null,
         val pickerOpen: Boolean = false,
         val confirmDeleteKey: String? = null,
+        val deviceCheck: DeviceCheckOutcome? = null,
     )
 
     private val local = MutableStateFlow(Local())
 
     val state: StateFlow<TranslationUiState> =
-        combine(account.state, settings.honorifics, use.use, offline.enabled, local) { g, h, u, off, l ->
-            TranslationUiState(false, off, g, h, u, l.busy, l.addingKey, l.keyFailure, l.listFailure, l.check, l.pickerOpen, l.confirmDeleteKey)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TranslationUiState())
+        combine(
+            combine(account.state, settings.honorifics, use.use, offline.enabled, local) { g, h, u, off, l ->
+                TranslationUiState(false, off, g, h, u, l.busy, l.addingKey, l.keyFailure, l.listFailure, l.check, l.pickerOpen, l.confirmDeleteKey, deviceCheck = l.deviceCheck)
+            },
+            settings.route,
+            // The model list comes from WorkManager; the rest of the screen must not wait for it.
+            device.state.onStart { emit(OnDeviceState()) },
+        ) { s, r, d -> s.copy(route = r, device = d) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TranslationUiState())
 
     fun onEvent(event: TranslationEvent) {
         when (event) {
@@ -168,6 +200,25 @@ constructor(
                 }
 
             is TranslationEvent.SetHonorifics -> viewModelScope.launch { settings.setHonorifics(event.policy) }
+
+            is TranslationEvent.SetRoute -> viewModelScope.launch { settings.setRoute(event.route) }
+
+            is TranslationEvent.ChooseDevice -> {
+                local.update { it.copy(deviceCheck = null) }
+                viewModelScope.launch { device.choose(event.modelId) }
+            }
+
+            is TranslationEvent.SetCpuOnly -> {
+                local.update { it.copy(deviceCheck = null) }
+                viewModelScope.launch { device.setCpuOnly(event.on) }
+            }
+
+            TranslationEvent.TestDevice ->
+                run(Busy.TESTING_DEVICE) {
+                    local.update { it.copy(deviceCheck = null) }
+                    val outcome = deviceCheck.run(settings.honorifics.first())
+                    local.update { it.copy(deviceCheck = outcome) }
+                }
 
             TranslationEvent.ResetUse -> viewModelScope.launch { use.reset() }
         }

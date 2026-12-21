@@ -66,6 +66,8 @@
     <string name="refuse_pressure">Can\'t load right now: Android asked apps to free memory. Large models wait until the phone has more free memory.</string>
     <string name="accelerator_xnnpack">XNNPACK</string>
     <string name="accelerator_cpu">CPU</string>
+    <string name="accelerator_gpu">graphics processor (GPU)</string>
+    <string name="accelerator_npu">AI processor (NPU)</string>
 
     <!-- Settings -->
     <string name="wifi_only_title">Download on Wi-Fi only</string>
@@ -78,6 +80,8 @@
     <string name="usage_partial">Unfinished downloads</string>
     <string name="usage_covers">Cover cache</string>
     <string name="usage_covers_summary">Made again from the first page when needed.</string>
+    <string name="usage_llm_cache">Prepared translation model</string>
+    <string name="usage_llm_cache_summary">Makes the on-device model load faster. Made again when needed.</string>
     <string name="usage_logs">Logs and crash reports</string>
     <string name="usage_free">Free on this phone</string>
     <string name="usage_loading">Measuring…</string>

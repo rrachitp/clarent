@@ -7,6 +7,7 @@ import dev.rrachitp.mtl.core.data.AppearanceRepository
 import dev.rrachitp.mtl.core.data.FolderAccessProvider
 import dev.rrachitp.mtl.core.data.LibraryRepository
 import dev.rrachitp.mtl.core.data.LibrarySettingsRepository
+import dev.rrachitp.mtl.core.data.TranslationSettingsRepository
 import dev.rrachitp.mtl.core.network.OfflineMode
 import dev.rrachitp.mtl.core.security.SecretStore
 import dev.rrachitp.mtl.ml.detect.DetectionService
@@ -16,8 +17,15 @@ import dev.rrachitp.mtl.ml.runtime.ModelSettingsRepository
 import dev.rrachitp.mtl.ml.runtime.manifest.ModelCatalog
 import dev.rrachitp.mtl.ml.runtime.session.ModelRuntime
 import dev.rrachitp.mtl.ml.runtime.store.ModelStore
+import dev.rrachitp.mtl.translate.TranslationRouter
 import dev.rrachitp.mtl.translate.gemini.GeminiAccount
 import dev.rrachitp.mtl.translate.gemini.GeminiCheck
+import dev.rrachitp.mtl.translate.gemini.GeminiTextModel
+import dev.rrachitp.mtl.translate.ondevice.LlmEngine
+import dev.rrachitp.mtl.translate.ondevice.OnDeviceCheck
+import dev.rrachitp.mtl.translate.ondevice.OnDeviceModel
+import dev.rrachitp.mtl.translate.ondevice.OnDeviceProvider
+import dev.rrachitp.mtl.translate.ondevice.OnDeviceSettings
 
 /**
  * Singletons that device tests read to save and restore the user's settings around a test. Declared in main
@@ -55,4 +63,20 @@ interface AppEntryPoint {
     fun gemini(): GeminiAccount
 
     fun geminiCheck(): GeminiCheck
+
+    fun geminiModel(): GeminiTextModel
+
+    fun translationSettings(): TranslationSettingsRepository
+
+    fun translationRouter(): TranslationRouter
+
+    fun onDeviceModel(): OnDeviceModel
+
+    fun onDeviceProvider(): OnDeviceProvider
+
+    fun onDeviceSettings(): OnDeviceSettings
+
+    fun onDeviceCheck(): OnDeviceCheck
+
+    fun llmEngine(): LlmEngine
 }

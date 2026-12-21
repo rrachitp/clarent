@@ -16,6 +16,7 @@ dependencies {
     implementation(project(":core:logging"))
     implementation(project(":core:network"))
     api(libs.onnxruntime.android)
+    implementation(libs.androidx.core.ktx)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.rrachitp.mtl.core.model.HonorificPolicy
+import dev.rrachitp.mtl.core.model.TranslationRoute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -21,6 +22,11 @@ interface TranslationSettingsRepository {
     val honorifics: Flow<HonorificPolicy>
 
     suspend fun setHonorifics(policy: HonorificPolicy)
+
+    /** Which engine translates what (M08). */
+    val route: Flow<TranslationRoute>
+
+    suspend fun setRoute(route: TranslationRoute)
 }
 
 data class TokenCount(
@@ -61,6 +67,12 @@ class DataStoreTranslationSettings(
 
     override suspend fun setHonorifics(policy: HonorificPolicy) {
         store.edit { it[HONORIFICS] = policy.name }
+    }
+
+    override val route: Flow<TranslationRoute> = data.map { TranslationRoute.of(it[ROUTE]) }.distinctUntilChanged()
+
+    override suspend fun setRoute(route: TranslationRoute) {
+        store.edit { it[ROUTE] = route.name }
     }
 
     override val use: Flow<TokenUse> =
@@ -104,6 +116,7 @@ class DataStoreTranslationSettings(
 
     private companion object {
         val HONORIFICS = stringPreferencesKey("honorifics")
+        val ROUTE = stringPreferencesKey("translation_route")
         val DAY = stringPreferencesKey("token_day")
         val TODAY = Keys("token_today")
         val TOTAL = Keys("token_total")

@@ -1,5 +1,6 @@
 package dev.rrachitp.mtl.ml.runtime.manifest
 
+import dev.rrachitp.mtl.ml.runtime.session.Accelerator
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -43,6 +44,8 @@ data class ModelSpec(
     val source: String?,
     /** Measured to be faster on the plain CPU provider than on XNNPACK: automatic choice then skips XNNPACK. */
     val fasterOnCpu: Boolean = false,
+    /** Language models: where the file can run, first choice first. */
+    val backends: List<Accelerator> = emptyList(),
 ) {
     val fileName: String get() = "model.$format"
 }
@@ -85,10 +88,15 @@ object ModelManifestParser {
     const val SCHEMA = 1
     const val REPO_RAW = "{repoRaw}"
 
-    /** Biggest model accepted (on-device LLMs in M08 are 1–3 GB). */
+    /** Biggest model accepted (on-device language models are 0.5 to 4 GB). */
     const val MAX_SIZE_BYTES = 8L * 1024 * 1024 * 1024
 
-    private val FORMATS = setOf("onnx", "ort", "litertlm", "tflite")
+    const val LITERTLM = "litertlm"
+
+    private val FORMATS = setOf("onnx", "ort", LITERTLM, "tflite")
+
+    /** GPU, then NPU, then CPU (ROADMAP M08). A file lists the NPU only if it was compiled for one. */
+    private val BACKENDS = linkedMapOf("gpu" to Accelerator.GPU, "npu" to Accelerator.NPU, "cpu" to Accelerator.CPU)
     private val ID = Regex("[a-z0-9][a-z0-9._-]{1,63}")
     private val VERSION = Regex("[A-Za-z0-9][A-Za-z0-9._+-]{0,31}")
     private val SHA256 = Regex("[0-9a-f]{64}")
@@ -151,6 +159,10 @@ object ModelManifestParser {
         if (e.memoryMb !in 1..32_768) bad("memoryMb out of range")
         val licenceUrl = e.licenceUrl?.replace(REPO_RAW, repoRaw.trimEnd('/'))
         if (licenceUrl != null && !licenceUrl.startsWith("https://")) bad("licenceUrl must be https://")
+        val unknown = e.backends.filter { it !in BACKENDS }
+        if (unknown.isNotEmpty()) bad("unknown backend '${unknown.first().take(20)}'")
+        if (e.backends.isNotEmpty() && e.format != LITERTLM) bad("backends are for $LITERTLM models")
+        val backends = BACKENDS.filterKeys { it in e.backends.ifEmpty { listOf("gpu", "cpu") } }.values.toList()
         return ModelSpec(
             id = e.id,
             name = e.name.trim(),
@@ -166,6 +178,7 @@ object ModelManifestParser {
             memoryMb = e.memoryMb,
             source = e.source?.trim()?.takeIf { it.isNotEmpty() },
             fasterOnCpu = e.fasterOnCpu,
+            backends = if (e.format == LITERTLM) backends else emptyList(),
         )
     }
 
@@ -191,5 +204,6 @@ object ModelManifestParser {
         val memoryMb: Int,
         val source: String? = null,
         val fasterOnCpu: Boolean = false,
+        val backends: List<String> = emptyList(),
     )
 }

@@ -30,8 +30,23 @@ constructor(
         Log.i(TAG, "download $id v${spec.version} (${spec.sizeBytes} bytes), run ${runAttemptCount + 1}")
         setProgress(DownloadWork.progress(0, spec.sizeBytes))
         DownloadNotes.clear(id)
+        val notification = if (spec.sizeBytes >= DownloadNotification.FROM_BYTES) DownloadNotification(applicationContext, spec, this.id) else null
+        if (notification != null) {
+            try {
+                setForeground(notification.foregroundInfo())
+            } catch (e: IllegalStateException) {
+                // Not allowed when the work starts in the background (after a reboot, say). It then runs in pieces of ten
+                // minutes, and every piece continues where the last one ended.
+                Log.w(TAG, "download $id runs without a notification (${e.javaClass.simpleName})")
+            }
+        }
         val result =
-            QuickRetries.run { downloader.download(spec) { bytes, total -> setProgressAsync(DownloadWork.progress(bytes, total)) } }
+            QuickRetries.run {
+                downloader.download(spec) { bytes, total ->
+                    setProgressAsync(DownloadWork.progress(bytes, total))
+                    notification?.update(bytes, total)
+                }
+            }
         return when (result) {
             is DownloadResult.Installed -> {
                 Log.i(TAG, "download $id done: ${result.downloadedBytes} bytes, resumed from ${result.resumedFromBytes}, ${result.attempts} attempt(s)")

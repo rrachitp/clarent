@@ -64,6 +64,19 @@ class ChapterTranslator(
         context: TranslationContext,
         onBatch: suspend (BatchResult) -> Unit,
     ) {
+        try {
+            translateAll(pages, context, onBatch)
+        } finally {
+            // Also after a cancellation: a loaded on-device model must not outlive its job.
+            chain.release()
+        }
+    }
+
+    private suspend fun translateAll(
+        pages: List<SourcePage>,
+        context: TranslationContext,
+        onBatch: suspend (BatchResult) -> Unit,
+    ) {
         var c = context
         for (batch in PageBatcher.batches(pages)) {
             val r = chain.translate(TranslationRequest(batch, c))

@@ -81,6 +81,15 @@ then builds the next milestone and delivers its own manifest. Repeat.
   tokens); without it `M07.cloud.gemini` is SKIP, which does not affect the verdict. If Google refuses every
   saved key (no credit, limit), the claim is SKIP with that reason. `OcrPerformanceDeviceTest` reads 4 pages in 4 rounds and checks
   that the faster CPU provider is used: `ocrReadCpuMs`, `detectCpuMs`, `ocrTruePeakMb`, `ocrKeptGrowthMb` (fails at 48 MB kept).
+- **On-device translation (checker 1.8.0, M08):** `OnDeviceLlmDeviceTest` needs Gemma 4 E2B (2.5 GB). If the phone has no translation model, the
+  checker asks once at the start whether to download it through the app (Wi-Fi only, stays installed); without it the four model claims
+  are SKIP and the run is NOT VERIFIED. It translates the evaluation set (8 pages, 41 lines): `llmTokensPerSecond`,
+  `llmPromptTokensPerSecond`, `llmCpuTokensPerSecond`, `llmLoadMs`, `llmMsPerPage`, `llmPeakMb` (PSS), `llmFreeDropMb` (how far the
+  phone's free memory fell, which also shows graphics memory), `llmChrf`, `llmMeaningPct`. Limits: 5 tokens/s, 5000 MB, chrF 60, meaning 85%, less than
+  300 MB kept after the job. If the app dies (graphics driver), the class runs once more, which shows whether the app then leaves the
+  GPU out. `-WithCloud` also sends the set to Gemini (about 12 000 tokens): `geminiChrf`, `geminiMeaningPct`. In CI, the job "On-device
+  model (real)" does the same on the CPU with `RealModelTest` (artifact `llm-evaluation`).
+- **Questions first (checker 1.8.0):** a milestone script may define `Invoke-PrepareMxx`; it runs before the first test.
 - **Live progress and downloads (checker 1.7.1):** the console shows each running test with its time and download progress, so a
   quiet minute is visible as what it is. Models a test needs are downloaded once per run, kept for the next classes and
   removed at the end (also after a run that was stopped). A download without progress for 40 s is started again (the app
@@ -97,7 +106,7 @@ then builds the next milestone and delivers its own manifest. Repeat.
 
 | Layer | Runs where | What it covers |
 |---|---|---|
-| Unit tests (JVM) | CI + local | Detection: tiling, post-processing, metrics, and the **real detector** on the fixture set (`DetectorAccuracyTest`, ONNX Runtime desktop build; needs `MTL_DETECTOR_MODEL`, CI sets `MTL_REQUIRE_DETECTOR=1`, results in the `detection-metrics` artifact); OCR: line finding, decoding, language, reading order, and the **real recogniser** on the OCR fixture set (`OcrAccuracyTest`, needs `MTL_OCR_MODEL`, CI sets `MTL_REQUIRE_OCR=1`); model manifest/store/downloader (local HTTPS server), memory policy, runtime fallback, pipeline logic, prompt builder, JSON validation, glossary, ZIP guards (22 hostile fixtures from `:core:fixtures`), scanner, 500-chapter budget, redactor, theme maths |
+| Unit tests (JVM) | CI + local | Detection: tiling, post-processing, metrics, and the **real detector** on the fixture set (`DetectorAccuracyTest`, ONNX Runtime desktop build; needs `MTL_DETECTOR_MODEL`, CI sets `MTL_REQUIRE_DETECTOR=1`, results in the `detection-metrics` artifact); OCR: line finding, decoding, language, reading order, and the **real recogniser** on the OCR fixture set (`OcrAccuracyTest`, needs `MTL_OCR_MODEL`, CI sets `MTL_REQUIRE_OCR=1`); the **real language model** on the translation set (`RealModelTest`, needs `MTL_LLM_MODEL` and Java 25, own CI job); model manifest/store/downloader (local HTTPS server), memory policy, runtime fallback, pipeline logic, prompt builder, JSON validation, glossary, ZIP guards (22 hostile fixtures from `:core:fixtures`), scanner, 500-chapter budget, redactor, theme maths |
 | Robolectric | CI | ViewModels, Room (DAO + MigrationTestHelper + schema guard), DataStore, repositories, WorkManager logic |
 | Screenshot tests | CI | Every screen on phone / foldable / tablet × light / dark / AMOLED × font 1.0 / 2.0 (Roborazzi on Robolectric native graphics, record-only; every render must have no clipped text; images in the `screenshots` CI artifact; ADR 0006) |
 | Emulator tests | CI (API 31 + newest) | UI flows (Compose UI test + UI Automator), fake translation provider, fixture chapters |

@@ -4,6 +4,32 @@
     <string name="translation_offline_title">Offline mode is on</string>
     <string name="translation_offline_summary">Gemini can\'t be reached until you turn it off in More.</string>
 
+    <string name="translation_route_group">Who translates</string>
+    <string name="translation_route_auto">Automatic</string>
+    <string name="translation_route_auto_summary">Pages with Gemini while you are online, short tasks on this phone.</string>
+    <string name="translation_route_gemini">Gemini first</string>
+    <string name="translation_route_gemini_summary">This phone takes over when Gemini can\'t.</string>
+    <string name="translation_route_device">This phone first</string>
+    <string name="translation_route_device_summary">Gemini takes over when this phone can\'t.</string>
+    <string name="translation_route_only">Only this phone</string>
+    <string name="translation_route_only_summary">No text is ever sent to Google.</string>
+    <string name="translation_route_only_problem">There is no translation model on this phone yet, so nothing can be translated.</string>
+
+    <string name="translation_device_group">On this phone</string>
+    <string name="translation_device_explain">A language model on your phone translates without a connection. Gemini usually translates better.</string>
+    <string name="translation_device_none">No translation model is installed.</string>
+    <string name="translation_device_downloading">The model is being downloaded.</string>
+    <string name="translation_device_get">Get one in Storage</string>
+    <string name="translation_device_see">See Storage</string>
+    <string name="translation_device_gpu">Use the graphics processor (GPU)</string>
+    <string name="translation_device_gpu_summary">Usually faster and cooler. Turn off if translations come out garbled.</string>
+    <string name="translation_device_test_explain">Loads the model, translates one sample line and frees the memory again. The first time takes longest.</string>
+    <string name="translation_device_test_works">%1$s, loaded in %2$s s, %3$s tokens a second</string>
+    <string name="translation_device_fell_back">The graphics processor did not work with this model, so the processor was used.</string>
+    <string name="translation_backend_gpu">Graphics processor</string>
+    <string name="translation_backend_npu">AI processor</string>
+    <string name="translation_backend_cpu">Processor</string>
+
     <string name="translation_gemini_group">Gemini</string>
     <string name="translation_gemini_explain">Google\'s online model translates whole pages with your own API key. The text of the pages is sent to Google, never the images. On the free tier, Google may use what you send to improve its products.</string>
     <string name="translation_keys_title">API keys</string>
@@ -68,13 +94,16 @@
     <string name="translation_fail_key_unreadable">The saved keys can\'t be read on this phone any more. Enter them again.</string>
     <string name="translation_fail_bad_key">Google did not accept this key. Check that you copied all of it. A key you just created can take a minute to work.</string>
     <string name="translation_fail_not_allowed">Google does not allow this key to use Gemini. Check the key\'s restrictions and the project in Google AI Studio.</string>
+    <string name="translation_fail_no_device_model">No translation model is installed on this phone. Get one in Settings, Storage.</string>
+    <string name="translation_fail_memory">Not enough free memory for the model right now. Close other apps and try again.</string>
+    <string name="translation_fail_device_model">The model does not run on this phone. %1$s</string>
     <string name="translation_fail_no_model">No text model is available for this key.</string>
     <string name="translation_fail_rate">Too many requests at once. Wait a minute, then try again.</string>
     <string name="translation_fail_quota">The daily limit of this key is used up. Try again tomorrow, or add another key.</string>
     <string name="translation_fail_payment">The prepaid credit for this key is used up. Add credit in Google AI Studio, or add another key.</string>
     <string name="translation_fail_blocked">Google refused to translate this text.</string>
     <string name="translation_fail_network">No connection to Google. Check your internet connection.</string>
-    <string name="translation_fail_timeout">Google took too long to answer. Try again.</string>
+    <string name="translation_fail_timeout">The translation took too long. Try again.</string>
     <string name="translation_fail_server">Google\'s service has a problem right now. Try again later. %1$s</string>
     <string name="translation_fail_output">The model\'s answer could not be used, even after asking again. Try another model.</string>
     <string name="translation_fail_other">The request failed (%1$s).</string>

@@ -148,7 +148,9 @@ class TranslationDeviceTest {
         compose.openSettings()
         compose.openCategory("translation")
         val saved = runBlocking { entry.gemini().state.first() }.hasKey
-        compose.waitForTag(if (saved) "keys" else "key_field", timeoutMs = 10_000)
+        compose.waitForTag("translation_list")
+        // Below the route since M08.
+        compose.onNodeWithTag("translation_list").performScrollToNode(hasTestTag(if (saved) "keys" else "key_field"))
         // The end of a real key would be in the picture, so the screenshot is only taken without one.
         if (!saved) compose.saveScreenshot("M07-translation")
         compose.onNodeWithTag("translation_list").performScrollToNode(hasTestTag("use_total"))

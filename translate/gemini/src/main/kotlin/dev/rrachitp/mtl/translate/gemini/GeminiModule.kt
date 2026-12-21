@@ -11,7 +11,6 @@ import dev.rrachitp.mtl.core.data.TokenUseRepository
 import dev.rrachitp.mtl.core.network.OfflineMode
 import dev.rrachitp.mtl.core.security.SecretStore
 import dev.rrachitp.mtl.translate.PromptedProvider
-import dev.rrachitp.mtl.translate.ProviderChain
 import kotlinx.coroutines.flow.first
 import okhttp3.OkHttpClient
 import javax.inject.Singleton
@@ -51,9 +50,4 @@ object GeminiModule {
         model: GeminiTextModel,
         account: DefaultGeminiAccount,
     ): GeminiCheck = GeminiCheck(PromptedProvider(model), before = account::wakeKeys)
-
-    /** The providers in order. M08 adds the on-device model and the user's order. */
-    @Provides
-    @Singleton
-    fun chain(model: GeminiTextModel): ProviderChain = ProviderChain(listOf(PromptedProvider(model)))
 }

@@ -72,11 +72,33 @@ object ModelProvision {
         }
     }
 
+    /** The recommended on-device language model. */
+    const val LLM = "gemma-4-e2b"
+
+    /**
+     * A language model for the M08 tests: one the user has, or (only with `-e mtlLlm true`, which the checker passes after
+     * asking) a real download over Wi-Fi. It stays installed: nobody wants to download gigabytes for every run.
+     */
+    fun ensureLlm() = runBlocking {
+        if (entry.onDeviceModel().inUse() != null) return@runBlocking
+        assumeTrue("no translation model on the phone: get one in Settings > Storage, or say yes when the checker asks", argument("mtlLlm"))
+        val saved = entry.modelSettings().prefs.first()
+        try {
+            entry.modelSettings().update { it.copy(wifiOnly = true) }
+            download(LLM, LLM_TIMEOUT_MS)
+        } finally {
+            entry.modelSettings().update { saved }
+        }
+    }
+
     /**
      * Downloads through the app and watches it. A download that shows no progress for [STUCK_MS] is started again; when
      * nothing helps, the error tells the whole story (state changes, reasons, the phone's network) instead of "timed out".
      */
-    private suspend fun download(id: String) {
+    private suspend fun download(
+        id: String,
+        timeoutMs: Long = TIMEOUT_MS,
+    ) {
         val story = ArrayList<String>()
         val t0 = System.currentTimeMillis()
 
@@ -106,7 +128,7 @@ object ModelProvision {
                 note("${bytes / 1024} KB")
                 noted = now
             }
-            check(now - t0 < TIMEOUT_MS) { "$id did not download in ${TIMEOUT_MS / 1000} s: ${story.joinToString("; ")}; now ${network()}" }
+            check(now - t0 < timeoutMs) { "$id did not download in ${timeoutMs / 1000} s: ${story.joinToString("; ")}; now ${network()}" }
             if (state is DownloadState.Failed || now - changed > STUCK_MS) {
                 check(starts < MAX_STARTS) { "$id did not download after $starts starts: ${story.joinToString("; ")}; now ${network()}" }
                 starts++
@@ -135,7 +157,7 @@ object ModelProvision {
     }
 
     /** A line for the checker's console while a test is running (status code 2 = information only). */
-    private fun progress(text: String) = inst.sendStatus(2, Bundle().apply { putString("mtlProgress", text) })
+    fun progress(text: String) = inst.sendStatus(2, Bundle().apply { putString("mtlProgress", text) })
 
     fun removeInstalledByTest() = runBlocking {
         if (argument("mtlKeepModels")) return@runBlocking
@@ -146,6 +168,9 @@ object ModelProvision {
 
     // A slow network may take this long while bytes keep coming; without progress it ends after MAX_STARTS x STUCK_MS.
     private const val TIMEOUT_MS = 300_000L
+
+    // 2.5 GB in 40 minutes = 1 MB a second.
+    private const val LLM_TIMEOUT_MS = 40 * 60_000L
 
     // Longer than the app's own recovery: 15 s without data, a short wait, a new connection.
     private const val STUCK_MS = 40_000L

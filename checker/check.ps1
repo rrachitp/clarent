@@ -12,7 +12,7 @@ param(
     [switch]$NoRegression,        # run only -Milestone
     [switch]$SkipInstall,         # use the app already installed
     [string]$ApkDir = '',         # folder with app-debug.apk + app-debug-androidTest.apk instead of CI
-    [switch]$WithCloud,           # also translate one line with Gemini, using the key saved in the app (M07)
+    [switch]$WithCloud,           # also use Gemini with the key saved in the app: one line (M07) and the evaluation set (M08)
     [switch]$Quick,               # skip long tests
     [switch]$CleanInstall,        # uninstall first (wipes app data)
     [string]$Serial = '',         # adb device serial if several are connected
@@ -23,7 +23,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$checkerVersion = '1.7.2'
+$checkerVersion = '1.8.0'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 . (Join-Path $PSScriptRoot 'lib\Common.ps1')
 
@@ -166,6 +166,17 @@ if ($ready) {
     if (-not $ctx.DryRun) { [void](Invoke-Adb $ctx 'logcat' '-c') }
     $installed = Install-App
 } else { $installed = $false }
+
+# Questions a milestone has for the user come first, before the long tests (M08: the model download).
+if ($installed -and -not $ctx.DryRun) {
+    foreach ($m in $toRun) {
+        $script = Join-Path $PSScriptRoot ("milestones\{0}.ps1" -f $m.milestone)
+        if (-not (Test-Path $script)) { continue }
+        . $script
+        $prepare = "Invoke-Prepare{0}" -f $m.milestone
+        if (Get-Command $prepare -ErrorAction SilentlyContinue) { & $prepare -Ctx $ctx }
+    }
+}
 
 foreach ($m in $toRun) {
     $script = Join-Path $PSScriptRoot ("milestones\{0}.ps1" -f $m.milestone)

@@ -8,6 +8,7 @@ import dev.rrachitp.mtl.ml.runtime.manifest.ManifestSource
 import dev.rrachitp.mtl.ml.runtime.manifest.ModelCatalog
 import dev.rrachitp.mtl.ml.runtime.manifest.ModelManifestParser
 import dev.rrachitp.mtl.ml.runtime.manifest.ModelPurpose
+import dev.rrachitp.mtl.ml.runtime.session.Accelerator
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertThrows
 import org.junit.Rule
@@ -124,6 +125,33 @@ class ModelManifestTest {
         val script = File(root, "scripts/fetch-test-models.sh").readText()
         assertThat(script).contains(detector.url)
         assertThat(script).contains(detector.sha256)
+    }
+
+    /** M08.catalog: both language models are pinned, open, list their backends, and CI runs the recommended one. */
+    @Test
+    fun languageModelsArePinnedAndMatchTheTestModelScript() {
+        val root = File(System.getProperty("mtl.repoRoot") ?: "../..")
+        val specs = ModelManifestParser.parse(File(root, "ml/runtime/src/main/assets/models/manifest.json").readText(), raw).filter { it.purpose == ModelPurpose.TRANSLATION }
+        assertThat(specs.map { it.id }).containsExactly("gemma-4-e2b", "gemma-4-e4b").inOrder()
+        for (s in specs) {
+            assertThat(s.url).matches("https://huggingface\\.co/litert-community/gemma-4-E[24]B-it-litert-lm/resolve/[0-9a-f]{40}/gemma-4-E[24]B-it\\.litertlm")
+            assertThat(s.licence).isEqualTo("Apache-2.0")
+            assertThat(s.backends).containsExactly(Accelerator.GPU, Accelerator.CPU).inOrder()
+            assertThat(s.fileName).isEqualTo("model.litertlm")
+        }
+        val script = File(root, "scripts/fetch-test-models.sh").readText()
+        assertThat(script).contains(specs.first().url)
+        assertThat(script).contains(specs.first().sha256)
+    }
+
+    @Test
+    fun backendsAreForLanguageModelsAndAlwaysInTheSameOrder() {
+        fun llm(extra: String) = manifest(entry(purpose = "translation", extra = extra).replace("\"onnx\"", "\"litertlm\""))
+        assertThat(ModelManifestParser.parse(llm(""), raw).single().backends).containsExactly(Accelerator.GPU, Accelerator.CPU).inOrder()
+        assertThat(ModelManifestParser.parse(llm(",\"backends\":[\"cpu\",\"npu\",\"gpu\"]"), raw).single().backends).containsExactly(Accelerator.GPU, Accelerator.NPU, Accelerator.CPU).inOrder()
+        assertThat(ModelManifestParser.parse(manifest(entry()), raw).single().backends).isEmpty()
+        assertThrows(ManifestException::class.java) { ModelManifestParser.parse(llm(",\"backends\":[\"tpu\"]"), raw) }
+        assertThrows(ManifestException::class.java) { ModelManifestParser.parse(manifest(entry(extra = ",\"backends\":[\"gpu\"]")), raw) }
     }
 
     /** M06: the same for the text recognition entry (ADR 0010). */

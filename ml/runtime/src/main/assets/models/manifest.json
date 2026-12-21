@@ -47,6 +47,38 @@
       "memoryMb": 192,
       "fasterOnCpu": true,
       "source": "PaddlePaddle PP-OCRv6 small text recognition, fine-tuned on manga by fumetodev, at Hugging Face revision 1ef01f7; reads one line of Japanese, simplified or traditional Chinese (ADR 0010)"
+    },
+    {
+      "id": "gemma-4-e2b",
+      "name": "Gemma 4 E2B",
+      "purpose": "translation",
+      "version": "4-e2b-it-c6a1202",
+      "format": "litertlm",
+      "url": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/c6a1202a829ddd234650c1adaebfa7215c935c8b/gemma-4-E2B-it.litertlm",
+      "sizeBytes": 2481831936,
+      "sha256": "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
+      "licence": "Apache-2.0",
+      "licenceUrl": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/blob/c6a1202a829ddd234650c1adaebfa7215c935c8b/README.md",
+      "minRamMb": 6144,
+      "memoryMb": 1900,
+      "backends": ["gpu", "cpu"],
+      "source": "google/gemma-4-E2B-it in the LiteRT-LM format by litert-community, at Hugging Face revision c6a1202; translates pages without a connection (ADR 0012)"
+    },
+    {
+      "id": "gemma-4-e4b",
+      "name": "Gemma 4 E4B (better, slower)",
+      "purpose": "translation",
+      "version": "4-e4b-it-b36a480",
+      "format": "litertlm",
+      "url": "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/b36a48015f01c40eb6f973fc4dd3b7e67d1f734e/gemma-4-E4B-it.litertlm",
+      "sizeBytes": 3486040064,
+      "sha256": "5fe10535721076d52470ace26f54952b1648fbbaf5e56f707e5432a74dc5bd1d",
+      "licence": "Apache-2.0",
+      "licenceUrl": "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/blob/b36a48015f01c40eb6f973fc4dd3b7e67d1f734e/README.md",
+      "minRamMb": 11264,
+      "memoryMb": 3400,
+      "backends": ["gpu", "cpu"],
+      "source": "google/gemma-4-E4B-it in the LiteRT-LM format by litert-community, at Hugging Face revision b36a480; better translations than E2B at about half the speed (ADR 0012)"
     }
   ]
 }

@@ -15,6 +15,8 @@ pinned to a fixed revision with its SHA-256 and covered by an ADR:
 |---|---|---|---|
 | `comic-detector-v4s` | Speech bubble and text detector (RT-DETR-v2 int8, 11.1 MB), M05 | Hugging Face `ogkalu/comic-text-and-bubble-detector`, revision `16e8a62`, `detector-v4-s_int8.onnx` | Apache-2.0 (ADR 0009) |
 | `ppocr-v6s-manga` | Text line recognition for Japanese and Chinese (PP-OCRv6 small, 21.1 MB), M06 | Hugging Face `fumetodev/PP-OCRv6_small_rec_manga_ONNX`, revision `1ef01f7`, `ppocr-rec-v6-small-manga.onnx` | Apache-2.0 (ADR 0010) |
+| `gemma-4-e2b` | On-device translation, recommended (Gemma 4 E2B, 2.5 GB), M08 | Hugging Face `litert-community/gemma-4-E2B-it-litert-lm`, revision `c6a1202`, `gemma-4-E2B-it.litertlm` | Apache-2.0 (ADR 0012) |
+| `gemma-4-e4b` | On-device translation, better and slower (Gemma 4 E4B, 3.5 GB), M08 | Hugging Face `litert-community/gemma-4-E4B-it-litert-lm`, revision `b36a480`, `gemma-4-E4B-it.litertlm` | Apache-2.0 (ADR 0012) |
 
 `scripts/fetch-test-models.sh` downloads the same files for tests (CI caches them in `.models/`, git-ignored).
 

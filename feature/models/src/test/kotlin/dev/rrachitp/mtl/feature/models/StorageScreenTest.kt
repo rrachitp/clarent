@@ -122,6 +122,8 @@ class StorageScreenTest {
         val fallback = checkText(context, CheckResult.Loaded(Accelerator.CPU, 12, listOf("XNNPACK: boom"), null))
         assertThat(fallback.first).isEqualTo("Loaded on CPU in 12 ms, then closed. XNNPACK did not work on this phone, so the CPU path was used.")
         assertThat(checkText(context, CheckResult.Loaded(Accelerator.CPU, 12, emptyList(), false)).second).isTrue()
+        // M08: a language model that could not use the GPU.
+        assertThat(checkText(context, CheckResult.Loaded(Accelerator.CPU, 4_000, listOf("GPU: no driver"), null)).first).contains("graphics processor (GPU) did not work on this phone")
     }
 
     @Test
