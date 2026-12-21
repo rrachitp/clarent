@@ -88,6 +88,8 @@ object ModelProvision {
         var starts = 1
         var last: DownloadState? = null
         var changed = t0
+        var bytes = 0L
+        var noted = t0
         note("start, ${network()}")
         entry.models().download(id)
         while (!entry.modelStore().isCurrent(entry.modelCatalog().find(id)!!)) {
@@ -95,9 +97,14 @@ object ModelProvision {
             val state = entry.models().entries.first().firstOrNull { it.spec.id == id }?.download
             if (state != last) {
                 // Bytes go to the console only; the story keeps the turning points.
+                if (state is DownloadState.Running) bytes = state.bytes
                 if (state is DownloadState.Running && last is DownloadState.Running) progress("$id: ${state.bytes / 1024} of ${state.total / 1024} KB") else note("$state")
                 last = state
                 changed = now
+            }
+            if (now - noted > NOTE_EVERY_MS) {
+                note("${bytes / 1024} KB")
+                noted = now
             }
             check(now - t0 < TIMEOUT_MS) { "$id did not download in ${TIMEOUT_MS / 1000} s: ${story.joinToString("; ")}; now ${network()}" }
             if (state is DownloadState.Failed || now - changed > STUCK_MS) {
@@ -137,7 +144,11 @@ object ModelProvision {
         Unit
     }
 
-    private const val TIMEOUT_MS = 150_000L
-    private const val STUCK_MS = 25_000L
-    private const val MAX_STARTS = 4
+    // A slow network may take this long while bytes keep coming; without progress it ends after MAX_STARTS x STUCK_MS.
+    private const val TIMEOUT_MS = 300_000L
+
+    // Longer than the app's own recovery: 15 s without data, a short wait, a new connection.
+    private const val STUCK_MS = 40_000L
+    private const val NOTE_EVERY_MS = 15_000L
+    private const val MAX_STARTS = 3
 }

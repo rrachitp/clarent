@@ -19,7 +19,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M07 fix delivered (21 Dec 2026, `apply_M07fix.ps1` on top of `7b1714d`); waiting for CI green + checker 1.7.1 ALL GOOD on the S25.** M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify the M07 fix, then **M08** (new chat) |
+| Status | **M07 fix 2 delivered (21 Dec 2026, `apply_M07fix2.ps1` on top of `4b14d4d`); waiting for CI green + checker 1.7.2 ALL GOOD on the S25.** M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify M07 fix 2, then **M08** (new chat) |
 | Version | none yet. `v0.1.0` was planned after M03, but no release workflow exists until M15, so no tag was made; tag `3630c2b` or later by hand if wanted |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -179,8 +179,9 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] M06 follow-ups: `OcrPerformanceDeviceTest` measures XNNPACK against CPU only, the true memory peak and memory after a collection over 4 rounds. Choosing the accelerator per model waits for those numbers.
 - [x] Checker 1.7.0: `milestones/M07.ps1`, `manifests/M07.json` (25 claims: 18 CI-proven, 6 on the phone, 1 optional with `-WithCloud`).
 - [x] Fixes after the first phone run (PASS 144, FAIL 6): several Gemini keys with automatic switching (user's request), quick download retries with the reason shown, failed downloads cleared by delete, both vision models on CPU (reading 801 against 2008 ms a page on XNNPACK, detection 275 against 420 ms), live progress in the checker (1.7.1), one model download per run. Manifest: 30 claims.
+- [x] Fix 2 after the second phone run (PASS 149, FAIL 6, all M07 claims PASS; the reading model's download stalled): downloads leave a dead connection after 15 s and continue on a new one, stop at once, one writer per file; tall strip compared by peak memory (checker 1.7.2). Manifest: 32 claims.
 - [ ] Verified on the S25 (CI green + checker ALL GOOD).
-- [ ] One real Gemini translation (the user's key: Test button, or `check.ps1 -WithCloud`).
+- [x] One real Gemini translation (21 Dec, `clarent-response-M07-2026-12-21_1853.txt`): gemini-3.5-flash-lite, 1576 ms, 453 tokens in, 56 out, 1 request.
 - AC: the key never appears in logs, backups or crash files (tests on the JVM and on the phone); a retired model ID shows a clear message and a picker prompt rather than a crash (tests). Both met in tests; phone run pending.
 
 ### M08 · On-device LLM provider

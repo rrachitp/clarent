@@ -167,6 +167,9 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
 - **Downloads:** `ModelDownloadWorker` (one unique WorkManager job per model, Hilt worker, on-demand WorkManager
   init) runs `ModelDownloader`: HTTPS only, free-space check, Range/If-Range resume, whole-file SHA-256 before
   install, one redo on mismatch, retryable vs final failures (shown in words). Wi-Fi only = `UNMETERED`.
+  Its client is derived from the app's (offline guard kept) but uses HTTP/1.1 without idle connections: one connection per
+  try, closed on cancel; 15 s without data ends the try. `QuickRetries` tries again after 1.5 s and 4 s and starts counting
+  anew when a try got at least 256 KB further. One writer per model (a restart waits for the stopped download).
 - **Runtime:** `ModelRuntime.open(spec, model, preference)` asks the memory budget, then tries XNNPACK and CPU (models marked `fasterOnCpu` go straight to CPU: both vision models, measured on the S25)
   (`InferenceEngine`; `OrtInferenceEngine` is ONNX Runtime) and returns a `ModelSession` owned by the caller
   (`use {}`), or a typed refusal/failure. `openSessions` lists what is open. ONNX Runtime telemetry is off and its

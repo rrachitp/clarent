@@ -68,7 +68,11 @@
     },
     "tallStripPssGrowthMb": {
       "max": 500,
-      "regressPct": 50,
+      "higherIsBetter": false
+    },
+    "tallStripPeakMb": {
+      "max": 700,
+      "regressPct": 30,
       "higherIsBetter": false
     },
     "detectorDownloadMs": {

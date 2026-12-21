@@ -163,6 +163,13 @@ try {
     Assert ($console -match 'ppocr-v6s-manga: 5120 of 20648 KB') 'download progress is shown live'
     Assert ($t1j -match '\[PASS\] M06\.device\.cer') 'progress lines are not mistaken for a result'
 
+    # 1k) M07.fix.tall-strip-peak: the same peak from a lower start is not a regression.
+    $env:FAKE_STRIP_START = '10.0'
+    $r1k = Run-Check 'run1k'
+    $env:FAKE_STRIP_START = ''
+    Assert ($r1k.Text -match 'tallStripPssGrowthMb = 402[.,]6 MB \(prev 252[.,]2\)' -and $r1k.Text -match 'tallStripPeakMb = 412[.,]6 MB \(prev 412[.,]6\)') 'tall strip growth and peak are both recorded'
+    Assert ($r1k.Text -notmatch 'REGRESSED' -and $r1k.Text -match 'RESULT: ALL GOOD') 'the same peak from a lower start is not a regression'
+
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'
     $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'; $env:FAKE_DETECT_LOW = '1'; $env:FAKE_STRIP_PSS = '780.0'; $env:FAKE_OCR_BAD = '1'; $env:FAKE_OCR_KEEPS = '1'
@@ -178,6 +185,7 @@ try {
     Assert ($r2.Text -match '\[REGRESSION\] M01\.logging\.pulled') 'API key in logs is a failure'
     Assert ($r2.Text -match '\[REGRESSION\] M01\.app\.no-crashes') 'crash file is a failure (was PASS, so REGRESSION)'
     Assert ($r2.Text -match 'crash-20261220') 'crash contents included'
+    Assert ($r2.Text -match 'tallStripPeakMb = 780.*REGRESSED') 'a higher tall strip peak is a regression'
     Assert ($r2.Text -notmatch 'supersecret') 'secrets redacted in response'
     Assert ($r2.Text -notmatch 'AIzaSyLEAKED') 'API key never copied into response'
     Assert ($r2.Text -match 'RESULT: NEEDS FIXES') 'says NEEDS FIXES'

@@ -30,6 +30,30 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-21 19:25] Note: checker run clarent-response-M07-2026-12-21_1853.txt (checker 1.7.1, commit 4b14d4d, CI run
+  50806525196 green): PASS 149 | FAIL 6 | SKIP 0 | REGRESSIONS 7 -> NEEDS FIXES. All 30 M07 claims PASS, all M01-M05 PASS.
+  - FIRST REAL TRANSLATION (M07.cloud.gemini): gemini-3.5-flash-lite, 1576 ms, 453 tokens in, 56 out, 1 request.
+  - CPU for vision models confirmed: reading 735 ms, detection 268 ms a page; memory over rounds +1.4 MB, true peak 279 MB.
+  - FAIL M06.device.model/cer/order/override/overlay + M06.app.screens: ONE cause, the reading model's download (21 MB)
+    stalled in OcrDeviceTest; every restart stayed at 0 bytes. The next test class (new process) got it at once.
+  - Cause, reproduced in a test (DeadConnectionTest failed on the old code): when a connection silently stops delivering,
+    (1) stopping the download did not close it (the read blocked up to 60 s) and (2) the shared HTTP/2 connection was
+    reused by every restart. It fits both phone runs, but that this is what happened on the phone is inferred. WHY the
+    connection died (Wi-Fi, router, Hugging Face's CDN) is unknown; from the sandbox the same file takes 1-2 s.
+  - 7th regression tallStripPssGrowthMb 218.9 (prev 62.0): not a leak. Peak 395.6 MB as in earlier runs (389-407); only the
+    starting value was lower.
+  Fix delivered as apply_M07fix2.ps1 (+ M07fix2.patch, on top of 4b14d4d), checker 1.7.2, M07 manifest now 32 claims:
+  - ModelDownloader: own client (HTTP/1.1, no idle connections, offline guard kept), 15 s without data ends the try, cancel
+    closes the connection at once, one writer per model, resumed bytes shown at the start. QuickRetries counts anew after a
+    try that got 256 KB further. Claim M07.fix.dead-connection.
+  - Checker: tallStripPeakMb carries the comparison (30%), growth keeps its 500 MB limit. Claim M07.fix.tall-strip-peak.
+  - ModelProvision: 40 s without progress = start again, 3 starts, 5 minutes in all; KB every 15 s in the story.
+  - Tests: sandbox verify + both APKs BUILD SUCCESSFUL, 1011 JVM/Robolectric tests, 0 failures; FakeDevice 109 asserts; script
+    lint 0 issues; device tests compile only.
+  - Next: ALL GOOD -> tick M07 verified, M08 in a new chat. If a download still fails, the story now shows its speed.
+
+------------------------------------------------------------
+
 [2026-12-21 18:50] Note: checker run clarent-response-M07-2026-12-21_1756.txt (checker 1.7.0, commit 7b1714d, CI run
   50782370309 green): PASS 144 | FAIL 6 | SKIP 0 | REGRESSIONS 0 -> NEEDS FIXES. All 18 CI-proven M07 claims and all 6
   M07 phone claims PASS (Keystore, offline mode, screen, reading speed, memory, screenshots).

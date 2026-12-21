@@ -25,6 +25,17 @@ class QuickRetriesTest {
     }
 
     @Test
+    fun aTryThatGotFurtherStartsTheCountAgainButTheSameBytesDoNot() = runTest {
+        val f = DownloadFailure.Network("reset")
+        val kept = listOf(1_000_000L, 2_000_000L, 3_000_000L, 3_000_000L, 3_000_000L)
+        var calls = 0
+        val r = QuickRetries.run(pause = { waits += it }) { DownloadResult.Failed(f, kept[calls++]) }
+        assertThat(r).isEqualTo(DownloadResult.Failed(f, 3_000_000))
+        assertThat(calls).isEqualTo(5)
+        assertThat(waits).containsExactly(1_500L, 1_500L, 1_500L, 4_000L).inOrder()
+    }
+
+    @Test
     fun otherFailuresEndAtOnce() = runTest {
         assertThat(run(DownloadFailure.NoSpace(2, 1)).second).isEqualTo(1)
         assertThat(waits).isEmpty()

@@ -65,7 +65,8 @@ then builds the next milestone and delivers its own manifest. Repeat.
   precision/recall on the fixture set (`M05-detect.json`), the 1080 × 20000 strip run with PSS sampled after every tile
   (`M05-tallstrip.json`), where the model came from (`M05-model.json`) and a screenshot of the detection overlay.
   Numbers: `detectPrecision`, `detectRecall` (higher is better), `detectMsPerPage`, `tallStripMs`,
-  `tallStripPssGrowthMb`, `detectorDownloadMs`. The claim fails below P/R 0.9 (bubble recall 0.95) or at 500 MB PSS growth.
+  `tallStripPeakMb` (compared with the last run since 1.7.2), `tallStripPssGrowthMb` (limit only: it depends on what the
+  process already held), `detectorDownloadMs`. The claim fails below P/R 0.9 (bubble recall 0.95) or at 500 MB PSS growth.
 - **Text recognition (checker 1.6.0, M06):** `OcrDeviceTest` needs the detector and the OCR model (21 MB); `ModelProvision`
   gets them the same way as in M05 (installed copy, test APK on emulators, or a real download on the phone) and removes
   what it installed. It records the character error rate per language, reading order, time and memory on the OCR fixture
@@ -82,8 +83,9 @@ then builds the next milestone and delivers its own manifest. Repeat.
   that the faster CPU provider is used: `ocrReadCpuMs`, `detectCpuMs`, `ocrTruePeakMb`, `ocrKeptGrowthMb` (fails at 48 MB kept).
 - **Live progress and downloads (checker 1.7.1):** the console shows each running test with its time and download progress, so a
   quiet minute is visible as what it is. Models a test needs are downloaded once per run, kept for the next classes and
-  removed at the end (also after a run that was stopped). A download without progress for 25 s is started again; a failed one
-  reports its state changes, reasons and the phone's network.
+  removed at the end (also after a run that was stopped). A download without progress for 40 s is started again (the app
+  itself reconnects after 15 s), up to 3 starts and 5 minutes; a failed one reports its state changes, KB every 15 s, reasons
+  and the phone's network.
 - **Verdict (checker 1.4.0):** a skipped phone check of *any* milestone in the run (not only the newest) gives
   NOT VERIFIED, because an untested earlier claim is not a pass either.
 - **Baselines:** each run saves its numbers to `checker/baselines/` on your PC. The next run compares memory,

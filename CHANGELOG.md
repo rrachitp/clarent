@@ -20,6 +20,9 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - Model downloads retry short hiccups within seconds and say why they are waiting; deleting a model clears a failed download.
 - Text detection and reading use the CPU provider, about 2.5 times faster for reading on the Galaxy S25 than XNNPACK.
 - Checker 1.7.1 shows running tests and downloads live and downloads each model once.
+- A model download whose connection silently died never recovered, not even when started again. It now gives up on such a
+  connection after 15 seconds and continues on a new one; stopping a download takes effect at once.
+- Checker 1.7.2 compares the tall strip's memory by its peak instead of its growth from a varying start.
 
 ### Changed (M07)
 - Secrets the app holds are removed from logs and crash files by value; Google's new key format is recognised too.

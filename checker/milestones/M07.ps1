@@ -32,6 +32,8 @@ function Invoke-MilestoneM07 {
         'M07.fix.download-stall'   = 'QuickRetriesTest + emulator tests: quick retries, models kept between test classes'
         'M07.fix.cpu-models'       = 'ModelManifestTest + ModelRuntimeTest: both vision models open on CPU'
         'M07.fix.checker-progress' = 'FakeDevice.Tests.ps1 runs 1 and 1j: running tests and progress shown live, account problems are not app failures'
+        'M07.fix.dead-connection'  = 'DeadConnectionTest + QuickRetriesTest: a silently dead connection is dropped after 15 s, never used again, and the download continues'
+        'M07.fix.tall-strip-peak'  = 'FakeDevice.Tests.ps1 runs 1 and 1k: the tall strip is compared by its memory peak, not by the growth from a varying start'
         'M07.fix.string-names'     = 'StringNamesTest: every string name belongs to one module'
         'M07.checker.m07'          = 'FakeDevice.Tests.ps1 runs 1, 1h and 2: M07 numbers, growth failure, cloud test on request'
     }

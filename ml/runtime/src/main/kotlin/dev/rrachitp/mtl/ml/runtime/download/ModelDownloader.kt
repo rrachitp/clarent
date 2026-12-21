@@ -4,12 +4,22 @@ import dev.rrachitp.mtl.core.logging.Log
 import dev.rrachitp.mtl.ml.runtime.manifest.ModelSpec
 import dev.rrachitp.mtl.ml.runtime.store.InstalledModel
 import dev.rrachitp.mtl.ml.runtime.store.ModelStore
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import java.io.File
@@ -17,6 +27,8 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -83,6 +95,8 @@ sealed interface DownloadResult {
 
     data class Failed(
         val failure: DownloadFailure,
+        /** Bytes kept on disk for the next try. */
+        val keptBytes: Long = 0,
     ) : DownloadResult
 }
 
@@ -102,20 +116,43 @@ fun interface DownloadProgress {
  *   mismatch deletes the file and downloads it once more from scratch ([maxAttempts]), so a corrupted download is
  *   detected and redone;
  * - **atomic**: only a verified file is moved into place ([ModelStore.install]);
- * - **HTTPS only**, with a free-space check before it starts.
+ * - **HTTPS only**, with a free-space check before it starts;
+ * - **no dead connections** (M07.fix.dead-connection): nothing received for [stallTimeoutMs] ends the try, stopping a
+ *   download closes its connection at once, and every try opens a new one. With a shared HTTP/2 connection, a connection
+ *   that had silently died was used again by every restart;
+ * - **one writer**: a download started again waits until the stopped one has let go of the file.
  */
 class ModelDownloader(
-    private val client: OkHttpClient,
+    client: OkHttpClient,
     private val store: ModelStore,
     private val freeSpace: (File) -> Long = { it.usableSpace },
     private val maxAttempts: Int = 2,
     private val isOffline: () -> Boolean = { false },
+    private val stallTimeoutMs: Long = 15_000,
 ) {
+    /** HTTP/1.1 and no idle connections: one connection per try, closed when the call ends or is cancelled. */
+    private val http by lazy {
+        client
+            .newBuilder()
+            .protocols(listOf(Protocol.HTTP_1_1))
+            .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
+            .readTimeout(stallTimeoutMs, TimeUnit.MILLISECONDS)
+            .build()
+    }
+    private val writers = ConcurrentHashMap<String, Mutex>()
+
     suspend fun download(
         spec: ModelSpec,
         progress: DownloadProgress = DownloadProgress { _, _ -> },
     ): DownloadResult {
         if (!spec.url.startsWith("https://")) return DownloadResult.Failed(DownloadFailure.NotHttps(spec.url))
+        return writers.getOrPut(spec.id) { Mutex() }.withLock { withContext(Dispatchers.IO) { downloadAlone(spec, progress) } }
+    }
+
+    private suspend fun downloadAlone(
+        spec: ModelSpec,
+        progress: DownloadProgress,
+    ): DownloadResult {
         var attempt = 0
         var resumedFrom = 0L
         var downloaded = 0L
@@ -132,18 +169,21 @@ class ModelDownloader(
             val needed = spec.sizeBytes - have + SPACE_MARGIN
             if (free in 0 until needed) return DownloadResult.Failed(DownloadFailure.NoSpace(needed, free))
 
+            if (have > 0) progress.onProgress(have, spec.sizeBytes)
             val step = fetch(spec, part, have, store.partialInfo(spec)?.etag, progress)
             when (step) {
-                is Step.Failed -> return DownloadResult.Failed(step.failure)
+                is Step.Failed -> return DownloadResult.Failed(step.failure, part.length())
                 is Step.Done -> downloaded += step.bytesWritten
             }
             val size = part.length()
             if (size != spec.sizeBytes) {
                 if (size > spec.sizeBytes) store.deletePartial(spec)
                 // Fewer bytes = the connection ended early: keep them, the next try resumes.
-                return DownloadResult.Failed(
-                    if (size < spec.sizeBytes) DownloadFailure.Network("connection ended at $size of ${spec.sizeBytes} bytes") else DownloadFailure.Size(spec.sizeBytes, size),
-                )
+                return if (size < spec.sizeBytes) {
+                    DownloadResult.Failed(DownloadFailure.Network("connection ended at $size of ${spec.sizeBytes} bytes"), size)
+                } else {
+                    DownloadResult.Failed(DownloadFailure.Size(spec.sizeBytes, size))
+                }
             }
             val sha = sha256(part)
             if (sha == spec.sha256) {
@@ -185,9 +225,20 @@ class ModelDownloader(
                         if (etag != null) header("If-Range", etag)
                     }
                 }.build()
+        val call = http.newCall(request)
+        return call.closedOnCancel { transfer(call, spec, part, have, progress) }
+    }
+
+    private suspend fun transfer(
+        call: Call,
+        spec: ModelSpec,
+        part: File,
+        have: Long,
+        progress: DownloadProgress,
+    ): Step {
         val response =
             try {
-                client.newCall(request).await()
+                call.await()
             } catch (e: IOException) {
                 return Step.Failed(networkFailure(e))
             }
@@ -215,7 +266,7 @@ class ModelDownloader(
             val body = r.body
             val base = if (append) have else 0L
             var written = 0L
-            var lastReport = 0L
+            var lastReport = base
             try {
                 FileOutputStream(part, append).use { out ->
                     body.byteStream().use { input ->
@@ -237,6 +288,8 @@ class ModelDownloader(
                     out.fd.sync()
                 }
             } catch (e: IOException) {
+                // A stopped download closes its connection, which looks like a network error here.
+                currentCoroutineContext().ensureActive()
                 return Step.Failed(networkFailure(e))
             }
             return Step.Done(written)
@@ -266,6 +319,24 @@ class ModelDownloader(
             }
             return md.digest().joinToString("") { "%02x".format(it) }
         }
+    }
+}
+
+/** Runs [block]; cancelling the coroutine cancels the call at once, also while [block] is blocked reading the body. */
+private suspend fun <T> Call.closedOnCancel(block: suspend () -> T): T = coroutineScope {
+    val watcher =
+        // Not on the reading thread, which is blocked just when this is needed.
+        launch(Dispatchers.Default, CoroutineStart.UNDISPATCHED) {
+            try {
+                awaitCancellation()
+            } finally {
+                cancel()
+            }
+        }
+    try {
+        block()
+    } finally {
+        watcher.cancel()
     }
 }
 

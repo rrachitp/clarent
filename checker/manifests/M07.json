@@ -104,6 +104,16 @@
       "check": "CI: FakeDevice.Tests.ps1"
     },
     {
+      "id": "M07.fix.dead-connection",
+      "story": "A model download whose connection silently dies recovers by itself: 15 s without data ends the try, stopping closes the connection at once, every try uses a new connection and continues where the last one ended (second M07 phone run: the reading model stayed at 0 bytes through every restart)",
+      "check": "CI: DeadConnectionTest, QuickRetriesTest; on the phone the M05/M06 model downloads"
+    },
+    {
+      "id": "M07.fix.tall-strip-peak",
+      "story": "Checker 1.7.2: the tall strip's memory is compared by its peak (tallStripPeakMb). The growth depends on how much the process already held at the start (62 MB in one run, 219 MB in the next, same peak) and keeps only its limit",
+      "check": "CI: FakeDevice.Tests.ps1 runs 1 and 1k"
+    },
+    {
       "id": "M07.fix.string-names",
       "story": "No two modules share a string name: Android keeps only one of them, which put the Storage screen's offline text on the Translation screen (found in the M07 screenshots, fixed before delivery)",
       "check": "CI: StringNamesTest"

@@ -85,6 +85,7 @@ function Invoke-MilestoneM05 {
         $growth = [double]$tall.peakPssMb - [double]$tall.pssBeforeMb
         Add-Number $Ctx 'tallStripMs' ([double]$tall.totalMs) 'ms'
         Add-Number $Ctx 'tallStripPssGrowthMb' $growth 'MB'
+        Add-Number $Ctx 'tallStripPeakMb' ([double]$tall.peakPssMb) 'MB'
         $detail = ('{0} x {1} strip in {2} tiles, {3} ms on {4}: peak tile {5} MB, PSS {6} -> peak {7} MB (+{8:N1}), {9} bubbles; {10}' -f
             $tall.width, $tall.height, $tall.tiles, $tall.totalMs, $tall.accelerator, $tall.peakTileMb, $tall.pssBeforeMb, $tall.peakPssMb, $growth, $tall.bubbles, (Format-M05Metrics $tall.metrics))
         if ($tallOk -and $growth -lt 500 -and [double]$tall.peakTileMb -le 6.3) { Add-Result $Ctx 'M05.device.tall-strip' 'PASS' $detail }
