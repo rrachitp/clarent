@@ -30,6 +30,24 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-22 16:20] Chat: M10 follow-up fix 1 (CI red)
+Milestone: M10 (fix delivered; waiting for CI green + checker 1.10.1 ALL GOOD on the S25)
+What happened: CI run 51008775833 on d5fec40. Attempt 1: the Ubuntu build froze in Verify for over an hour (cancelled). Attempt 2: build green,
+  both emulator jobs failed.
+Done:
+  - M10.fix.setting-scroll: InpaintDeviceTest#theQualityIsChosenAndSaved (M09) waited for the text removal setting without scrolling. M10 put
+    it below the lettering options, and the list only composes visible rows. My mistake: the older phone tests were not checked against
+    the new screen. Reproduced on the PC under Robolectric (same timeout), passes with the fix.
+  - M10.fix.ci-freeze: timeout-minutes 45 for the build and emulator jobs; scripts/run-with-watchdog.sh stops Verify after 30 minutes and
+    prints thread dumps and memory. The cause of the freeze is NOT known (not reproduced; memory is a suspect).
+Tests: the phone tests of InpaintDeviceTest (fast, best, setting, overlay with the real models) and TypesetDeviceTest (pages, a 6-page
+  chapter, settings) were run once under Robolectric with a temporary copy: all pass. NOT run on an emulator here. The names of the
+  tests that failed in CI were not visible without signing in, so CI has to confirm that this was the only one.
+Manifest: checker/manifests/M10.json (33 claims: 23 CI-proven, 10 phone)
+Next step: as in the entry below.
+
+------------------------------------------------------------
+
 [2026-12-22 13:50] Chat: M10 Typesetting and CBZ export (continue Clarent)
 Milestone: M10 (built and delivered; waiting for CI green + checker 1.10.0 ALL GOOD on the S25)
 Verified previous chat: yes (clarent-response-M09-2026-12-22_1159.txt, commit 059fd28, CI run 50987357755, checker 1.9.0):

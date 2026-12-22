@@ -18,6 +18,10 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - Checker 1.10.0: `milestones/M10.ps1`, `manifests/M10.json` (31 claims). It writes a small test series into `local/`, looks for it in
   Mihon, and removes it.
 
+### Fixed (M10)
+- The phone test for the text removal setting scrolls to it (M10 had moved it down the Pipeline screen), so the emulator jobs pass again.
+- CI: the build and emulator jobs have time limits, and a build that hangs prints what every process was doing.
+
 ### Changed (M10)
 - Text removal: Fast is the default, and the model runs on the CPU provider (5.8 s instead of 9.5 s for each piece of artwork on the S25).
   A choice you made before stays.

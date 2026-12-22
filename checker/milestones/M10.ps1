@@ -29,6 +29,8 @@ function Invoke-MilestoneM10 {
         'M10.page'               = 'PageLettererTest: colours, double pages, narrow captions turned, texts that are far too long lose no word'
         'M10.whole-page'         = 'WholePageTest: 132 texts found and read by the real models, cleaned and lettered; no bubble outline damaged (artifact lettering-pages, path-*.jpg)'
         'M10.fix.outline'        = 'TextMaskerTest#anOutlineInTheEmptyEndOfALineBoxStays + WholePageTest: text removal no longer takes pieces out of round bubbles'
+        'M10.fix.setting-scroll' = 'InpaintDeviceTest#theQualityIsChosenAndSaved on API 31 + 36: scrolls to the text removal setting, which M10 moved down'
+        'M10.fix.ci-freeze'      = 'ci.yml: time limits for the build and emulator jobs; run-with-watchdog.sh prints thread dumps when Verify hangs'
         'M10.fixtures'           = 'FixtureLetteringTest: 143 texts on 14 pages, no word lost, nothing outside its bubble (artifact lettering-pages)'
         'M10.effects'            = 'PageLettererTest + PageFinisherTest: note, replace, keep; captions are always translated'
         'M10.fonts'              = 'LetteringFontsTest: bundled fonts with their licences; own font checked before it is kept'

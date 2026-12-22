@@ -256,7 +256,9 @@ class InpaintDeviceTest {
             runBlocking { settings.setTextRemoval(TextRemovalQuality.BEST) }
             compose.openSettings()
             compose.openCategory("pipeline")
-            compose.waitForTag("text_removal_fast")
+            // Below the lettering options since M10, and the list only composes visible rows (M10.fix.setting-scroll).
+            compose.waitForTag("pipeline_list")
+            compose.onNodeWithTag("pipeline_list").performScrollToNode(hasTestTag("text_removal_fast"))
             compose.onNodeWithTag("text_removal_fast").performClick()
             compose.waitUntil(5_000) { runBlocking { settings.textRemoval.first() } == TextRemovalQuality.FAST }
             compose.waitForIdle()

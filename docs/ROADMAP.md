@@ -19,7 +19,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M10 delivered (22 Dec 2026, `apply_M10.ps1` on top of `059fd28`), waiting for CI green + checker 1.10.0 ALL GOOD.** M09 verified (`059fd28`), M08 verified (`6b62437`), M07 verified (`c1bea5c`), M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify M10, then **M11** (new chat) |
+| Status | **M10 delivered (22 Dec 2026, `d5fec40`) and fix 1 (`apply_M10fix1.ps1`), waiting for CI green + checker 1.10.1 ALL GOOD.** M09 verified (`059fd28`), M08 verified (`6b62437`), M07 verified (`c1bea5c`), M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify M10, then **M11** (new chat) |
 | Version | none yet. `v0.1.0` was planned after M03, but no release workflow exists until M15, so no tag was made; tag `3630c2b` or later by hand if wanted |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -220,6 +220,7 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] `:pipeline` `PageFinisher`: from a translated page to the finished picture; strips in parts; untouched pages copied bit for bit. Detection overlay: "Translate and set the English" (the first real use of the whole path; chapters come with M11).
 - [x] Tests on every fixture page with Android's text engine: 143 texts, no word lost, nothing outside a bubble; `WholePageTest` does it with the boxes of the real models (132 texts). It found a flaw of M09, fixed here: text removal took pieces out of round bubbles' outlines (`M10.fix.outline`).
 - [x] Checker 1.10.0: `milestones/M10.ps1`, `manifests/M10.json` (31 claims: 21 CI-proven, 10 on the phone). Writes a test series into the real `local/`, looks for it in Mihon (or asks you to look), removes it.
+- [x] Fix 1 after the first CI run (checker 1.10.1, manifest 33 claims): the M09 phone test scrolls to the text removal setting, which M10 had moved (`M10.fix.setting-scroll`); time limits and a watchdog for a build that froze once in run 51008775833, cause unknown (`M10.fix.ci-freeze`). If it freezes again, the log now shows thread dumps and memory.
 - [ ] Verified on the S25. Then decide about threads (`inpaintThreads*Ms`) and look at `M10-page-*.jpg` in the evidence zip.
 - AC: Mihon shows the translated series under Local source `[device]` (**from the first checker run**); export of a 60-page chapter stays under the memory budget (JVM: 480 MB through less than 24 MB of memory; **S25: from the first checker run**, limit +350 MB).
 

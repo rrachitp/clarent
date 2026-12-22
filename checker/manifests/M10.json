@@ -39,6 +39,16 @@
       "check": "CI: TextMaskerTest#anOutlineInTheEmptyEndOfALineBoxStays + WholePageTest: text removal no longer takes pieces out of round bubbles"
     },
     {
+      "id": "M10.fix.setting-scroll",
+      "story": "Fix: the M09 phone test for the text removal setting scrolls to it; M10 had moved it below the lettering options",
+      "check": "CI: InpaintDeviceTest#theQualityIsChosenAndSaved on API 31 + 36"
+    },
+    {
+      "id": "M10.fix.ci-freeze",
+      "story": "A frozen build ends by itself and shows what hung",
+      "check": "CI: time limits in ci.yml, scripts/run-with-watchdog.sh"
+    },
+    {
       "id": "M10.fixtures",
       "story": "English set on every fixture page, with before/after pictures",
       "check": "CI: FixtureLetteringTest: 143 texts on 14 pages, no word lost, nothing outside its bubble (artifact lettering-pages)"

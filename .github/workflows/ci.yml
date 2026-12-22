@@ -32,6 +32,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    # Usually 11 to 16 minutes.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -51,7 +53,8 @@ jobs:
       # --continue: report every failing task in one run instead of stopping at the first.
       # MTL_REQUIRE_DETECTOR: the accuracy test fails (instead of skipping) if the model is missing.
       - name: Verify (format, brand guard, lint, unit + Robolectric tests)
-        run: bash ./gradlew verify assembleDebug assembleDebugAndroidTest --continue --stacktrace
+        # The watchdog (Linux) shows what hangs before the job's own limit ends it.
+        run: bash scripts/run-with-watchdog.sh 30 bash ./gradlew verify assembleDebug assembleDebugAndroidTest --continue --stacktrace
         shell: bash
         env:
           MTL_DETECTOR_MODEL: .models/detector-v4-s_int8.onnx
@@ -172,6 +175,8 @@ jobs:
     name: Emulator tests (API ${{ matrix.api }})
     needs: build
     runs-on: ubuntu-latest
+    # Usually about 10 minutes.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
