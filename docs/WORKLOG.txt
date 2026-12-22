@@ -30,6 +30,20 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-22 20:35] Note: M11 follow-up fix 2 (CI red on Android 16)
+  - CI run 51076188472 on 78e84e9 (fix 1; tree identical to the sandbox build): both builds and the emulator with Android 12 green, so fix 1
+    works. Android 16 failed twice on one test, QueueDeviceTest#aTheServiceFinishesAChapter: the service was never in the foreground.
+  - A REAL BUG, it would have hit the S25: InvalidForegroundServiceTypeException. ServiceCompat.startForeground (androidx.core 1.20.0) masks the
+    type with 0x40000fff, the types up to Android 14; mediaProcessing (0x2000) is lost and Android refuses a service without a type. The
+    app fell back to WorkManager and finished the chapter, but within Android's quota.
+  - Fix (M11.fix.service-type): Service.startForeground is called directly. A refused type is now logged as an error, not as "may not run
+    now". QueueWorkTest#theServiceTypeReachesAndroid fails with the old call and passes with the new one.
+  - bNewDownloadsGoIntoTheQueue passed on Android 12 and 16. The 20-page chapter and the kill run only on the phone.
+  - Checker 1.11.2, M11 manifest now 26 claims (20 CI-proven, 6 phone). Delivered as apply_M11fix2.ps1 on top of 78e84e9.
+  - Next step and user action: as in the entry of 18:20, with apply_M11fix2.ps1.
+
+------------------------------------------------------------
+
 [2026-12-22 19:40] Note: M11 follow-up fix 1 (CI red on Windows)
   - CI run 51064966760 on a801e8a (M11, applied on the PC; tree identical to the sandbox build): Ubuntu build, checker jobs and the real
     language model green; the Windows build failed twice on one test, RealChapterTest: a page file of 37 KB was left in the job's folder.

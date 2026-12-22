@@ -2,7 +2,9 @@ package dev.rrachitp.mtl.pipeline.queue
 
 import android.app.Application
 import android.app.NotificationManager
+import android.app.Service
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import androidx.test.core.app.ApplicationProvider
@@ -14,6 +16,7 @@ import dev.rrachitp.mtl.core.model.JobState
 import dev.rrachitp.mtl.core.model.QueueJob
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
@@ -35,6 +38,18 @@ class QueueWorkTest {
         val info = context.packageManager.getServiceInfo(android.content.ComponentName(context, TranslationService::class.java), PackageManager.GET_META_DATA)
         assertThat(info.foregroundServiceType).isEqualTo(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING or ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         assertThat(info.exported).isFalse()
+    }
+
+    class PlainService : Service() {
+        override fun onBind(intent: Intent?) = null
+    }
+
+    /** M11.fix.service-type: the type has to reach Android. A helper of AndroidX dropped it, and Android 16 refused the service (CI run 51076188472). */
+    @Test
+    fun theServiceTypeReachesAndroid() {
+        val service = Robolectric.buildService(PlainService::class.java).create().get()
+        service.goForeground(QueueNotification(context).progress(emptyList()))
+        assertThat(service.foregroundServiceType).isEqualTo(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING)
     }
 
     @Test

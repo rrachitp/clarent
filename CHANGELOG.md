@@ -15,10 +15,12 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - Auto-translate for new downloads, for all series or single ones. Only chapters downloaded after you switched it on.
 - A page that nobody can translate keeps its original text instead of stopping the chapter.
 - A message before anything starts if the app may not write to the Mihon folder or the models are missing.
-- Checker 1.11.1: `milestones/M11.ps1`, `manifests/M11.json` (25 claims). It translates a 20-page chapter on the phone, kills the app in the
+- Checker 1.11.2: `milestones/M11.ps1`, `manifests/M11.json` (26 claims). It translates a 20-page chapter on the phone, kills the app in the
   middle of another one, and puts your own library and queue back afterwards.
 
 ### Fixed (M11)
+- The translation service starts in the foreground on Android 15 and later. Its type was lost on the way, so chapters were only translated
+  in the short pieces of time that Android gives to background work.
 - A page file is closed as soon as its picture is made, so the chapter's temporary files can be removed (the Windows build failed on it).
 
 ### Changed (M11)

@@ -19,7 +19,8 @@ throttles such work, and a killed job must not start from the beginning. Checked
    kill, a reboot or the end of the six hours, and the host for what auto-translate finds in the background. The service takes over
    from the worker, never the other way round.
 2. **Service type `mediaProcessing`**, "time-consuming operations on media assets", from Android 15 on; `dataSync` ("local file
-   processing") before, where the other does not exist.
+   processing") before, where the other does not exist. Started with Android's own `startForeground`: `ServiceCompat` in androidx.core
+   1.20.0 removes types newer than Android 14.
 3. **Three passes over a chapter** (read all pages, translate them together, make all pictures, then write the archive) instead of
    page after page: one kind of model in memory at a time, the language model loaded once per chapter, several pages in a request.
 4. **A checkpoint per page and pass** in the database (`page_work`: found boxes and texts, English, finished pictures) and finished

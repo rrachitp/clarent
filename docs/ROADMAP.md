@@ -234,6 +234,7 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] Database version 3: `jobs` (new), `page_work` (found boxes, texts, English; M12 uses them), auto-translate per series.
 - [x] Checker 1.11.0: `milestones/M11.ps1`, `manifests/M11.json` (24 claims: 18 CI-proven, 6 on the phone). Translates 20 pages on the phone, kills the app in the middle of a chapter, puts the user's own library back.
 - [x] Fix 1 after the first CI run (checker 1.11.1, manifest 25 claims): a page file stayed open after its picture was made, and the Windows build could not delete it (`M11.fix.page-closed`).
+- [x] Fix 2 after the second CI run (checker 1.11.2, manifest 26 claims): on Android 15 and later the foreground service was refused, because `ServiceCompat` drops the type `mediaProcessing`; WorkManager had taken over unnoticed (`M11.fix.service-type`).
 - [ ] Verified on the S25. Look at `M11-page-*.jpg` and `M10-page-*.jpg` in the evidence zip.
 - AC: killing the app mid-chapter resumes from the last finished page (met on the JVM at each of 13 points; **the real kill comes with the first checker run**); checker runs a 20-page job end to end `[device]` (**from the first checker run**).
 

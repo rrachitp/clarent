@@ -1,5 +1,7 @@
 package dev.rrachitp.mtl.pipeline.queue
 
+import android.app.ForegroundServiceTypeException
+import android.app.Notification
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -8,7 +10,6 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
-import androidx.core.app.ServiceCompat
 import dagger.hilt.android.AndroidEntryPoint
 import dev.rrachitp.mtl.core.data.ApplicationScope
 import dev.rrachitp.mtl.core.data.QueueStore
@@ -53,10 +54,15 @@ class TranslationService : Service() {
     ): Int {
         newest = startId
         try {
-            ServiceCompat.startForeground(this, QueueNotification.ID_PROGRESS, notification.progress(emptyList()), type())
+            goForeground(notification.progress(emptyList()))
         } catch (e: IllegalStateException) {
             // The six hours are used up, or the app left the screen a moment ago.
-            Log.w(TAG, "the service may not run now (${e.javaClass.simpleName})")
+            if (Build.VERSION.SDK_INT >= 34 && e is ForegroundServiceTypeException) {
+                // Our own mistake, not Android's timing: the worker goes on, but far slower.
+                Log.e(TAG, "the service's type was refused", e)
+            } else {
+                Log.w(TAG, "the service may not run now (${e.javaClass.simpleName})")
+            }
             scheduler.inBackground()
             stopSelf()
             return START_NOT_STICKY
@@ -112,10 +118,16 @@ class TranslationService : Service() {
         const val TAG = "Queue"
         val PATIENCE = 10.minutes
         val LOCK = 10.minutes
-
-        /** mediaProcessing exists since Android 15; before, dataSync covers "local file processing" and has no time limit. */
-        fun type() = if (Build.VERSION.SDK_INT >= 35) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING else ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
     }
+}
+
+/**
+ * mediaProcessing exists since Android 15; before, dataSync covers "local file processing" and has no time limit. Not ServiceCompat: in
+ * core 1.20.0 it removes every type newer than Android 14, and Android 14 and later refuse a service without one (M11.fix.service-type).
+ */
+internal fun Service.goForeground(notification: Notification) {
+    val type = if (Build.VERSION.SDK_INT >= 35) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING else ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+    startForeground(QueueNotification.ID_PROGRESS, notification, type)
 }
 
 /** "Cancel" on the notification. Not exported: only the app's own notification can send this. */
