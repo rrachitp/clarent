@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.PaintingStyle
 import dev.rrachitp.mtl.core.model.ReadingDirection
 import dev.rrachitp.mtl.core.model.TextLanguage
 import dev.rrachitp.mtl.ml.detect.Box
+import dev.rrachitp.mtl.ml.inpaint.WithoutModel
 
 /** Fixed overlay states for screenshot and Robolectric tests (no model, no files). */
 object OverlaySamples {
@@ -69,6 +70,17 @@ object OverlaySamples {
     fun readingNoModel() = done().copy(reading = OverlayReading.NoModel("Text recognition (Japanese and Chinese)"))
 
     fun readingRunning() = done().copy(reading = OverlayReading.Running(2, 3))
+
+    /** M09: the same page with its text removed. */
+    fun cleaned() = read().copy(cleaning = OverlayCleaning.Done(page(), plain = 2, pattern = 0, model = 1, skipped = 0, totalMs = 2140, ranOn = "lama-manga on CPU"), showCleaned = true)
+
+    fun cleaningStates() = listOf(
+        OverlayCleaning.Idle,
+        OverlayCleaning.Running(3, 9),
+        OverlayCleaning.Done(page(), plain = 7, pattern = 2, model = 0, skipped = 1, totalMs = 160, ranOn = null, withoutModel = WithoutModel.NotInstalled),
+        OverlayCleaning.Done(page(), plain = 7, pattern = 2, model = 0, skipped = 0, totalMs = 150, ranOn = null, withoutModel = WithoutModel.NoMemory("1062 MB needed")),
+        OverlayCleaning.Failed("Not enough free memory right now: this page needs 180 MB free, 90 MB is"),
+    )
 
     fun noModel() = OverlayUiState(sample = SamplePage.MANGA, image = page(), status = OverlayStatus.NoModel("Text and bubble detector"))
 

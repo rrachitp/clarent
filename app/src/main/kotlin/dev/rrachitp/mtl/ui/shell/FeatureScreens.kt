@@ -12,6 +12,7 @@ import dev.rrachitp.mtl.feature.more.OfflineControl
 import dev.rrachitp.mtl.feature.more.offlineControl
 import dev.rrachitp.mtl.feature.onboarding.MihonFolderRoute
 import dev.rrachitp.mtl.feature.onboarding.onboardingEntries
+import dev.rrachitp.mtl.feature.settings.PipelineSettingsRoute
 import dev.rrachitp.mtl.feature.translation.TranslationSettingsRoute
 
 /**
@@ -31,6 +32,13 @@ interface FeatureScreens {
     /** Settings > Translation: route, Gemini key and model, on-device model, style and token use (M07, M08). */
     @Composable
     fun TranslationSettings(
+        onOpenStorage: () -> Unit,
+        onBack: () -> Unit,
+    )
+
+    /** Settings > Pipeline: text removal quality (M09). */
+    @Composable
+    fun PipelineSettings(
         onOpenStorage: () -> Unit,
         onBack: () -> Unit,
     )
@@ -65,6 +73,12 @@ object HiltFeatureScreens : FeatureScreens {
         onOpenStorage: () -> Unit,
         onBack: () -> Unit,
     ) = TranslationSettingsRoute(onOpenStorage = onOpenStorage, onBack = onBack)
+
+    @Composable
+    override fun PipelineSettings(
+        onOpenStorage: () -> Unit,
+        onBack: () -> Unit,
+    ) = PipelineSettingsRoute(onOpenStorage = onOpenStorage, onBack = onBack)
 
     @Composable
     override fun offline(): OfflineControl = offlineControl()

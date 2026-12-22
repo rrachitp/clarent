@@ -46,3 +46,8 @@ fetch detector-v4-s_int8.onnx \
 fetch ppocr-rec-v6-small-manga.onnx \
   https://huggingface.co/fumetodev/PP-OCRv6_small_rec_manga_ONNX/resolve/1ef01f78c59f6f66389c9722fd2d0ab761680ea9/ppocr-rec-v6-small-manga.onnx \
   c5cc5038a98c3df3e2d37de5716f603e2b0bcd3536c74078fdd91876a48a25ef
+
+# INPAINTING (keep in step with the manifest entry lama-manga)
+fetch lama-manga_int8.onnx \
+  https://huggingface.co/Liiesl/lama-manga-onnx-quant/resolve/51d07e18caf9b1258585d3706fec8986ccbb8cfb/lama-manga_int8.onnx \
+  502ce98fbd8d030501040d4505daea0616003266f4eb82b1d27fd4fca5b55f4a

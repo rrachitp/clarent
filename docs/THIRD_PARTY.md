@@ -9,6 +9,7 @@ Libraries are listed in `gradle/libs.versions.toml`. This page covers data and m
 | Material Symbols icons | bundled in the app (`:core:designsystem`) | Google | Apache-2.0 |
 | Text and bubble detector `comic-detector-v4s` | downloaded by the user | `ogkalu/comic-text-and-bubble-detector` | Apache-2.0 |
 | Text recognition `ppocr-v6s-manga` | downloaded by the user | `fumetodev/PP-OCRv6_small_rec_manga_ONNX`, based on PaddleOCR | Apache-2.0 |
+| Text removal `lama-manga` | downloaded by the user | `Liiesl/lama-manga-onnx-quant`, from `mayocream/lama-manga-onnx` and `dreMaz/AnimeMangaInpainting` (MIT), based on LaMa | Apache-2.0 |
 | On-device translation `gemma-4-e2b`, `gemma-4-e4b` | downloaded by the user | `litert-community/gemma-4-E2B-it-litert-lm` and `gemma-4-E4B-it-litert-lm`, based on Google Gemma 4 | Apache-2.0 |
 | LiteRT-LM and LiteRT libraries | bundled in the app (`:translate:ondevice`) | `com.google.ai.edge.litertlm:litertlm-android`, Google | Apache-2.0 |
 

@@ -31,6 +31,7 @@ import dev.rrachitp.mtl.core.testing.BeforeRule
 import dev.rrachitp.mtl.core.testing.ScreenshotConfig
 import dev.rrachitp.mtl.core.testing.ScreenshotFrame
 import dev.rrachitp.mtl.core.testing.assertNoClippedText
+import dev.rrachitp.mtl.feature.devtools.CleaningPreview
 import dev.rrachitp.mtl.feature.devtools.DetectionOverlayScreen
 import dev.rrachitp.mtl.feature.devtools.OverlaySamples
 import dev.rrachitp.mtl.feature.devtools.ReadingPreview
@@ -55,7 +56,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Screenshot matrix (M02, extended in M03 to M08): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
+ * Screenshot matrix (M02, extended in M03 to M09): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
  * Each render is saved under app/build/outputs/roborazzi/ (CI artifact "screenshots") and must have no clipped text.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -242,6 +243,28 @@ class ScreenshotMatrixTest(
 
     @Test fun deviceNoMemory() = translation("device_no_memory", TranslationSamples.deviceNoMemory(), scrollTo = "device_test_failure")
 
+    // ---- M09: Settings > Pipeline, and text removal on the overlay (cleaned page, every other state) ----
+    @Test fun pipeline() = shell("pipeline", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.PIPELINE)))
+
+    @Test
+    fun cleanedPage() {
+        compose.setContent { ScreenshotFrame(config) { DetectionOverlayScreen(OverlaySamples.cleaned(), onEvent = {}, onPickImage = {}, onOpenStorage = {}, onBack = {}) } }
+        compose.onNodeWithTag("overlay_list").performScrollToNode(hasTestTag("overlay_cleaning"))
+        capture("cleaning_done")
+    }
+
+    @Test
+    fun cleaningStates() {
+        compose.setContent {
+            ScreenshotFrame(config) {
+                androidx.compose.material3.Surface {
+                    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) { OverlaySamples.cleaningStates().forEach { CleaningPreview(it) } }
+                }
+            }
+        }
+        capture("cleaning_states")
+    }
+
     @Test fun moreOffline() = shell("offline_more", MoreKey, screens = TestFeatureScreens(offline = true))
 
     @Test fun queue() = shell("queue", QueueKey)
@@ -253,7 +276,7 @@ class ScreenshotMatrixTest(
     @Test fun settings() = shell("settings", MoreKey, listOf(MoreKey, SettingsKey))
 
     /** Phones: the category alone; foldable and tablet: list and category side by side. */
-    @Test fun settingsCategory() = shell("settings_category", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.PIPELINE)))
+    @Test fun settingsCategory() = shell("settings_category", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.BACKGROUND)))
 
     @Test
     fun appearance() {
@@ -268,7 +291,9 @@ class ScreenshotMatrixTest(
         capture("appearance_custom")
     }
 
-    private fun prefix(screen: String) = if (screen.startsWith("device")) {
+    private fun prefix(screen: String) = if (screen.startsWith("pipeline") || screen.startsWith("cleaning")) {
+        "M09"
+    } else if (screen.startsWith("device")) {
         "M08"
     } else if (screen.startsWith("translation") || screen.startsWith("offline")) {
         "M07"

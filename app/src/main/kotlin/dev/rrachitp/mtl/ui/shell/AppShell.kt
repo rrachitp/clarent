@@ -98,6 +98,7 @@ fun AppShell(
                 mapOf(
                     SettingsCategory.LIBRARY to { onBack -> screens.LibrarySettings(onBack) },
                     SettingsCategory.TRANSLATION to { onBack -> screens.TranslationSettings(onOpenStorage = { navState.navigate(SettingsCategoryKey(SettingsCategory.STORAGE)) }, onBack = onBack) },
+                    SettingsCategory.PIPELINE to { onBack -> screens.PipelineSettings(onOpenStorage = { navState.navigate(SettingsCategoryKey(SettingsCategory.STORAGE)) }, onBack = onBack) },
                     SettingsCategory.STORAGE to { onBack -> screens.StorageSettings(onBack) },
                     SettingsCategory.ADVANCED to { onBack -> screens.AdvancedSettings(onOpenOverlay = { navState.navigate(DetectionOverlayKey) }, onBack = onBack) },
                 ),

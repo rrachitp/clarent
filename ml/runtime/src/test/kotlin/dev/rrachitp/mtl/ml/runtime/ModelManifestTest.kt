@@ -167,6 +167,19 @@ class ModelManifestTest {
         assertThat(script).contains(ocr.sha256)
     }
 
+    /** M09.model.pinned: the same for the inpainting entry (ADR 0013). */
+    @Test
+    fun inpaintingEntryIsPinnedAndMatchesTheTestModelScript() {
+        val root = File(System.getProperty("mtl.repoRoot") ?: "../..")
+        val specs = ModelManifestParser.parse(File(root, "ml/runtime/src/main/assets/models/manifest.json").readText(), raw)
+        val lama = specs.single { it.purpose == ModelPurpose.INPAINTING }
+        assertThat(lama.url).matches("https://huggingface\\.co/Liiesl/lama-manga-onnx-quant/resolve/[0-9a-f]{40}/.+\\.onnx")
+        assertThat(lama.licence).isEqualTo("Apache-2.0")
+        val script = File(root, "scripts/fetch-test-models.sh").readText()
+        assertThat(script).contains(lama.url)
+        assertThat(script).contains(lama.sha256)
+    }
+
     /** The app's self-test check uses the same weights and answer as the fixture generator. */
     @Test
     fun selfTestAnswerMatchesTheGenerator() {

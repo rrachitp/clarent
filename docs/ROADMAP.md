@@ -19,7 +19,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M08 works on the S25 (22 Dec 2026, commit `e071845`); fix `apply_M08fix.ps1` delivered for 3 failed checks, waiting for CI green + checker 1.8.1 ALL GOOD.** M07 verified (`c1bea5c`), M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify M08, then **M09** (new chat) |
+| Status | **M09 delivered (22 Dec 2026, `apply_M09.ps1` on top of `6b62437`), waiting for CI green + checker 1.9.0 ALL GOOD.** M08 verified (`6b62437`), M07 verified (`c1bea5c`), M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify M09, then **M10** (new chat) |
 | Version | none yet. `v0.1.0` was planned after M03, but no release workflow exists until M15, so no tag was made; tag `3630c2b` or later by hand if wanted |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -101,8 +101,8 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | M05 | Text and bubble detection | ✅ verified 2026-12-21 |
 | M06 | OCR and reading order | ✅ verified 2026-12-21 |
 | M07 | Translation core and Gemini provider | ✅ verified 2026-12-21 |
-| M08 | On-device LLM provider | 🔨 runs on the phone, fix waiting for checker |
-| M09 | Text removal (inpainting) | ⏳ |
+| M08 | On-device LLM provider | ✅ verified 2026-12-22 |
+| M09 | Text removal (inpainting) | 🔨 delivered, waiting for CI + checker |
 | M10 | Typesetting and CBZ export to Mihon | ⏳ |
 | M11 | Background jobs, queue and auto-translate | ⏳ |
 | M12 | Review editor | ⏳ |
@@ -195,13 +195,19 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] First phone run (`clarent-response-M08-2026-12-22_0005.txt`, commit `e071845`, CI run 50862252199 green): PASS 179, FAIL 3, no regressions. Gemma 4 E2B on the S25's GPU: 42.1 tokens/s (CPU alone 18.7), 8.6 s to load, 6.3 s a page, peak PSS 3103 MB, +76 MB after the job, chrF 69.8, meaning 100%, no failed page.
 - [x] Fixes after that run (checker 1.8.1, manifest 28 claims): a Gemini page lost to "overloaded, come back in 30 s" is waited for (`M08.fix.gemini-503`); the M08 tests keep the screen on (`M08.fix.screen-on`); the response file shows a failed test's whole message (`M08.fix.failure-reason`).
 - [ ] Verified on the S25 (ALL GOOD), with a complete comparison with Gemini.
-- AC: tokens/s and peak memory recorded on the S25 by the checker `[device]` (met, numbers above); quality compared with Gemini on the eval set (first try incomplete: Google was overloaded for one of 8 pages; needs `check.ps1 -WithCloud` again; on a PC Gemma 4 E2B gets chrF 67.9 and 100% meaning, E4B 73.5 and 100%).
+- [x] Verified on the S25: CI run 50878004320 green; `clarent-response-M08-2026-12-22_0102.txt` says ALL GOOD (PASS 185, 0 FAIL/SKIP, checker 1.8.1, commit `6b62437`). Took 1 follow-up fix. Numbers (GPU): 30.2 tokens/s (42.1 in the first run; CPU alone 23.2), 3.6 s to load, 7.4 s a page, peak PSS 3122 MB, +80 MB after the job. All 8 pages by both engines: gemini-3.5-flash-lite chrF 74.7, meaning 100%, 6.9 s a page; Gemma 4 E2B chrF 69.8, meaning 100%.
+- AC: tokens/s and peak memory recorded on the S25 by the checker `[device]` (met, numbers above); quality compared with Gemini on the eval set (met, numbers above; on a PC Gemma 4 E2B gets chrF 67.9 and 100% meaning, E4B 73.5 and 100%). Both met.
 
 ### M09 · Text removal (inpainting)
-- [ ] Text mask from detection + OCR boxes, with dilation.
-- [ ] Fast path: plain-colour bubble fill. Full path: a mobile inpainting model (choose in an ADR), tiled.
-- [ ] Quality vs speed setting.
-- AC: speed per page recorded for both paths; visual screenshot tests of before/after on fixtures.
+- [x] `:ml:inpaint` (ADR 0013). Mask from the detection and OCR boxes: the pixels of the letters, grown over their edge; furigana goes, bubble outlines stay.
+- [x] Fast path: plain and evenly shaded ground is repainted in its own colour (0.0% of the lettering left, error 1.0 of 255 on the fixture set).
+- [x] Full path: **LaMa fine-tuned on manga, int8** (57 MB, manifest id `lama-manga`, pinned), in overlapping 512 px windows. Six fills compared; the "mobile" MI-GAN fails on screentone. Screentone and hatching that truly repeat are continued without the model.
+- [x] Quality vs speed: Settings > Pipeline, **Best** (default) or **Fast** (no model). A missing, refused or failing model falls back to Fast and says why.
+- [x] Detection overlay: "Remove the text" with a before/after switch.
+- [x] Fixture set drawn with and without text (`tools/fixtures/inpaint_pages.py`, 4 pages, 38 texts); `InpaintAccuracyTest` scores both settings with the real models on every push (artifact `inpaint-metrics`); `BeforeAfterTest` saves before/after pictures (artifact `screenshots`).
+- [x] Checker 1.9.0: `milestones/M09.ps1`, `manifests/M09.json` (23 claims: 15 CI-proven, 8 on the phone), numbers `inpaintPlainMsPerPage`, `inpaintPatternMsPerPage`, `inpaintModelMsPerPage`, `inpaintMsPerWindow`, `inpaintXnnpackMs`, `inpaintCpuMs`, `inpaintPlainError`, `inpaintFastError`, `inpaintBestError`, `inpaintPeakMb`, `inpaintDownloadMs`.
+- [ ] Verified on the S25. Then set `fasterOnCpu` for `lama-manga` from `inpaintXnnpackMs` / `inpaintCpuMs`.
+- AC: speed per page recorded for both paths (sandbox CPU: plain about 30 ms, Fast artwork 15 to 70 ms, 3 to 4.5 s per model window; **S25: from the first checker run**); visual screenshot tests of before/after on fixtures (met).
 
 ### M10 · Typesetting and CBZ export to Mihon
 - [ ] Fit text to the bubble shape: line breaking, font size search, minimum size, vertical-bubble handling.
@@ -277,3 +283,4 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | 2026-12-21 | M07: Gemini through the Interactions API with `store=false` (generateContent is legacy), no Google SDK; Tink 1.24.0 `AndroidKeystore` AEAD; secrets redacted by value; one guarded HTTP client; automatic model = Google's "latest Flash" name from the live list (ADR 0011). Honorifics setting is under Translation, not Pipeline. New modules `:core:network`, `:core:security`, `:translate:api`, `:translate:gemini`, `:feature:translation`. |
 | 2026-12-21 | Several Gemini keys, tried in order; a key without credit, over its limit or refused rests and the next takes over. Meant for keys of different projects (Google counts per project). Detector and recogniser run on ONNX Runtime's CPU provider (`fasterOnCpu` in the model manifest), measured on the S25. |
 | 2026-12-21 | M08: LiteRT-LM 0.21.0 with Gemma 4 E2B (recommended) and E4B; context 8192; no NPU file; a backend is trusted only after its first answer (ADR 0012). LiteRT-LM is Java 25 bytecode: the Android build converts it, the JVM test with the real model runs on Java 25 in its own CI job. Four routes, default Automatic. New module `:translate:ondevice`; the provider chain is built in `:app`, which alone knows both engines. The checker asks before the 2.5 GB download and leaves the model installed. |
+| 2026-12-22 | M09: text removal = letter masks + plain fill; artwork by LaMa manga int8 (instead of the "mobile" MI-GAN, which leaves patches on screentone) or by a pattern fill without a model; results are patches, not whole pages; quality setting under Settings > Pipeline (ADR 0013). New module `:ml:inpaint`; `:feature:devtools` may use its `InpaintService`. |

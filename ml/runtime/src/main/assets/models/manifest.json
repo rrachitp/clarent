@@ -49,6 +49,21 @@
       "source": "PaddlePaddle PP-OCRv6 small text recognition, fine-tuned on manga by fumetodev, at Hugging Face revision 1ef01f7; reads one line of Japanese, simplified or traditional Chinese (ADR 0010)"
     },
     {
+      "id": "lama-manga",
+      "name": "Text removal on artwork",
+      "purpose": "inpainting",
+      "version": "manga-int8-51d07e1",
+      "format": "onnx",
+      "url": "https://huggingface.co/Liiesl/lama-manga-onnx-quant/resolve/51d07e18caf9b1258585d3706fec8986ccbb8cfb/lama-manga_int8.onnx",
+      "sizeBytes": 59809275,
+      "sha256": "502ce98fbd8d030501040d4505daea0616003266f4eb82b1d27fd4fca5b55f4a",
+      "licence": "Apache-2.0",
+      "licenceUrl": "https://huggingface.co/Liiesl/lama-manga-onnx-quant/blob/51d07e18caf9b1258585d3706fec8986ccbb8cfb/README.md",
+      "minRamMb": 4096,
+      "memoryMb": 850,
+      "source": "LaMa fine-tuned on manga (dreMaz/AnimeMangaInpainting, MIT), int8 weights by Liiesl, at Hugging Face revision 51d07e1; repaints artwork behind removed text (ADR 0013)"
+    },
+    {
       "id": "gemma-4-e2b",
       "name": "Gemma 4 E2B",
       "purpose": "translation",

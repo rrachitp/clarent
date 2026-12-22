@@ -8,6 +8,9 @@ import dev.rrachitp.mtl.ml.detect.Box
 import dev.rrachitp.mtl.ml.detect.DetectOutcome
 import dev.rrachitp.mtl.ml.detect.PageDetection
 import dev.rrachitp.mtl.ml.detect.TextKind
+import dev.rrachitp.mtl.ml.inpaint.FillMethod
+import dev.rrachitp.mtl.ml.inpaint.InpaintOutcome
+import dev.rrachitp.mtl.ml.inpaint.WithoutModel
 import dev.rrachitp.mtl.ml.ocr.OcrOutcome
 
 /** Bundled pages (drawn by tools/fixtures/detect_pages.py, the same as the M05 fixture set). */
@@ -135,6 +138,51 @@ sealed interface OverlayReading {
     }
 }
 
+/** Text removal on the overlay (M09); starts when the user asks for it, after the text was read. */
+sealed interface OverlayCleaning {
+    data object Idle : OverlayCleaning
+
+    data class Running(
+        val done: Int,
+        val total: Int,
+    ) : OverlayCleaning
+
+    data class Failed(
+        val message: String,
+    ) : OverlayCleaning
+
+    data class Done(
+        /** The page without its text, as large as [OverlayUiState.image]. */
+        val image: ImageBitmap,
+        val plain: Int,
+        val pattern: Int,
+        val model: Int,
+        /** Texts too large to work on. */
+        val skipped: Int,
+        val totalMs: Long,
+        /** "lama-manga on CPU", or null if no model was needed. */
+        val ranOn: String?,
+        /** Why the model could not help although the setting asks for it. */
+        val withoutModel: WithoutModel? = null,
+    ) : OverlayCleaning {
+        companion object {
+            fun from(
+                done: InpaintOutcome.Done,
+                image: ImageBitmap,
+            ) = Done(
+                image,
+                done.page.stats.count(FillMethod.FLAT),
+                done.page.stats.count(FillMethod.PATTERN),
+                done.page.stats.count(FillMethod.MODEL),
+                done.page.stats.count(FillMethod.SKIPPED),
+                done.page.stats.totalMs,
+                done.modelId?.let { "$it on ${done.accelerator?.name}" },
+                done.withoutModel,
+            )
+        }
+    }
+}
+
 @Immutable
 data class OverlayUiState(
     val sample: SamplePage? = null,
@@ -143,7 +191,12 @@ data class OverlayUiState(
     val status: OverlayStatus = OverlayStatus.Idle,
     val shown: Set<OverlayKind> = OverlayKind.entries.toSet(),
     val reading: OverlayReading = OverlayReading.Idle,
+    val cleaning: OverlayCleaning = OverlayCleaning.Idle,
+    /** Show the page without its text (once [cleaning] is done). */
+    val showCleaned: Boolean = false,
 ) {
+    val cleanedImage: ImageBitmap? get() = (cleaning as? OverlayCleaning.Done)?.image?.takeIf { showCleaned }
+
     val hasPage: Boolean get() = sample != null || pickedName != null
 }
 
@@ -159,6 +212,12 @@ sealed interface OverlayEvent {
     data object RunAgain : OverlayEvent
 
     data object ReadText : OverlayEvent
+
+    data object RemoveText : OverlayEvent
+
+    data class ShowCleaned(
+        val cleaned: Boolean,
+    ) : OverlayEvent
 
     data class Toggle(
         val kind: OverlayKind,

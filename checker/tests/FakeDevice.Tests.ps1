@@ -51,7 +51,7 @@ try {
     Assert ($r1.Text -match 'mihonScanMs = 2[,.]?350') 'mihonScanMs number recorded'
     Assert ($r1.Text -match '\[PASS\] M03\.app\.screens\s+5 screenshots') 'M03 screenshots pulled'
     Assert ($r1.Text -match 'device: SM-S931B, Android 16 \(API 36\)') 'device info'
-    Assert ($r1.Text -match 'mode: verify M08 \+ regression M01, M02, M03, M04, M05, M06, M07') 'M08 verified, M01-M07 regression-tested'
+    Assert ($r1.Text -match 'mode: verify M09 \+ regression M01, M02, M03, M04, M05, M06, M07, M08') 'M09 verified, M01-M08 regression-tested'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.no-ort-telemetry') 'M04 no ONNX Runtime telemetry provider'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.load-unload-20\s+20 rounds of a 16 MB model on XNNPACK: native heap 24(\.0)? -> 24\.6 MB \(growth 0\.6 MB') 'M04 leak check reported with its numbers'
     Assert ($r1.Text -match 'ortLoadUnloadNativePssGrowthMb = 0[,.]8') 'dumpsys Native Heap growth recorded'
@@ -83,6 +83,12 @@ try {
     Assert ($r1.Text -match '\[PASS\] M08\.device\.unload' -and $r1.Text -match '\[PASS\] M08\.device\.quality\s+8 pages: chrF 67[.,]9, meaning kept in 100') 'M08 unload and quality reported'
     Assert ($r1.Text -match 'llmTokensPerSecond = 48[.,]2' -and $r1.Text -match 'llmPeakMb = 1[.,]?720[.,]4') 'M08 numbers recorded'
     Assert ($r1.Text -match '\[SKIP\] M08\.cloud\.compare\s+optional' -and $r1.Text -match '\[PASS\] M08\.app\.screens\s+2 screenshots') 'the comparison with Gemini is optional; M08 screenshots pulled'
+    Assert ($r1.Text -match '\[PASS\] M09\.device\.model\s+downloaded the text removal model from huggingface\.co in 7420 ms') 'M09 model download reported'
+    Assert ($r1.Text -match '\[PASS\] M09\.device\.fast\s+4 fixture pages without a model: plain bubbles 42 ms a page, artwork 95 ms a page; plain \(24 texts\): 0([.,]0)?% of the lettering left') 'M09 AC: speed without the model reported'
+    Assert ($r1.Text -match '\[PASS\] M09\.device\.best\s+4 fixture pages with lama-manga on XNNPACK: 4015 ms a page for artwork \(11 model windows, 1460 ms each\)') 'M09 AC: speed with the model reported'
+    Assert ($r1.Text -match '\[PASS\] M09\.device\.memory\s+PSS 150[.,]1 MB at the start, 1010[.,]6 MB peak' -and $r1.Text -match '\[PASS\] M09\.device\.accelerator\s+one window: XNNPACK 1450 ms, CPU 2100 ms') 'M09 memory and accelerators reported'
+    Assert ($r1.Text -match 'inpaintModelMsPerPage = 4[.,]?015' -and $r1.Text -match 'inpaintPlainMsPerPage = 42' -and $r1.Text -match 'inpaintBestError = 6[.,]1') 'M09 numbers recorded'
+    Assert ($r1.Text -match '\[PASS\] M09\.device\.setting' -and $r1.Text -match '\[PASS\] M09\.device\.overlay' -and $r1.Text -match '\[PASS\] M09\.app\.screens\s+3 screenshots') 'M09 setting, overlay and screenshots'
     Assert ((Protect-TextForTest ('sent AQ.' + ('x' * 40) + ' ok')) -eq 'sent [REDACTED] ok') 'Google authorization keys are redacted'
 
     # 1b) M01.fix.all-skip-not-good: the first real run (2026-12-20 12:54). Phone fine, but gh fails because
@@ -199,9 +205,9 @@ try {
 
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'
-    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'; $env:FAKE_DETECT_LOW = '1'; $env:FAKE_STRIP_PSS = '780.0'; $env:FAKE_OCR_BAD = '1'; $env:FAKE_OCR_KEEPS = '1'; $env:FAKE_LLM_BAD = '1'
+    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'; $env:FAKE_DETECT_LOW = '1'; $env:FAKE_STRIP_PSS = '780.0'; $env:FAKE_OCR_BAD = '1'; $env:FAKE_OCR_KEEPS = '1'; $env:FAKE_LLM_BAD = '1'; $env:FAKE_INPAINT_BAD = '1'
     $r2 = Run-Check 'run2'
-    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''; $env:FAKE_DETECT_LOW = ''; $env:FAKE_STRIP_PSS = ''; $env:FAKE_OCR_BAD = ''; $env:FAKE_OCR_KEEPS = ''; $env:FAKE_LLM_BAD = ''
+    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''; $env:FAKE_DETECT_LOW = ''; $env:FAKE_STRIP_PSS = ''; $env:FAKE_OCR_BAD = ''; $env:FAKE_OCR_KEEPS = ''; $env:FAKE_LLM_BAD = ''; $env:FAKE_INPAINT_BAD = ''
     Assert ($r2.Text -match '\[REGRESSION\] M02\.fix\.strictmode') 'StrictMode violation from app code fails M02.fix.strictmode (REGRESSION)'
     Assert ($r2.Text -match 'DiskWriteViolation at dev\.rrachitp\.mtl\.logging\.AppLogging') 'the app frame of the violation is named'
     Assert ($r2.Text -match 'innermost frames first:') 'the failing violation''s stack is in the response file'
@@ -228,6 +234,9 @@ try {
     Assert ($r2.Text -match '\[REGRESSION\] M08\.device\.speed .*limit: 5 tokens/s' -and $r2.Text -match '\[REGRESSION\] M08\.device\.quality .*chrF 21[.,]4.*limits: chrF 60') 'a slow or garbled model fails with its numbers'
     Assert ($r2.Text -match '\[REGRESSION\] M08\.device\.unload .*limits: model closed') 'a model that stays in memory fails'
     Assert ($r2.Text -match 'llmTokensPerSecond = 3[.,]1[^\r\n]*REGRESSED') 'a speed drop is flagged as a number regression'
+
+    Assert ($r2.Text -match '\[REGRESSION\] M09\.device\.best .*artwork \(14 texts\): 22[.,]5% of the lettering left.*limits: plain 0\.5% left') 'lettering left on artwork fails the M09 AC with its numbers'
+    Assert ($r2.Text -match '\[REGRESSION\] M09\.device\.memory .*limits: 1800 MB peak, 150 MB kept') 'memory the text removal model keeps is a failure'
 
     # 3) CI #1 (2026-12-20 13:14): latest CI run failed and no green run exists. The response file must show the
     #    real error of EVERY failed job, not the tail of a Gradle stack trace. Runs last because a NEEDS FIXES

@@ -7,10 +7,12 @@ import dev.rrachitp.mtl.core.data.AppearanceRepository
 import dev.rrachitp.mtl.core.data.FolderAccessProvider
 import dev.rrachitp.mtl.core.data.LibraryRepository
 import dev.rrachitp.mtl.core.data.LibrarySettingsRepository
+import dev.rrachitp.mtl.core.data.PipelineSettingsRepository
 import dev.rrachitp.mtl.core.data.TranslationSettingsRepository
 import dev.rrachitp.mtl.core.network.OfflineMode
 import dev.rrachitp.mtl.core.security.SecretStore
 import dev.rrachitp.mtl.ml.detect.DetectionService
+import dev.rrachitp.mtl.ml.inpaint.InpaintService
 import dev.rrachitp.mtl.ml.ocr.OcrService
 import dev.rrachitp.mtl.ml.runtime.ModelManager
 import dev.rrachitp.mtl.ml.runtime.ModelSettingsRepository
@@ -55,6 +57,10 @@ interface AppEntryPoint {
     fun detection(): DetectionService
 
     fun ocr(): OcrService
+
+    fun inpaint(): InpaintService
+
+    fun pipelineSettings(): PipelineSettingsRepository
 
     fun offline(): OfflineMode
 

@@ -161,6 +161,9 @@ fun DetectionOverlayScreen(
             if (result != null) {
                 item(key = "reading") { ReadingBlock(state.reading, onEvent, onOpenStorage) }
             }
+            if (state.reading is OverlayReading.Done) {
+                item(key = "cleaning") { CleaningBlock(state.cleaning, state.showCleaned, onEvent) }
+            }
             if (state.image != null) {
                 item(key = "image") { PageWithBoxes(state, result) }
             }
@@ -274,10 +277,13 @@ private fun PageWithBoxes(
     state: OverlayUiState,
     result: OverlayResult?,
 ) {
-    val image = state.image ?: return
+    val image = state.cleanedImage ?: state.image ?: return
+    val cleaned = state.cleanedImage != null
     val measurer = rememberTextMeasurer()
     val desc =
-        if (result == null) {
+        if (cleaned) {
+            stringResource(R.string.overlay_cleaned_desc)
+        } else if (result == null) {
             null
         } else {
             stringResource(R.string.overlay_image_desc, result.count(OverlayKind.BUBBLE), result.count(OverlayKind.DIALOGUE), result.count(OverlayKind.FREE))
@@ -297,7 +303,7 @@ private fun PageWithBoxes(
             .testTag("overlay_page")
             .drawWithContent {
                 drawContent()
-                if (result == null) return@drawWithContent
+                if (result == null || cleaned) return@drawWithContent
                 val scale = size.width / result.width
                 for (b in result.boxes) {
                     if (b.kind !in state.shown) continue

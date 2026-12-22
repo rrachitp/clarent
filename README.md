@@ -11,9 +11,9 @@ text (OCR), translates whole pages with context (Gemini or an on-device model), 
 the English in the bubbles and saves the result as a new CBZ in Mihon's **Local source**, where you read it
 like any other series.
 
-> **Status: early development (milestone M08 of 15).** The app reads your Mihon folder and shows its downloads in a
-> Library, can download, verify and run on-device models, finds speech bubbles and reads their text in
-> reading order (Settings > Advanced > Detection overlay), and can translate a sample line with Gemini or on the phone (Settings > Translation);
+> **Status: early development (milestone M09 of 15).** The app reads your Mihon folder and shows its downloads in a
+> Library, can download, verify and run on-device models, finds speech bubbles, reads their text in
+> reading order and removes it from the page (Settings > Advanced > Detection overlay), and can translate a sample line with Gemini or on the phone (Settings > Translation);
 > translating chapters arrives in later milestones. See the [roadmap](docs/ROADMAP.md).
 
 ## Screenshots
@@ -36,7 +36,8 @@ Phone screenshots for this README are added once the M03 checker run has taken t
 | OCR (Japanese, simplified and traditional Chinese; vertical text, furigana), language detection, reading order with a per-series choice | ✅ M06 |
 | Translation core with fallback, Gemini (your encrypted key + live model picker), offline mode | ✅ M07 |
 | Translation on the phone (LiteRT-LM, Gemma 4), choice of who translates | ✅ M08 |
-| Text removal, typesetting, CBZ export to Mihon Local source | ⏳ M09–M10 |
+| Text removal: plain bubbles exactly, artwork with an inpainting model for manga (or a fast fill without one) | ✅ M09 |
+| Typesetting, CBZ export to Mihon Local source | ⏳ M10 |
 | Background queue, auto-translate, review editor, glossary | ⏳ M11–M13 |
 
 ## How it works
@@ -91,6 +92,7 @@ feature/translation/ Settings > Translation
 ml/runtime/          Model list, verified downloads, ONNX Runtime sessions, memory budget
 ml/detect/           Bubble/text detector: tiling, post-processing, metrics
 ml/ocr/              Line finding, text recognition, language detection, reading order
+ml/inpaint/          Text removal: letter masks, plain and pattern fill, inpainting model
 tools/fixtures/      Scripts that draw the detection and OCR fixture pages with their true boxes and text
 tools/ocr/           Writes the recogniser's dictionary and the character tables
 feature/settings/    Settings and Appearance screens

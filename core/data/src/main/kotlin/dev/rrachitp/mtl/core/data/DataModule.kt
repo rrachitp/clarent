@@ -39,6 +39,9 @@ abstract class DataModule {
     @Binds
     abstract fun tokenUse(impl: DataStoreTranslationSettings): TokenUseRepository
 
+    @Binds
+    abstract fun pipelineSettings(impl: DataStorePipelineSettings): PipelineSettingsRepository
+
     companion object {
         /** App settings file (files/datastore/settings.preferences_pb). Excluded from backups by data_extraction_rules. */
         @Provides

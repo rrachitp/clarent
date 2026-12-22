@@ -72,7 +72,7 @@ clarent/
 │   ├── runtime/                  # model list, downloads (WorkManager), model store, ONNX sessions, memory budget
 │   ├── detect/                   # bubble/text detector (RT-DETR adapter), tiling, post-processing, metrics, DetectionService
 │   ├── ocr/                      # line finding, recognition (PP-OCR), language detection, reading order, OcrService
-│   ├── inpaint/                  # text removal
+│   ├── inpaint/                  # letter masks, plain and pattern fill, LaMa windows, InpaintService
 │   └── typeset/                  # text fitting and rendering
 ├── translate/
 │   ├── api/                      # plain Kotlin: TranslationProvider, chain, prompt, answer check, batches
@@ -94,7 +94,7 @@ clarent/
 **Dependency rules (to be checked by a Gradle task; not built yet):** `feature:*` → `core:*`, `pipeline`, `translate:api`, the
 `ModelManager` API of `ml:runtime` (only `:feature:models`, the Storage screen, since M04), and `ml:detect`'s
 `DetectionService` (only `:feature:devtools`, the detection overlay, since M05) and `ml:ocr`'s `OcrService` (same
-feature, since M06), and `translate:gemini`'s `GeminiAccount` and `GeminiCheck` (only `:feature:translation`, since M07),
+feature, since M06), `ml:inpaint`'s `InpaintService` (same feature, since M09), and `translate:gemini`'s `GeminiAccount` and `GeminiCheck` (only `:feature:translation`, since M07),
 and `translate:ondevice`'s `OnDeviceModels` and `OnDeviceCheck` (same feature, since M08);
 `ml:*` and `translate:*` never depend on `feature:*` or Compose; `core:model` depends on nothing. Features talk
 to each other only through navigation keys.
@@ -226,6 +226,19 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
 - **Metrics:** `OcrMetrics` (character error rate after NFKC, reading-order pairs), used by the JVM accuracy test and the
   device test.
 
+### 4.9 Text removal (built in M09, ADR 0013)
+- **Model:** `lama-manga` = LaMa fine-tuned on manga, int8 weights (57 MB) from a pinned Hugging Face revision, found by purpose
+  `inpainting`. One input, 1 x 4 x 512 x 512 (RGB 0..1 with holes black, then the holes); output RGB 0..1. About 830 MB while it runs.
+- **Stages inside `:ml:inpaint`:** `PageCleaner` takes the `TextBlock`s to remove (leave out what should stay) → per text `TextMasker`
+  fits an even shade to the ground; if only lettering differs from it the ground is plain and is repainted at once (`FLAT`) → artwork:
+  `PatternFill` continues what truly repeats (`PATTERN`) → the rest goes to the `Inpainter` in windows from `WindowPlanner` (64 px of
+  context, neighbours share a window, later windows see earlier results, half size from about 1800 px width) (`MODEL`), or to
+  `PatternFill` too when there is no model. Regions above 6 MP are left alone (`SKIPPED`).
+- **Result:** `CleanPage` = patches (ARGB, alpha 0 = keep), applied region by region with `applyTo`; never a whole strip in memory.
+- `InpaintService.clean(page, texts, quality)` loads the model only if a page needs it and closes it after the page. It answers
+  `Done` also without a model and says why (`WithoutModel`). The setting is `PipelineSettingsRepository.textRemoval` (`:core:data`).
+- **Metrics:** `InpaintMetrics` (lettering left, average error, damage) against the same page drawn without text.
+
 ## 5. UI design (Mihon-inspired)
 
 Inspired by Mihon's look and SpotiFLAC's settings; **no code or assets copied** (Mihon is Apache-2.0; if any
@@ -241,7 +254,7 @@ snippet is ever adapted, keep its licence notice and record it in an ADR).
 **Settings:** a list of categories with icon + title + subtitle (Mihon style). Inside each category, options
 are grouped into connected rounded cards with section headers (SpotiFLAC/Android 16 style). Categories:
 Appearance, Library & Mihon folder, Translation (providers, Gemini key + model, on-device models, honorifics, token use), Pipeline
-(quality/speed, fonts, sound effects), Background (auto-translate, charging only, Wi-Fi only),
+(text removal Best/Fast since M09; fonts and sound effects in M10), Background (auto-translate, charging only, Wi-Fi only),
 Storage (models, cache), Privacy & security, Advanced (debug overlays, logs).
 
 **Theme engine (built in M02, ADR 0005):**

@@ -1,0 +1,130 @@
+{
+  "milestone": "M09",
+  "chatDate": "2026-12-22",
+  "commit": "made on the PC by apply_M09.ps1",
+  "claims": [
+    {
+      "id": "M09.model.pinned",
+      "story": "Text removal model (LaMa fine-tuned on manga, int8, 57 MB) in the model list, pinned revision and SHA-256",
+      "check": "CI: ModelManifestTest#inpaintingEntryIsPinnedAndMatchesTheTestModelScript (pinned Hugging Face revision, Apache-2.0, SHA-256)"
+    },
+    {
+      "id": "M09.mask",
+      "story": "Text mask from detection and OCR boxes: letter pixels, grown over their edge; furigana goes, bubble outlines stay",
+      "check": "CI: TextMaskerTest: letters, furigana, outline kept, plain ground against artwork"
+    },
+    {
+      "id": "M09.fill.flat",
+      "story": "Fast path: plain and evenly shaded ground is repainted in its own colour",
+      "check": "CI: TextMaskerTest#plainGroundComesBackExactly + InpaintAccuracyTest: white, grey, black, tinted, shaded"
+    },
+    {
+      "id": "M09.fill.pattern",
+      "story": "Artwork without a model: screentone and hatching are continued, soft shades get a smooth transition",
+      "check": "CI: PageCleanerTest: screentone and hatching continued exactly, smooth transition elsewhere"
+    },
+    {
+      "id": "M09.windows",
+      "story": "Full path: the model works in overlapping windows, one decoded at a time",
+      "check": "CI: PageCleanerTest: tiles with context, shared windows, half size for large pages, mirrored small ones, a 12000 px strip never decoded whole"
+    },
+    {
+      "id": "M09.cleaner",
+      "story": "The model is used only for artwork that does not repeat; black and white pages stay so; cancellation and memory limits hold",
+      "check": "CI: PageCleanerTest: model only for artwork that does not repeat, grey pages stay grey, memory refusal, cancellation"
+    },
+    {
+      "id": "M09.service",
+      "story": "Text removal never stops a page: without a usable model it falls back to Fast and says why",
+      "check": "CI: InpaintServiceTest: a page is cleaned also when the model is missing, refused or broken; the model is always closed"
+    },
+    {
+      "id": "M09.quality.ci",
+      "story": "The real model and the Fast setting are measured on every push against pages drawn without text",
+      "check": "CI: InpaintAccuracyTest: both settings on the fixture set, compared with pages drawn without text (artifact inpaint-metrics)"
+    },
+    {
+      "id": "M09.before-after",
+      "story": "AC: visual before/after tests on the fixture pages",
+      "check": "CI: BeforeAfterTest: 4 fixture pages before and after (artifact screenshots, M09_before_after_*)"
+    },
+    {
+      "id": "M09.setting",
+      "story": "Quality or speed setting, Best by default",
+      "check": "CI: PipelineSettingsTest: Best by default, choice remembered"
+    },
+    {
+      "id": "M09.ui.pipeline",
+      "story": "Settings > Pipeline: Best or Fast, and the way to the model",
+      "check": "CI: PipelineScreenTest: Settings > Pipeline"
+    },
+    {
+      "id": "M09.ui.overlay",
+      "story": "Detection overlay: Remove the text, with a before/after switch",
+      "check": "CI: CleaningTest: remove the text, before and after, why the model was not used"
+    },
+    {
+      "id": "M09.screens.matrix",
+      "story": "3 new M09 screens on phone, foldable and tablet in light, dark and pure black at 100% and 200% font, no clipped text",
+      "check": "CI: ScreenshotMatrixTest (54 renders): 3 new M09 screens x 18, no clipped text"
+    },
+    {
+      "id": "M09.ci.emulator",
+      "story": "M09 device tests on emulators API 31 + 36 (one page)",
+      "check": "CI: InpaintDeviceTest: API 31 + 36"
+    },
+    {
+      "id": "M09.checker.m09",
+      "story": "Checker 1.9.0: M09 numbers and limits",
+      "check": "CI: FakeDevice.Tests.ps1 runs 1 and 2: M09 numbers, bad quality and memory failures"
+    },
+    {
+      "id": "M09.device.model",
+      "story": "The text removal model is available on the phone (download through the app, SHA-256 checked)",
+      "check": "instrumented: InpaintDeviceTest#bestSettingOnTheFixturePages",
+      "needsDevice": true
+    },
+    {
+      "id": "M09.device.fast",
+      "story": "AC (part): speed per page without the model on the S25, plain bubbles and artwork",
+      "check": "instrumented: InpaintDeviceTest#fastSettingOnTheFixturePages (numbers)",
+      "needsDevice": true
+    },
+    {
+      "id": "M09.device.best",
+      "story": "AC (part): speed per page with the model on the S25, and its quality",
+      "check": "instrumented: InpaintDeviceTest#bestSettingOnTheFixturePages (numbers)",
+      "needsDevice": true
+    },
+    {
+      "id": "M09.device.memory",
+      "story": "Peak memory with the model, and that it comes back",
+      "check": "instrumented: InpaintDeviceTest#bestSettingOnTheFixturePages (numbers)",
+      "needsDevice": true
+    },
+    {
+      "id": "M09.device.accelerator",
+      "story": "XNNPACK against the plain CPU for this model, to choose the faster one next",
+      "check": "instrumented: InpaintDeviceTest#theModelOnXnnpackAndOnTheCpu (numbers)",
+      "needsDevice": true
+    },
+    {
+      "id": "M09.device.setting",
+      "story": "The setting is chosen on the screen and saved",
+      "check": "instrumented: InpaintDeviceTest#theQualityIsChosenAndSaved",
+      "needsDevice": true
+    },
+    {
+      "id": "M09.device.overlay",
+      "story": "The whole path on the phone: detect, read and remove the text of a page",
+      "check": "instrumented: InpaintDeviceTest#overlayRemovesTheTextOfTheSamplePage",
+      "needsDevice": true
+    },
+    {
+      "id": "M09.app.screens",
+      "story": "Screenshots of the setting, the result and the cleaned page",
+      "check": "screenshots in the evidence zip",
+      "needsDevice": true
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import dev.rrachitp.mtl.core.model.LibraryChapter
 import dev.rrachitp.mtl.core.model.LibraryPrefs
 import dev.rrachitp.mtl.core.model.LibrarySeries
 import dev.rrachitp.mtl.core.model.ScanState
+import dev.rrachitp.mtl.core.model.TextRemovalQuality
 import dev.rrachitp.mtl.core.navigation.DetectionOverlayKey
 import dev.rrachitp.mtl.core.navigation.LibraryKey
 import dev.rrachitp.mtl.core.navigation.MihonFolderKey
@@ -27,6 +28,7 @@ import dev.rrachitp.mtl.feature.models.StorageUiState
 import dev.rrachitp.mtl.feature.more.OfflineControl
 import dev.rrachitp.mtl.feature.onboarding.FolderUiState
 import dev.rrachitp.mtl.feature.onboarding.MihonFolderScreen
+import dev.rrachitp.mtl.feature.settings.PipelineScreen
 import dev.rrachitp.mtl.feature.translation.TranslationSamples
 import dev.rrachitp.mtl.feature.translation.TranslationScreen
 import dev.rrachitp.mtl.feature.translation.TranslationUiState
@@ -89,6 +91,12 @@ class TestFeatureScreens(
         onOpenStorage: () -> Unit,
         onBack: () -> Unit,
     ) = TranslationScreen(translation, onEvent = {}, onOpenStorage = onOpenStorage, onBack = onBack)
+
+    @Composable
+    override fun PipelineSettings(
+        onOpenStorage: () -> Unit,
+        onBack: () -> Unit,
+    ) = PipelineScreen(TextRemovalQuality.BEST, onTextRemoval = {}, onOpenStorage = onOpenStorage, onBack = onBack)
 
     @Composable
     override fun offline() = OfflineControl(offline) {}

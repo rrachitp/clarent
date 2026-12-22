@@ -43,4 +43,14 @@
     <string name="appearance_contrast_high">High</string>
     <string name="appearance_contrast_summary">Higher contrast makes text and outlines stand out more.</string>
     <string name="appearance_contrast_dynamic">Material You follows your phone\'s contrast setting.</string>
+
+    <string name="pipeline_group_removal">Text behind the translation</string>
+    <string name="pipeline_removal_intro">The original text is removed before the translation is written. Plain bubbles come out the same with both settings. They differ for text on artwork.</string>
+    <string name="pipeline_removal_best">Best</string>
+    <string name="pipeline_removal_best_summary">A model redraws the artwork behind the text. Takes longer on pages with sound effects or captions.</string>
+    <string name="pipeline_removal_fast">Fast</string>
+    <string name="pipeline_removal_fast_summary">Continues the pattern around the text. Good on screentone, visible on detailed drawings.</string>
+    <string name="pipeline_removal_model">Text removal model</string>
+    <string name="pipeline_removal_model_summary">Best needs it (57 MB, in Storage). Until it is downloaded, pages are made with Fast.</string>
+    <string name="pipeline_more_later">Fonts and sound effects arrive in a later update.</string>
 </resources>

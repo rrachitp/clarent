@@ -30,6 +30,74 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-22 04:20] Chat: M09 Text removal (continue Clarent)
+Milestone: M09 (built and delivered; waiting for CI green + checker 1.9.0 ALL GOOD on the S25)
+Verified previous chat: yes (clarent-response-M08-2026-12-22_0102.txt, commit 6b62437, CI run 50878004320, checker 1.8.1):
+  ALL GOOD, PASS 185 | FAIL 0 | SKIP 0 | REGRESSIONS 0.
+Regressions found/fixed: none.
+Done:
+  - Six ways to repaint artwork measured on our own pages (ADR 0013). Chosen: LaMa fine-tuned on manga, int8 (Liiesl/lama-manga-onnx-quant,
+    revision 51d07e18caf9b1258585d3706fec8986ccbb8cfb, 59 809 275 bytes, sha 502ce98f...5b55f4a), manifest id lama-manga, 850 MB reserved.
+    MI-GAN (MIT, 28 MB, the usual mobile choice) leaves grey or orange patches on screentone. AOT-GAN: GPL-3.0 at its source, not used.
+  - :ml:inpaint (new): Mask, Parts, TextMasker (letters, plain ground), PatternFill (no model), Inpainter + LamaInpainter, WindowPlanner,
+    PageCleaner, CleanPage (patches), InpaintMetrics, InpaintService (falls back to Fast and says why).
+  - Setting Best/Fast: TextRemovalQuality (:core:model), PipelineSettingsRepository (:core:data), Settings > Pipeline (:feature:settings).
+  - Detection overlay: Remove the text, before/after switch. AppShell/FeatureScreens: PipelineSettings.
+  - Fixtures: tools/fixtures/inpaint_pages.py -> core/fixtures resources/inpaint (4 pages with and without text), InpaintFixtures.
+  - Tests: TextMaskerTest, PageCleanerTest, InpaintServiceTest, InpaintAccuracyTest (real models, also the whole path), BeforeAfterTest,
+    CleaningTest, PipelineScreenTest, PipelineSettingsTest, 3 new screens x 18; InpaintDeviceTest (5 tests).
+  - CI: model fetched and cached, MTL_INPAINT_MODEL + MTL_REQUIRE_INPAINT=1, artifact inpaint-metrics.
+  - Checker 1.9.0: M09.ps1, manifests/M09.json, expectations, fake adb FAKE_INPAINT_BAD.
+  - Found by looking at the pictures, not the numbers: the pattern fill scored better than the model while its curves were broken. A
+    repeat now counts only if it does not also match at half the offset and nothing crosses the hole.
+Versions added/updated: no libraries. Model as above.
+Tests: sandbox `gradlew verify assembleDebug assembleDebugAndroidTest` BUILD SUCCESSFUL; 1225 JVM/Robolectric tests, 0 failures, 1 skipped
+  (the real language model, own CI job). FakeDevice 132 asserts pass; PSScriptAnalyzer 0 issues. Device tests compile; NOT run here (no
+  emulator). apply_M09.ps1 rehearsed against a throwaway remote.
+Checker: not run on this build yet.
+Manifest delivered: checker/manifests/M09.json (23 claims: 15 CI-proven, 8 phone)
+Last delivered commit: made on the PC by apply_M09.ps1 on top of 6b62437 (the checker reads it from CI).
+Numbers measured (sandbox CPU, 2 threads; NOT the phone), lettering left / average error of 255:
+  fixtures: plain 0.0% / 1.0; artwork Best 0.6% / 6.1, Fast 0.7% / 6.3.
+  held-out (seeds 3000 and 4000, never tuned on): plain 0.0% / 1.0 both; Best 1.4% / 8.1 and 1.5% / 9.7; Fast 1.6% / 8.9 and 2.3% / 13.6.
+  boxes from the real detector and reader: 23 of 24 bubbles, 0.0% left, error 0.9.
+  time: plain about 30 ms a page, Fast artwork 15 to 70 ms, 3 to 4.5 s per model window. Model memory about 830 MB (Python).
+Decisions: ADR 0013.
+Open issues / risks:
+  - THE MODEL HAS NEVER RUN ON A PHONE. Its speed, memory and XNNPACK support there are unknown; XNNPACK is tried first, as for any
+    model without fasterOnCpu. The checker times both; set fasterOnCpu from inpaintXnnpackMs / inpaintCpuMs.
+  - Drawn screentone repeats perfectly, so the scores flatter Fast. Real pages: M15.
+  - The reader (M06) cannot read text in a bubble filled with screentone (1 of 24), and the detector misses most sound effects: such
+    text is neither translated nor removed.
+  - The emulator jobs install a 60 MB model from the test APK; if an emulator has too little memory, the Best test skips there.
+  - Nothing uses text removal in a chapter yet: M10 sets the text on it, M11 runs the pipeline.
+Next step: next chat reads the M09 response file; fix anything red first; if ALL GOOD, set fasterOnCpu, tick M09 verified, start M10.
+User action needed:
+  1. Extract clarent-M09.zip anywhere, then run: powershell -ExecutionPolicy Bypass -File .\apply_M09.ps1
+  2. Wait for the new CI run to finish (Actions tab).
+  3. Phone connected, unlocked and online. In D:\111111111111111111111\clarent:
+     powershell -ExecutionPolicy Bypass -File .\checker\check.ps1
+     (it downloads the 57 MB text removal model and removes it again)
+  4. Upload clarent-response-M09-*.txt to the Project and say "Continue Clarent from clarent/ROADMAP.md."
+
+------------------------------------------------------------
+
+[2026-12-22 01:15] Note: M08 VERIFIED (clarent-response-M08-2026-12-22_0102.txt, in the Project)
+  - Commit 6b62437 (made on the PC by apply_M08fix.ps1 on top of e071845; tree identical to the sandbox build), CI run
+    50878004320 success, checker 1.8.1.
+  - RESULT: ALL GOOD. PASS 185 | FAIL 0 | SKIP 0 | REGRESSIONS 0. All 28 M08 claims PASS.
+  - Numbers on the S25, Gemma 4 E2B on the GPU: 30.2 tokens/s written, 1071 read, CPU alone 23.2; load 3584 ms; 7448 ms a page;
+    PSS 128.2 -> peak 3122.3 -> 208.3 MB after the job (+80.1); chrF 69.8, meaning 100%, 0 failed, 0 repaired.
+  - First complete comparison (8 pages, own evaluation set): gemini-3.5-flash-lite chrF 74.7, meaning 100%, 55.2 s in all, 4411
+    tokens in, 1802 out. Small set, our own text: not a claim about real manga (M15).
+  - To watch, not failures: llmTokensPerSecond 30.2 (prev 42.1, -28%; limit 40%), cause not known. geminiMs 7687 (prev 1233) for
+    one line; the response file does not say whether the app waited for an overloaded Google.
+  - The screen-off cause of the first run stays unproven: this run had no 2.5 GB download, so the test was shorter.
+  - Repo docs/ copies lack this note and the M08 verified status; the M09 delivery refreshes them.
+  - Next: M09 (Text removal) in a new chat.
+
+------------------------------------------------------------
+
 [2026-12-22 00:45] Note: checker run clarent-response-M08-2026-12-22_0005.txt (checker 1.8.0, commit e071845, CI run
   50862252199 green after a re-run: Maven Central had answered 429 to the API 31 job): PASS 179 | FAIL 3 | SKIP 0 |
   REGRESSIONS 0 -> NEEDS FIXES.

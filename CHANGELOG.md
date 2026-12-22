@@ -5,6 +5,15 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added (M09 Text removal)
+- Text removal (`:ml:inpaint`, ADR 0013). Plain and shaded bubbles are repainted in their own colour; bubble outlines stay, furigana goes.
+- Text on artwork: LaMa fine-tuned on manga (57 MB, downloaded in Settings > Storage), or a fill that continues screentone and hatching
+  without a model.
+- Settings > Pipeline: Best or Fast. Without a usable model the app falls back to Fast and says why.
+- Detection overlay: "Remove the text" with a before/after switch.
+- Fixture pages drawn with and without text; CI scores both settings on every push (`inpaint-metrics` artifact).
+- Checker 1.9.0: `milestones/M09.ps1`, `manifests/M09.json` (23 claims).
+
 ### Added (M08 On-device LLM provider)
 - Translation on the phone (`:translate:ondevice`, ADR 0012) with LiteRT-LM: Gemma 4 E2B (2.5 GB, recommended) or Gemma 4 E4B (3.5 GB,
   better and slower), both Apache-2.0, downloaded in Settings > Storage.

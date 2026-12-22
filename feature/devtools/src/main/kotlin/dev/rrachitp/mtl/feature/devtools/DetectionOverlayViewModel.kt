@@ -1,27 +1,38 @@
 package dev.rrachitp.mtl.feature.devtools
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.rrachitp.mtl.core.data.PipelineSettingsRepository
 import dev.rrachitp.mtl.core.logging.Log
 import dev.rrachitp.mtl.core.storage.image.ImageRejectedException
 import dev.rrachitp.mtl.ml.detect.BitmapPageSource
 import dev.rrachitp.mtl.ml.detect.DetectOutcome
 import dev.rrachitp.mtl.ml.detect.DetectionService
 import dev.rrachitp.mtl.ml.detect.PageDetection
+import dev.rrachitp.mtl.ml.inpaint.CleanPage
+import dev.rrachitp.mtl.ml.inpaint.InpaintOutcome
+import dev.rrachitp.mtl.ml.inpaint.InpaintService
 import dev.rrachitp.mtl.ml.ocr.OcrOutcome
 import dev.rrachitp.mtl.ml.ocr.OcrService
+import dev.rrachitp.mtl.ml.ocr.PageText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -41,6 +52,8 @@ constructor(
     @param:ApplicationContext private val context: Context,
     private val detection: DetectionService,
     private val ocr: OcrService,
+    private val inpaint: InpaintService,
+    private val pipeline: PipelineSettingsRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(OverlayUiState())
     val state: StateFlow<OverlayUiState> = _state.asStateFlow()
@@ -48,6 +61,9 @@ constructor(
 
     /** The last detection, which "Read text" works on. */
     private var detected: PageDetection? = null
+
+    /** The last text read, which "Remove the text" works on. */
+    private var read: PageText? = null
 
     fun onEvent(event: OverlayEvent) {
         when (event) {
@@ -70,6 +86,17 @@ constructor(
                 }
             }
 
+            OverlayEvent.RemoveText -> {
+                val text = read
+                val image = _state.value.image
+                if (text != null && image != null && _state.value.cleaning !is OverlayCleaning.Running) {
+                    job?.cancel()
+                    job = viewModelScope.launch { removeText(text, image) }
+                }
+            }
+
+            is OverlayEvent.ShowCleaned -> _state.update { it.copy(showCleaned = event.cleaned) }
+
             is OverlayEvent.Toggle -> _state.update { s -> s.copy(shown = if (event.kind in s.shown) s.shown - event.kind else s.shown + event.kind) }
         }
     }
@@ -83,7 +110,8 @@ constructor(
     ) {
         job?.cancel()
         detected = null
-        _state.update { it.copy(sample = sample, pickedName = picked, image = null, status = OverlayStatus.Loading, reading = OverlayReading.Idle) }
+        read = null
+        _state.update { it.copy(sample = sample, pickedName = picked, image = null, status = OverlayStatus.Loading, reading = OverlayReading.Idle, cleaning = OverlayCleaning.Idle, showCleaned = false) }
         job =
             viewModelScope.launch {
                 val image =
@@ -113,7 +141,8 @@ constructor(
 
     private suspend fun detect() {
         detected = null
-        _state.update { it.copy(status = OverlayStatus.Running(0, 1), reading = OverlayReading.Idle) }
+        read = null
+        _state.update { it.copy(status = OverlayStatus.Running(0, 1), reading = OverlayReading.Idle, cleaning = OverlayCleaning.Idle, showCleaned = false) }
         val status =
             try {
                 withContext(Dispatchers.IO) { BitmapPageSource.open(pageFile()) }.use { page ->
@@ -147,9 +176,15 @@ constructor(
             try {
                 withContext(Dispatchers.IO) { BitmapPageSource.open(pageFile()) }.use { page ->
                     when (val r = ocr.read(page, d) { done, total -> _state.update { it.copy(reading = OverlayReading.Running(done, total)) } }) {
-                        is OcrOutcome.Done -> OverlayReading.Done.from(r)
+                        is OcrOutcome.Done -> {
+                            read = r.page
+                            OverlayReading.Done.from(r)
+                        }
+
                         OcrOutcome.ModelMissing -> OverlayReading.NoModel(ocr.model()?.name)
+
                         is OcrOutcome.Refused -> OverlayReading.Failed(context.getString(R.string.overlay_error_memory, r.reason))
+
                         is OcrOutcome.Failed -> OverlayReading.Failed(r.errors.joinToString("\n"))
                     }
                 }
@@ -160,7 +195,47 @@ constructor(
         _state.update { it.copy(reading = reading) }
     }
 
+    /** M09: removes the text that was read, with the quality from Settings > Pipeline. */
+    private suspend fun removeText(
+        text: PageText,
+        image: ImageBitmap,
+    ) {
+        _state.update { it.copy(cleaning = OverlayCleaning.Running(0, text.blocks.size), showCleaned = false) }
+        val result =
+            try {
+                withContext(Dispatchers.IO) { BitmapPageSource.open(pageFile()) }.use { page ->
+                    when (val r = inpaint.clean(page, text.blocks, pipeline.textRemoval.first()) { done, total -> _state.update { it.copy(cleaning = OverlayCleaning.Running(done, total)) } }) {
+                        is InpaintOutcome.Done -> OverlayCleaning.Done.from(r, withContext(Dispatchers.Default) { withoutText(image, r.page) })
+                        is InpaintOutcome.Refused -> OverlayCleaning.Failed(context.getString(R.string.overlay_error_memory, r.reason))
+                    }
+                }
+            } catch (e: IOException) {
+                Log.w(TAG, "overlay page unreadable", e)
+                OverlayCleaning.Failed(context.getString(R.string.overlay_error_read))
+            }
+        _state.update { it.copy(cleaning = result, showCleaned = result is OverlayCleaning.Done) }
+    }
+
     companion object {
+        /** The display copy with the repainted parts laid over it, scaled as it is. */
+        fun withoutText(
+            image: ImageBitmap,
+            page: CleanPage,
+        ): ImageBitmap {
+            val out = image.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)
+            val canvas = Canvas(out)
+            val sx = out.width.toFloat() / page.width
+            val sy = out.height.toFloat() / page.height
+            val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+            for (p in page.patches) {
+                val r = p.rect
+                val part = Bitmap.createBitmap(p.argb, r.width, r.height, Bitmap.Config.ARGB_8888)
+                canvas.drawBitmap(part, null, RectF(r.x * sx, r.y * sy, r.right * sx, r.bottom * sy), paint)
+                part.recycle()
+            }
+            return out.asImageBitmap()
+        }
+
         private const val TAG = "Overlay"
         private const val MAX_FILE_BYTES = 64L * 1024 * 1024
         private const val MAX_DISPLAY_WIDTH = 1440

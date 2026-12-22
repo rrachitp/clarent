@@ -3,7 +3,7 @@
     <string name="advanced_title">Advanced</string>
     <string name="advanced_devtools_group">Developer tools</string>
     <string name="advanced_overlay">Detection overlay</string>
-    <string name="advanced_overlay_summary">See the speech bubbles and text found on a page, and read them</string>
+    <string name="advanced_overlay_summary">See the speech bubbles and text found on a page, read them and remove them</string>
     <string name="advanced_more_later">Logs and diagnostics arrive in a later update.</string>
 
     <string name="overlay_title">Detection overlay</string>
@@ -52,4 +52,17 @@
     <string name="overlay_order_rtl">read right to left</string>
     <string name="overlay_order_ltr">read left to right</string>
     <string name="overlay_order_ttb">read top to bottom</string>
+    <string name="overlay_clean">Remove the text</string>
+    <string name="overlay_cleaning_running">Removing… text %1$d of %2$d</string>
+    <string name="overlay_cleaning_failed_title">Text removal did not finish</string>
+    <string name="overlay_cleaning_result">Removed: %1$d on plain ground · %2$d on a pattern · %3$d by the model</string>
+    <string name="overlay_cleaning_stats">%1$d ms · no model used</string>
+    <string name="overlay_cleaning_stats_model">%1$d ms · %2$s</string>
+    <string name="overlay_cleaning_skipped">Left as it is, too large: %1$d</string>
+    <string name="overlay_cleaning_no_model">The text removal model is not downloaded (Settings &gt; Storage), so artwork was filled with the pattern around the text.</string>
+    <string name="overlay_cleaning_no_memory">Not enough free memory for the text removal model, so artwork was filled with the pattern around the text.</string>
+    <string name="overlay_cleaning_broken">The text removal model failed, so artwork was filled with the pattern around the text: %1$s</string>
+    <string name="overlay_show_original">Original</string>
+    <string name="overlay_show_cleaned">Text removed</string>
+    <string name="overlay_cleaned_desc">The page with its text removed</string>
 </resources>
