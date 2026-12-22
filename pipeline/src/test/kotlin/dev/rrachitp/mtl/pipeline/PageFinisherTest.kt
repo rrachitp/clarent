@@ -64,7 +64,7 @@ class PageFinisherTest {
         PageFinisher(InpaintService(NoModels, budget), settings, LetteringFonts(ApplicationProvider.getApplicationContext<Context>()), budget)
     }
 
-    private object NoModels : ModelManager {
+    internal object NoModels : ModelManager {
         override val entries = flowOf(emptyList<ModelEntry>())
         override val manifestSource = flowOf(ManifestSource.Bundled)
 

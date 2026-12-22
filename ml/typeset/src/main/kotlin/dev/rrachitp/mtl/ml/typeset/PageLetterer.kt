@@ -125,7 +125,7 @@ class PageLetterer(
             if (SoundEffects.roleOf(b) != TextRole.DIALOGUE) continue
             val bubble = b.bubbleId?.let { boxes[it]?.box }?.union(b.box) ?: grow(b.box, 1.15f, page)
             val others = blocks.filter { it.order != b.order && it.box.intersection(bubble) > 0f }.map { it.box }
-            val margin = (min(bubble.width, bubble.height) * MARGIN).coerceIn(2f, width * 0.02f)
+            val margin = (min(bubble.width, bubble.height) * MARGIN).coerceIn(2f, max(2f, width * 0.02f))
             val rect = pixels(Box(bubble.left - 6, bubble.top - 6, bubble.right + 6, bubble.bottom + 6), page)
             val argb = if (rect.width.toLong() * rect.height <= MAX_REGION) page.decode(rect, 1).also { clean?.applyTo(it, rect) }.argb else null
             val found = argb?.let { ShapeFinder.find(it, rect, bubble, b.box, others) }

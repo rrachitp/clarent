@@ -102,6 +102,7 @@ class QueueDeviceTest {
         var foreground = false
         waitUntilDone(180_000) { if (!foreground) foreground = inForeground() }
         assertWithMessage("the service was in the foreground").that(foreground).isTrue()
+        assertWithMessage("pages that kept their original").that(QueueFixture.job()!!.pagesKept).isEqualTo(0)
         assertThat(QueueFixture.translated.list()!!.toList()).containsAtLeast("Chapter 1.cbz", "ComicInfo.xml", "cover.jpg")
         assertThat(entry.jobFolder().of(chapter.id).exists()).isFalse()
         compose.waitUntil(15_000) { !inForeground() && !entry.queueRunner().isRunning }

@@ -30,8 +30,9 @@ class BitmapPageSource private constructor(
                 inSampleSize = sampleSize
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
+        // A reduced part may be a pixel larger than calculated; whoever asks for one goes by the size of the result.
         val bitmap =
-            decoder.decodeRegion(Rect(rect.x, rect.y, rect.right, rect.bottom), options)
+            (if (sampleSize <= 1) decoder.decodeExactly(rect, options) else decoder.decodeRegion(Rect(rect.x, rect.y, rect.right, rect.bottom), options))
                 ?: throw IllegalStateException("could not decode region $rect")
         try {
             val w = bitmap.width

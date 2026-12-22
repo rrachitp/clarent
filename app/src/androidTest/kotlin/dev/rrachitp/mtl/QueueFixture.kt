@@ -2,6 +2,8 @@ package dev.rrachitp.mtl
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -24,6 +26,7 @@ import dev.rrachitp.mtl.pipeline.PageRecord
 import dev.rrachitp.mtl.ui.AppEntryPoint
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -47,6 +50,13 @@ object QueueFixture {
         return root
     }
 
+    private val webps = HashMap<String, ByteArray>()
+
+    private fun webp(file: String) = webps.getOrPut(file) {
+        val bitmap = InpaintFixtures.stream(file).use { BitmapFactory.decodeStream(it) }
+        ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, 90, it) }.toByteArray().also { bitmap.recycle() }
+    }
+
     fun writeChapter(
         number: Int,
         pages: Int,
@@ -57,8 +67,10 @@ object QueueFixture {
             zip.setLevel(0)
             repeat(pages) { i ->
                 val p = source[i % source.size]
-                zip.putNextEntry(ZipEntry("%03d.%s".format(i + 1, p.file.substringAfterLast('.'))))
-                InpaintFixtures.stream(p.file).use { it.copyTo(zip) }
+                // Every second round as WebP, which many sources use: Android decodes parts of those differently (M11.fix.webp-region).
+                val webp = i / source.size % 2 == 1
+                zip.putNextEntry(ZipEntry("%03d.%s".format(i + 1, if (webp) "webp" else p.file.substringAfterLast('.'))))
+                if (webp) zip.write(webp(p.file)) else InpaintFixtures.stream(p.file).use { it.copyTo(zip) }
                 zip.closeEntry()
             }
         }

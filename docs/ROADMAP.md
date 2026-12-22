@@ -19,7 +19,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M11 delivered 22 Dec 2026, fixes 1 to 3 after CI and the first phone run; waiting for the second phone run.** M10 verified (`bc9f9a0`), M09 (`059fd28`), M08 (`6b62437`), M07 (`c1bea5c`), M06 (`dff190d`), M05 (`6e94c92`), M04 (`ae38623`), M03 (`3630c2b`), M02 (`5a3b3e3`), M01 (`4ee0680`). Next: verify M11 with its response file, then **M12** |
+| Status | **M11 verified (`2fc0bf0`, 22 Dec 2026); fix 4 for WebP chapters delivered, waiting for CI and the phone.** M10 verified (`bc9f9a0`), M09 (`059fd28`), M08 (`6b62437`), M07 (`c1bea5c`), M06 (`dff190d`), M05 (`6e94c92`), M04 (`ae38623`), M03 (`3630c2b`), M02 (`5a3b3e3`), M01 (`4ee0680`). Next: verify M11 with its response file, then **M12** |
 | Version | none yet. `v0.1.0` was planned after M03, but no release workflow exists until M15, so no tag was made; tag `3630c2b` or later by hand if wanted |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -104,7 +104,7 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | M08 | On-device LLM provider | ✅ verified 2026-12-22 |
 | M09 | Text removal (inpainting) | ✅ verified 2026-12-22 (2 follow-ups in M10) |
 | M10 | Typesetting and CBZ export to Mihon | ✅ verified 2026-12-22 |
-| M11 | Background jobs, queue and auto-translate | 🔨 delivered, not verified on the phone yet |
+| M11 | Background jobs, queue and auto-translate | ✅ verified 2026-12-22 (fix 4 to confirm) |
 | M12 | Review editor | ⏳ |
 | M13 | Glossary and story context | ⏳ |
 | M14 | Quick translate, accessibility and performance | ⏳ |
@@ -236,7 +236,9 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] Fix 1 after the first CI run (checker 1.11.1, manifest 25 claims): a page file stayed open after its picture was made, and the Windows build could not delete it (`M11.fix.page-closed`).
 - [x] Fix 2 after the second CI run (checker 1.11.2, manifest 26 claims): on Android 15 and later the foreground service was refused, because `ServiceCompat` drops the type `mediaProcessing`; WorkManager had taken over unnoticed (`M11.fix.service-type`).
 - [x] Fix 3 after the first phone run (checker 1.11.3, manifest 30 claims): the 20-page test pressed back while the chapter was selected (`M11.fix.queue-test-back`); the network client was built on the main thread at every start (`M11.fix.http-off-main`); the archive writer never released its compressor (`M11.fix.compressor-released`); CI now reads the emulator logs for StrictMode violations (`M11.fix.ci-strictmode`).
-- [ ] Verified on the S25. Look at `M11-page-*.jpg` and `M10-page-*.jpg` in the evidence zip.
+- [x] Verified on the S25: CI run 51106418800 green; `clarent-response-M11-2026-12-22_2229.txt` says ALL GOOD (PASS 269, 0 FAIL, checker 1.11.3, commit `2fc0bf0`). 20 pages with 155 texts in 308 s with the on-device model, no page left untranslated, peak PSS 3212 MB.
+- [x] Fix 4 after the user's first real chapter (checker 1.11.4, manifest 32 claims): parts of WebP pages came back a pixel larger than asked for and stopped the chapter (`M11.fix.webp-region`); one page the app can't cope with now keeps its original (`M11.fix.bad-page`).
+- [ ] Fix 4 confirmed on the S25, and the user's own chapter finished.
 - AC: killing the app mid-chapter resumes from the last finished page (met on the JVM at each of 13 points; **the real kill comes with the first checker run**); checker runs a 20-page job end to end `[device]` (**from the first checker run**).
 
 ### M12 · Review editor

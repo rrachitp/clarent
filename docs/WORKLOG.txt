@@ -30,6 +30,36 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-23 00:10] Note: M11 follow-up fix 4, the open bug below is found (clarent-error.txt, in the Project)
+  - "94 x 173 pixels for PixelRect(x=625, y=116, width=93, height=173)" in TextMasker.find. Android decodes parts of WebP pictures from an even
+    column and row on and returns one more than asked for if the part begins at an odd one. All fixture pages were PNG or JPG, so
+    no test and no phone run had seen it. That the user's pages are WebP is inferred from this, not looked at.
+  - Reproduced on the JVM (WebpPageTest, Robolectric's real decoder): the fixture pages as WebP failed with the same message. Fix
+    (M11.fix.webp-region): BitmapRegionDecoder.decodeExactly for every part at full size, also for strips, which got a row twice.
+  - Every retry failed at the same page: retry, and also remove + Translate, go on with the saved pages. Now a page that the app can't cope
+    with keeps its original and is counted ("kept"); only if that happens to more than half of the pages does the job fail
+    (M11.fix.bad-page). Pages narrower than 100 px no longer fail either.
+  - The queue's phone test now has WebP pages in every second round and fails if a page keeps its original.
+  - Checker 1.11.4, M11 manifest now 32 claims (26 CI-proven, 6 phone). Delivered as apply_M11fix4.ps1 on top of 2fc0bf0.
+  - Not done, for M12: name the missing models and offer one button to download them (the user took the message to mean Gemma).
+  - User action: apply_M11fix4.ps1, wait for green CI, run the checker, then Retry on the user's chapter.
+
+------------------------------------------------------------
+
+[2026-12-22 23:40] Note: OPEN BUG, first real chapter on the S25 (solved by the note above)
+  - The user's 23-page Japanese chapter stopped at "about 60%" after 3 to 4 minutes: "Something went wrong in the app", detail
+    IllegalArgumentException. The stack trace was fetched from the app's own log on the phone.
+
+------------------------------------------------------------
+
+[2026-12-22 23:00] Note: M11 VERIFIED (clarent-response-M11-2026-12-22_2229.txt, in the Project)
+  - Commit 2fc0bf0, tree identical to the sandbox build, CI run 51106418800 success, checker 1.11.3. ALL GOOD: PASS 269 | FAIL 0 | SKIP 2
+    (optional Gemini calls) | REGRESSIONS 0. All 30 M11 claims PASS.
+  - First whole chapter on the S25, on-device model: 20 pages, 155 texts in 308 s (reading 27 s, translating 268 s, finishing 13 s), 0 pages
+    with original text left, peak PSS 3212 MB. The Project copy of this log has the full note.
+
+------------------------------------------------------------
+
 [2026-12-22 21:50] Note: M11 on the phone, follow-up fix 3
   - clarent-response-M11-2026-12-22_2050.txt: commit b591f18, tree identical to the sandbox build, CI run 51089640092 green (fix 2 works on
     Android 16 and on the S25). NEEDS FIXES: PASS 262, FAIL 2, SKIP 3. Passed on the S25: service, auto-translate, kill (5 of 20 pages kept,

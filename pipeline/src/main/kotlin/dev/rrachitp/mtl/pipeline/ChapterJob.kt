@@ -27,6 +27,7 @@ import dev.rrachitp.mtl.translate.ChapterTranslator
 import dev.rrachitp.mtl.translate.ProviderChain
 import dev.rrachitp.mtl.translate.SourcePage
 import dev.rrachitp.mtl.translate.TranslationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -80,7 +81,8 @@ interface JobWork {
  * A whole chapter (ROADMAP M11): read every page, translate them together, make every picture, then write the archive. Three passes
  * instead of page after page, because then only one kind of model is in memory at a time, the language model is loaded once, and a
  * request holds several pages. Every page's result is saved before the next one starts ([QueueStore]); a job that is stopped or
- * killed goes on with the first page that is missing something.
+ * killed goes on with the first page that is missing something. A page that the app itself can't cope with keeps its original
+ * (M11.fix.bad-page); if that happens to most pages, the job fails, because then the pages are not to blame.
  */
 @Singleton
 class ChapterJob
@@ -152,7 +154,7 @@ constructor(
             save()
             withContext(Dispatchers.IO) { dir.deleteRecursively() }
             store.forgetPictures(job.chapterId)
-            val kept = pages.indices.count { texts(it)?.gaveUp == true || records[it]?.unreadable == true }
+            val kept = pages.indices.count { texts(it)?.gaveUp == true || records[it]?.unreadable == true || isOriginal(it) }
             Log.i(TAG, "chapter done: read ${(t1 - started) / NS} ms, translate ${(t2 - t1) / NS} ms, finish ${(t3 - t2) / NS} ms, save ${(System.nanoTime() - t3) / NS} ms, $kept page(s) kept", log)
             return JobResult.Done(kept)
         }
@@ -168,14 +170,23 @@ constructor(
             if (done == pages.size) return
             stages.missing()?.let { stop(JobResult.Failed(it, null)) }
             val hints = ReadingHints(facts.reading, facts.language)
+            val broken = Broken()
             for (i in pages.indices) {
                 if (records[i] != null) continue
                 rest()
-                val r = value(withPage(archive, i) { stages.read(it, hints) })
+                val result = withPage(archive, i) { file -> broken.guard(i) { stages.read(file, hints) } }
+                if (result == null) {
+                    // Not saved: a later version of the app may read it.
+                    records[i] = PageRecord(0, 0, hint = hints.choice.name, unreadable = true)
+                    store.stage(job, JobStage.READ, ++done)
+                    continue
+                }
+                val r = value(result)
                 records[i] = r
                 // What was made from an earlier reading no longer fits.
                 save(PageWork(i, read = r.toJson()), JobStage.READ, ++done)
             }
+            broken.check(of = pages.size)
         }
 
         private suspend fun translate(effects: SoundEffectMode) {
@@ -279,7 +290,10 @@ constructor(
         ) {
             if (archive.pages.size != pages.size) throw IOException("the chapter changed")
             val style = stages.style()
-            val ready = pages.indices.filter { i -> pictures(i, style) != null }.toHashSet()
+            // An original that stands in for a page is tried again.
+            val ready = pages.indices.filter { i -> pictures(i, style) != null && !isOriginal(i) }.toHashSet()
+            val broken = Broken()
+            var tried = 0
             store.stage(job, JobStage.FINISH, ready.size)
             for (i in pages.indices) {
                 if (i in ready) continue
@@ -287,20 +301,60 @@ constructor(
                 val r = records[i]!!
                 val wanted = PageScript.of("", r.text(), r.bubbles(), effects).bubbles.mapTo(HashSet()) { it.id }
                 val english = texts(i)?.texts.orEmpty().filterKeys { it in wanted }
+                if (english.isNotEmpty()) tried++
                 val files = ArrayList<String>()
+                var kind = ""
                 val sink =
                     PageSink { extension, write ->
                         withContext(Dispatchers.IO) {
-                            val name = "%04d-%d.%s".format(i, files.size, extension)
+                            val name = "%04d-%d%s.%s".format(i, files.size, kind, extension)
                             File(dir, name).outputStream().buffered().use(write)
                             files += name
                         }
                     }
-                value(withPage(archive, i) { stages.finish(it, r, english, sink) })
+                value(
+                    withPage(archive, i) { file ->
+                        broken.guard(i) { stages.finish(file, r, english, sink) } ?: run {
+                            files.clear()
+                            kind = ORIGINAL
+                            // Without texts the page is copied as it is.
+                            stages.finish(file, r, emptyMap(), sink)
+                        }
+                    },
+                )
                 ready += i
                 save(pages[i].copy(picture = (listOf(style) + files).joinToString("\n")), JobStage.FINISH, ready.size)
             }
+            broken.check(of = tried)
         }
+
+        /** Counts the pages of a pass that made the app itself fail. */
+        private inner class Broken {
+            private var pages = 0
+            private var first: Exception? = null
+
+            /** Null if [block] failed in a way nobody expected. */
+            suspend fun <T : Any> guard(
+                index: Int,
+                block: suspend () -> T,
+            ): T? = try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (isFull(e)) throw e
+                Log.e(TAG, "page ${index + 1} failed, it keeps its original", e, log)
+                pages++
+                if (first == null) first = e
+                null
+            }
+
+            fun check(of: Int) {
+                if (pages * 2 > of) first?.let { throw it }
+            }
+        }
+
+        private fun isOriginal(i: Int) = pages[i].picture?.lines().orEmpty().any { "$ORIGINAL." in it }
 
         private suspend fun save() {
             rest()
@@ -382,6 +436,9 @@ constructor(
         private const val TAG = "Job"
         private const val NS = 1_000_000L
         private const val LINES = 8
+
+        /** In the name of a picture: the untouched page, because the app failed on it. */
+        private const val ORIGINAL = "-original"
         private const val MEMORY_TRIES = 5
 
         /** Doubles up to an hour; for the connection up to a quarter, because WorkManager waits for it as well. */

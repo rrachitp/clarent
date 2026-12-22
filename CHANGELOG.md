@@ -15,10 +15,12 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - Auto-translate for new downloads, for all series or single ones. Only chapters downloaded after you switched it on.
 - A page that nobody can translate keeps its original text instead of stopping the chapter.
 - A message before anything starts if the app may not write to the Mihon folder or the models are missing.
-- Checker 1.11.3: `milestones/M11.ps1`, `manifests/M11.json` (30 claims). It translates a 20-page chapter on the phone, kills the app in the
+- Checker 1.11.4: `milestones/M11.ps1`, `manifests/M11.json` (32 claims). It translates a 20-page chapter on the phone, kills the app in the
   middle of another one, and puts your own library and queue back afterwards.
 
 ### Fixed (M11)
+- Chapters with WebP pages no longer stop with "Something went wrong in the app".
+- One page that the app can't cope with keeps its original; the rest of the chapter is translated.
 - Opening the app no longer prepares the network client on the main thread; it is made with the first request.
 - The archive writer gives its memory back after every chapter instead of leaving it to Android.
 - CI reads the emulator logs and fails on slow main-thread calls and unclosed resources from app code.

@@ -4,10 +4,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
 import android.graphics.Canvas
-import android.graphics.Rect
 import dev.rrachitp.mtl.core.storage.export.PageSink
 import dev.rrachitp.mtl.core.storage.image.ImageHeader
 import dev.rrachitp.mtl.core.storage.image.ImageLimits
+import dev.rrachitp.mtl.ml.detect.PixelRect
+import dev.rrachitp.mtl.ml.detect.decodeExactly
 import dev.rrachitp.mtl.ml.inpaint.CleanPage
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -137,7 +138,7 @@ class PageComposer(
         rows: IntRange,
         width: Int,
     ): Bitmap {
-        val region = decoder.decodeRegion(Rect(0, rows.first, width, rows.last + 1), BitmapFactory.Options()) ?: throw IOException("the page could not be decoded")
+        val region = decoder.decodeExactly(PixelRect(0, rows.first, width, rows.last + 1 - rows.first), BitmapFactory.Options()) ?: throw IOException("the page could not be decoded")
         if (region.isMutable) return region
         return try {
             region.copy(Bitmap.Config.ARGB_8888, true)

@@ -20,6 +20,8 @@ function Invoke-MilestoneM11 {
         'M11.fix.http-off-main'       = 'GeminiProviderTest + ModelDownloaderTest: the network client is built with the first request, not when the app opens'
         'M11.fix.compressor-released' = 'check-logcats.ps1 on the emulator logs: the archive writer leaves nothing open'
         'M11.fix.ci-strictmode'       = 'FakeDevice.Tests.ps1 + emulator jobs: StrictMode violations from app code fail CI'
+        'M11.fix.webp-region'         = 'WebpPageTest + QueueDeviceTest with WebP pages: every part of a page has exactly the size asked for'
+        'M11.fix.bad-page'            = 'ChapterJobTest + PageLettererTest: a page the app cannot cope with keeps its original, the chapter goes on'
         'M11.db'                      = 'DatabaseMigrationTest + LibraryDaoTest + SchemaGuardTest: version 1 and 2 databases keep their rows; order of the queue'
         'M11.store'                   = 'QueueStoreTest: order, waiting jobs, saved pages, cancelled stays cancelled, a job that kills the app three times is given up'
         'M11.job.kill-anywhere'       = 'ChapterJobTest#killedAnywhereItGoesOnWithTheNextPage: killed at each of 13 points of a chapter, every page read, translated and finished exactly once'

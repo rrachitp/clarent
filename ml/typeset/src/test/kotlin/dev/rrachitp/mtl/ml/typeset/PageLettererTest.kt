@@ -103,6 +103,13 @@ class PageLettererTest {
         assertThat(some.bounds.fractionInside(Box(195f, 195f, 365f, 365f))).isEqualTo(1f)
     }
 
+    /** M11.fix.bad-page: found by trying thousands of odd pages; it stopped the whole chapter. */
+    @Test
+    fun aPageNarrowerThanAHundredPixels() {
+        val page = Page(width = 60, height = 90, bubble = Box(5f, 5f, 55f, 80f))
+        assertThat(words(letter(page, listOf(block(0, Box(15f, 15f, 45f, 70f))), mapOf(0 to "Oh no")).items.single())).isEqualTo("OH NO")
+    }
+
     @Test
     fun evenAWordWiderThanThePageEnds() {
         val l = letter(Page(), listOf(block(0, inBubble)), mapOf(0 to "A".repeat(400))).items.single()

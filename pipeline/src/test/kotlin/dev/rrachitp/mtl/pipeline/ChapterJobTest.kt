@@ -70,6 +70,10 @@ class ChapterJobTest {
         var killAt = -1
         private var calls = 0
 
+        /** Pages on which the app's own code fails. */
+        var unreadable = emptySet<Int>()
+        var unfinishable = emptySet<Int>()
+
         private fun step() {
             if (calls++ == killAt) throw Killed()
         }
@@ -85,6 +89,7 @@ class ChapterJobTest {
             // The pages of the fixture differ in their last byte only.
             val i = page.readBytes().last().toInt()
             reads += i
+            require(i !in unreadable) { "94 x 173 pixels" }
             val blocks = if (i == 3) emptyList() else List(2) { SavedBlock(it, it, null, false, listOf(0f, 0f, 9f, 9f), true, listOf(SavedLine(listOf(0f, 0f, 9f, 9f), "p$i-$it", 1f)), 1f) }
             return StageResult.Done(PageRecord(8, 12, TextLanguage.JAPANESE, blocks = blocks, hint = hints.choice.name))
         }
@@ -98,7 +103,13 @@ class ChapterJobTest {
             step()
             val i = page.readBytes().last().toInt()
             // A strip becomes several pictures.
-            repeat(if (i == 1) 2 else 1) { part -> sink.page("png") { it.write("$i.$part.$style.${texts.toSortedMap()}".toByteArray()) } }
+            repeat(if (i == 1) 2 else 1) { part ->
+                if (part == 0 && i in unfinishable && texts.isNotEmpty()) {
+                    sink.page("png") { it.write("half".toByteArray()) }
+                    throw IllegalArgumentException("94 x 173 pixels")
+                }
+                sink.page("png") { it.write("$i.$part.$style.${texts.toSortedMap()}".toByteArray()) }
+            }
             finishes += i to texts
             return StageResult.Done(Unit)
         }
@@ -285,6 +296,35 @@ class ChapterJobTest {
         assertThat(job(stages, refusing).run(take()) { null }).isEqualTo(JobResult.Done(1))
         assertThat(result()).isEqualTo(expected.map { if (it.startsWith("4.")) "4.0.a.{}" else it })
         assertThat(refusing.good.requests.flatMap { it.pages }.map { it.id }).containsExactly("0", "1", "2", "5")
+    }
+
+    /** M11.fix.bad-page: the user's first real chapter ended at one page the app could not cope with, again at every retry. */
+    @Test
+    fun aPageThatBreaksTheAppKeepsItsOriginal() = runBlocking<Unit> {
+        val stages = Stages().apply { unfinishable = setOf(1, 4) }
+        assertThat(job(stages).run(take()) { null }).isEqualTo(JobResult.Done(2))
+        assertThat(result()).isEqualTo(expected.map { if (it.startsWith("1.") || it.startsWith("4.")) it.substringBefore('{') + "{}" else it })
+        store.done(store.jobs.first().single().id, 2)
+        store.add(listOf(chapter()))
+        assertThat(job(Stages().apply { unreadable = setOf(2) }.also { db.jobs().deletePageWork(chapter()) }).run(take()) { null }).isEqualTo(JobResult.Done(1))
+        assertThat(result()).isEqualTo(expected.map { if (it.startsWith("2.")) "2.0.a.{}" else it })
+    }
+
+    /** Then the pages are not to blame: a chapter of originals would look like a translation. What was done is kept for the next try. */
+    @Test
+    fun ifMostPagesBreakTheJobFails() = runBlocking<Unit> {
+        val stages = Stages().apply { unfinishable = setOf(0, 1, 2, 4) }
+        val provider = FakeProvider()
+        assertThat(runCatching { job(stages, provider).run(take()) { null } }.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(result()).isNull()
+        store.putBack(store.jobs.first().single().id)
+        stages.finishes.clear()
+        stages.unfinishable = emptySet()
+        assertThat(job(stages, provider).run(take()) { null }).isEqualTo(JobResult.Done(0))
+        assertThat(result()).isEqualTo(expected)
+        assertThat(stages.finishes.map { it.first }).containsExactly(0, 1, 2, 4).inOrder()
+        assertThat(stages.reads).hasSize(PAGES)
+        assertThat(provider.requests).hasSize(1)
     }
 
     @Test
