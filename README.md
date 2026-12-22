@@ -11,10 +11,9 @@ text (OCR), translates whole pages with context (Gemini or an on-device model), 
 the English in the bubbles and saves the result as a new CBZ in Mihon's **Local source**, where you read it
 like any other series.
 
-> **Status: early development (milestone M10 of 15).** The app reads your Mihon folder and shows its downloads in a
-> Library, can download, verify and run on-device models, finds speech bubbles, reads their text in
-> reading order, translates it with Gemini or on the phone, and sets the English in the bubbles. For now that works for one page at a
-> time (Settings > Advanced > Detection overlay); translating whole chapters arrives with M11. See the [roadmap](docs/ROADMAP.md).
+> **Status: early development (milestone M11 of 15).** The app reads your Mihon folder and shows its downloads in a
+> Library, translates whole chapters in the background with Gemini or an on-device model, and saves them in Mihon's Local source.
+> The review editor and the glossary come next. See the [roadmap](docs/ROADMAP.md).
 
 ## Screenshots
 
@@ -38,7 +37,8 @@ Phone screenshots for this README are added once the M03 checker run has taken t
 | Translation on the phone (LiteRT-LM, Gemma 4), choice of who translates | ✅ M08 |
 | Text removal: plain bubbles exactly, artwork with an inpainting model for manga (or a fast fill without one) | ✅ M09 |
 | Lettering that fits the bubble, comic fonts or your own, sound effect notes; safe CBZ export to Mihon's Local source | ✅ M10 |
-| Background queue, auto-translate, review editor, glossary | ⏳ M11–M13 |
+| Background queue that survives a kill, pauses when hot, auto-translate for new downloads | ✅ M11 |
+| Review editor, glossary | ⏳ M12–M13 |
 
 ## How it works
 

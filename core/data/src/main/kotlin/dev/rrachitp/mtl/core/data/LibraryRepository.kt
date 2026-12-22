@@ -1,10 +1,12 @@
 package dev.rrachitp.mtl.core.data
 
+import androidx.room3.withWriteTransaction
 import dev.rrachitp.mtl.core.database.ChapterEntity
 import dev.rrachitp.mtl.core.database.MtlDatabase
 import dev.rrachitp.mtl.core.database.SeriesEntity
 import dev.rrachitp.mtl.core.database.SeriesSettingsEntity
 import dev.rrachitp.mtl.core.logging.Log
+import dev.rrachitp.mtl.core.model.AutoTranslateChoice
 import dev.rrachitp.mtl.core.model.FolderAccess
 import dev.rrachitp.mtl.core.model.FolderInspection
 import dev.rrachitp.mtl.core.model.LibraryChapter
@@ -52,6 +54,12 @@ interface LibraryRepository {
     suspend fun setReading(
         seriesId: Long,
         choice: ReadingChoice,
+    )
+
+    /** Whether new downloads of a series are translated by themselves (M11). Survives rescans like the reading order. */
+    suspend fun setAutoTranslate(
+        seriesId: Long,
+        choice: AutoTranslateChoice,
     )
 
     /** Reads what the folder the user just picked is, without saving it. */
@@ -103,23 +111,36 @@ class DefaultLibraryRepository(
             }
         }.distinctUntilChanged().flowOn(io)
 
-    /** Reading orders by (source folder, series folder). */
-    private val readings: Flow<Map<Pair<String, String>, ReadingChoice>> =
-        dao.observeSettings().map { list -> list.associate { (it.sourceDir to it.seriesDir) to ReadingChoice.of(it.readingChoice) } }
+    /** The user's choices by (source folder, series folder). */
+    private val choices: Flow<Map<Pair<String, String>, SeriesSettingsEntity>> = dao.observeSettings().map { list -> list.associateBy { it.sourceDir to it.seriesDir } }
 
-    override val series: Flow<List<LibrarySeries>> = combine(dao.observeSeries(), readings) { list, r -> list.map { it.toModel(r[it.sourceDir to it.seriesDir]) } }
+    override val series: Flow<List<LibrarySeries>> = combine(dao.observeSeries(), choices) { list, c -> list.map { it.toModel(c[it.sourceDir to it.seriesDir]) } }
 
-    override fun series(id: Long): Flow<LibrarySeries?> = combine(dao.observeSeries(id), readings) { s, r -> s?.toModel(r[s.sourceDir to s.seriesDir]) }
+    override fun series(id: Long): Flow<LibrarySeries?> = combine(dao.observeSeries(id), choices) { s, c -> s?.toModel(c[s.sourceDir to s.seriesDir]) }
 
     override fun chapters(seriesId: Long): Flow<List<LibraryChapter>> = dao.observeChapters(seriesId).map { list -> list.map { it.toModel() } }
 
     override suspend fun setReading(
         seriesId: Long,
         choice: ReadingChoice,
-    ) {
-        withContext(io) {
-            val s = dao.seriesById(seriesId) ?: return@withContext
-            dao.saveSettings(SeriesSettingsEntity(s.sourceDir, s.seriesDir, choice.name))
+    ) = changeSettings(seriesId) { it.copy(readingChoice = choice.name) }
+
+    override suspend fun setAutoTranslate(
+        seriesId: Long,
+        choice: AutoTranslateChoice,
+    ) = changeSettings(seriesId) {
+        // On again keeps the first time; on after off starts from now.
+        val since = if (choice == AutoTranslateChoice.ON && it.autoTranslate != choice.name) now() else it.autoSince
+        it.copy(autoTranslate = choice.name, autoSince = since)
+    }
+
+    private suspend fun changeSettings(
+        seriesId: Long,
+        change: (SeriesSettingsEntity) -> SeriesSettingsEntity,
+    ) = withContext(io) {
+        db.withWriteTransaction {
+            val s = dao.seriesById(seriesId) ?: return@withWriteTransaction
+            dao.saveSettings(change(dao.settings(s.sourceDir, s.seriesDir) ?: SeriesSettingsEntity(s.sourceDir, s.seriesDir, ReadingChoice.AUTO.name)))
         }
     }
 
@@ -211,11 +232,11 @@ class DefaultLibraryRepository(
     private companion object {
         const val TAG = "Library"
 
-        fun SeriesEntity.toModel(reading: ReadingChoice?) = LibrarySeries(
+        fun SeriesEntity.toModel(choices: SeriesSettingsEntity?) = LibrarySeries(
             id = id, title = title, sourceName = sourceName, lang = lang, chapterCount = chapterCount,
             translatedCount = translatedCount, rejectedCount = rejectedCount, coverChapterId = coverChapterId,
             latestChapterModified = latestChapterModified, firstSeen = firstSeen,
-            reading = reading ?: ReadingChoice.AUTO,
+            reading = ReadingChoice.of(choices?.readingChoice), autoTranslate = AutoTranslateChoice.of(choices?.autoTranslate),
         )
 
         fun ChapterEntity.toModel() = LibraryChapter(

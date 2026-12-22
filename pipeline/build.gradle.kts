@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.mtl.android.library)
     alias(libs.plugins.mtl.hilt)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -8,7 +9,7 @@ android {
 }
 
 // Puts the stages of a page together (DESIGN.md §4.2). M10: what to translate, and from the translation to the finished
-// picture. M11 adds the chapter as a background job.
+// picture. M11: a chapter as a job that survives the app (ChapterJob), and the queue in the background (ADR 0015).
 dependencies {
     api(project(":ml:typeset"))
     api(project(":translate:api"))
@@ -17,7 +18,14 @@ dependencies {
     implementation(project(":core:logging"))
     implementation(project(":ml:runtime"))
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
     testImplementation(project(":core:fixtures"))
+    testImplementation(project(":core:database"))
+    testImplementation(libs.androidx.work.testing)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.onnxruntime.jvm)
     testImplementation(libs.robolectric)

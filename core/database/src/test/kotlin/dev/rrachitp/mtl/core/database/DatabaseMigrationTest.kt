@@ -45,7 +45,13 @@ class DatabaseMigrationTest {
             )
             close()
         }
-        for (version in (oldest + 1)..MtlDatabase.VERSION) {
+        // A row from a real v2 database, to see that the new columns get their defaults.
+        helper.runMigrationsAndValidate(2, Migrations.ALL.toList()).apply {
+            execSQL("INSERT INTO chapters (id, seriesId, entryName, kind, documentId, size, lastModified, title, number, pageCount, translated) VALUES (3, 7, 'old', 'CBZ', 'd', 1, 1, 'old', 1.0, 0, 0)")
+            execSQL("INSERT INTO series_settings VALUES ('S', 'Old', 'LEFT_TO_RIGHT')")
+            close()
+        }
+        for (version in (oldest + 2)..MtlDatabase.VERSION) {
             helper.runMigrationsAndValidate(version, Migrations.ALL.toList()).close()
         }
         val db =
@@ -58,10 +64,17 @@ class DatabaseMigrationTest {
             val series = db.library().observeSeries(7).first()
             assertThat(series?.title).isEqualTo("Kept")
             // v2 (M06): the reading order of a series kept from v1 can be set, and set again.
-            assertThat(db.library().observeSettings().first()).isEmpty()
+            assertThat(db.library().observeSettings().first().single()).isEqualTo(SeriesSettingsEntity("S", "Old", "LEFT_TO_RIGHT"))
             db.library().saveSettings(SeriesSettingsEntity("MangaDex (JA)", "Kept", "LEFT_TO_RIGHT"))
             db.library().saveSettings(SeriesSettingsEntity("MangaDex (JA)", "Kept", "RIGHT_TO_LEFT"))
-            assertThat(db.library().observeSettings().first().single().readingChoice).isEqualTo("RIGHT_TO_LEFT")
+            assertThat(db.library().observeSettings().first().single { it.seriesDir == "Kept" }.readingChoice).isEqualTo("RIGHT_TO_LEFT")
+            // v3 (M11): the queue.
+            assertThat(db.library().allSettings().first { it.seriesDir == "Kept" }.autoTranslate).isEqualTo("DEFAULT")
+            val chapter = db.library().insertChapter(LibraryDaoTest.chapter(7, "c1", 1.0))
+            db.jobs().insert(LibraryDaoTest.job(chapter))
+            db.jobs().savePage(PageWorkEntity(chapter, 0, read = "{}"))
+            assertThat(db.library().chapter(3)?.firstSeen).isEqualTo(0)
+            assertThat(db.jobs().queued().single().chapterId).isEqualTo(chapter)
         } finally {
             db.close()
         }

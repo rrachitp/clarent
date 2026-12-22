@@ -87,9 +87,7 @@ fun AppShell(
         )
     val provider =
         entryProvider<NavKey> {
-            listOf(TopLevelDestination.QUEUE, TopLevelDestination.GLOSSARY).forEach { dest ->
-                addEntryProvider(dest.key) { PlaceholderTab(dest) }
-            }
+            addEntryProvider(TopLevelDestination.GLOSSARY.key) { PlaceholderTab(TopLevelDestination.GLOSSARY) }
             with(screens) { featureEntries(navState) }
             moreEntries(identity, navState, offline = { screens.offline() })
             settingsEntries(
@@ -99,6 +97,7 @@ fun AppShell(
                     SettingsCategory.LIBRARY to { onBack -> screens.LibrarySettings(onBack) },
                     SettingsCategory.TRANSLATION to { onBack -> screens.TranslationSettings(onOpenStorage = { navState.navigate(SettingsCategoryKey(SettingsCategory.STORAGE)) }, onBack = onBack) },
                     SettingsCategory.PIPELINE to { onBack -> screens.PipelineSettings(onOpenStorage = { navState.navigate(SettingsCategoryKey(SettingsCategory.STORAGE)) }, onBack = onBack) },
+                    SettingsCategory.BACKGROUND to { onBack -> screens.BackgroundSettings(onBack) },
                     SettingsCategory.STORAGE to { onBack -> screens.StorageSettings(onBack) },
                     SettingsCategory.ADVANCED to { onBack -> screens.AdvancedSettings(onOpenOverlay = { navState.navigate(DetectionOverlayKey) }, onBack = onBack) },
                 ),

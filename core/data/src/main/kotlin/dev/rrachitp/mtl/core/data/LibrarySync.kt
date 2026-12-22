@@ -81,6 +81,7 @@ class LibrarySync(
                     id = prev?.id ?: 0, seriesId = seriesId, entryName = c.entryName, kind = kind, documentId = c.documentId,
                     size = c.size, lastModified = c.lastModified, title = c.title, number = c.number, scanlator = c.scanlator,
                     comicSeries = c.comicSeries, pageCount = c.pageCount, rejection = c.rejection, translated = translated,
+                    firstSeen = prev?.firstSeen ?: time,
                 )
                 when {
                     prev == null -> {

@@ -1,0 +1,141 @@
+{
+  "milestone": "M11",
+  "chatDate": "2026-12-22",
+  "commit": "made on the PC by apply_M11.ps1",
+  "claims": [
+    {
+      "id": "M11.fix.inpaint-order",
+      "story": "M10 follow-up: the memory of the Best setting is measured from a clean start",
+      "check": "ci:InpaintDeviceTest runs in a fixed order, the memory test first"
+    },
+    {
+      "id": "M11.fix.inpaint-threads",
+      "story": "M10 follow-up: the text removal model uses six threads",
+      "check": "ci:ModelRuntimeTest + ModelManifestTest"
+    },
+    {
+      "id": "M11.db",
+      "story": "Queue tables and migration to database version 3",
+      "check": "ci:DatabaseMigrationTest + LibraryDaoTest + SchemaGuardTest"
+    },
+    {
+      "id": "M11.store",
+      "story": "The queue survives a kill at any time",
+      "check": "ci:QueueStoreTest"
+    },
+    {
+      "id": "M11.job.kill-anywhere",
+      "story": "AC: killed mid-chapter, it resumes from the last finished page",
+      "check": "ci:ChapterJobTest#killedAnywhereItGoesOnWithTheNextPage"
+    },
+    {
+      "id": "M11.job",
+      "story": "A chapter as a job with checkpoints for every page",
+      "check": "ci:ChapterJobTest"
+    },
+    {
+      "id": "M11.record",
+      "story": "Page results saved as compact JSON",
+      "check": "ci:PageRecordTest"
+    },
+    {
+      "id": "M11.real-chapter",
+      "story": "The whole job with the real models",
+      "check": "ci:RealChapterTest"
+    },
+    {
+      "id": "M11.runner",
+      "story": "One chapter after the other, with every way to stop",
+      "check": "ci:QueueRunnerTest"
+    },
+    {
+      "id": "M11.rules",
+      "story": "Pause when hot or on a low battery; charging and Wi-Fi only",
+      "check": "ci:QueueRulesTest + QueueRunnerTest"
+    },
+    {
+      "id": "M11.auto",
+      "story": "Auto-translate new downloads, for all series or one",
+      "check": "ci:QueueStoreTest"
+    },
+    {
+      "id": "M11.background",
+      "story": "Foreground service rules and worker conditions",
+      "check": "ci:QueueWorkTest"
+    },
+    {
+      "id": "M11.ui.queue",
+      "story": "Queue tab: running, waiting, failed with reason and retry, finished",
+      "check": "ci:QueueScreenTest"
+    },
+    {
+      "id": "M11.ui.translate",
+      "story": "Translate on the Series screen, with a message when the folder can not be written",
+      "check": "ci:LibraryScreenTest#translateAnswers + autoTranslateIsChosenPerSeries"
+    },
+    {
+      "id": "M11.ui.background",
+      "story": "Settings > Background",
+      "check": "ci:BackgroundScreenTest"
+    },
+    {
+      "id": "M11.screens.matrix",
+      "story": "Screenshots of every new screen",
+      "check": "ci:ScreenshotMatrixTest (90 renders)"
+    },
+    {
+      "id": "M11.ci.emulator",
+      "story": "The service on Android 12 and 16",
+      "check": "ci:QueueDeviceTest"
+    },
+    {
+      "id": "M11.checker.m11",
+      "story": "The checker tests its own M11 checks",
+      "check": "ci:FakeDevice.Tests.ps1 runs 1, 1l, 1p and 2"
+    },
+    {
+      "id": "M11.device.service",
+      "story": "A chapter worked off by the foreground service",
+      "check": "instrumented:QueueDeviceTest#aTheServiceFinishesAChapter",
+      "device": true
+    },
+    {
+      "id": "M11.device.auto",
+      "story": "WorkManager finds a new download",
+      "check": "instrumented:QueueDeviceTest#bNewDownloadsGoIntoTheQueue",
+      "device": true
+    },
+    {
+      "id": "M11.device.chapter-20",
+      "story": "AC: a 20-page job end to end",
+      "check": "instrumented:QueueDeviceTest#cTwentyPagesFromStartToEnd",
+      "device": true,
+      "expect": {
+        "minTexts": 100,
+        "maxKeptPages": 2,
+        "maxPeakMb": 5000
+      }
+    },
+    {
+      "id": "M11.device.kill",
+      "story": "AC: killing the app mid-chapter resumes from the last finished page",
+      "check": "instrumented:QueueKillDeviceTest (two steps, the process is killed in between)",
+      "device": true,
+      "expect": {
+        "pagesMadeAgain": 0
+      }
+    },
+    {
+      "id": "M11.device.user-library",
+      "story": "Your own library and queue are put back after the tests",
+      "check": "instrumented:QueueKillDeviceTest#cTheUsersLibraryIsBack",
+      "device": true
+    },
+    {
+      "id": "M11.app.screens",
+      "story": "Queue screenshots and the first pages the app made by itself",
+      "check": "evidence:M11-*.png, M11-page-*.jpg",
+      "device": true
+    }
+  ]
+}

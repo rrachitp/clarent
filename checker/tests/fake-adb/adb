@@ -15,6 +15,7 @@
 #      FAKE_INPAINT_BAD=1 (M09: lettering left on artwork, model memory not given back),
 #      FAKE_EXPORT_BAD=1 (M10: the 60-page chapter needs too much memory, the text removal model keeps memory every round, and a
 #      half-written file stays in Mihon's local folder), FAKE_MIHON_UI=1 (M10: Mihon's screens can't be followed),
+#      FAKE_KILL_REDO=1 (M11: pages are made again after the app was killed), FAKE_QUEUE_BAD=1 (M11: the 20-page chapter fails),
 #      FAKE_LLM_DIES=<dir> (M08: the app dies during the first run of the model test; the state file lives in <dir>)
 if [ "$1" = "-s" ]; then shift 2; fi
 cmd="$1"; shift
@@ -70,7 +71,16 @@ case "$cmd" in
         echo "M07-offline.png"; echo "M07-translation.png"; echo "M07-key.json"; echo "M07-ocr-perf.json"
         echo "M09-pipeline.png"; echo "M09-overlay-result.png"; echo "M09-overlay-cleaned.png"; echo "M09-fast.json"; echo "M09-best.json"
         echo "M10-fonts.png"; echo "M10-sound-effects.png"; echo "M10-overlay-english.png"; for n in ja-tone ja-scan zh-colour zh-strip; do echo "M10-page-$n.jpg"; done; echo "M10-chapter.json"
+        if [ "$FAKE_NO_LLM" != "1" ]; then echo "M11-queue-running.png"; echo "M11-queue-done.png"; for n in 1 2 3 4; do echo "M11-page-$n.jpg"; done; echo "M11-chapter.json"; fi
         echo "M08-route.png"; echo "M08-device.png"; echo "M08-llm.json" ;;
+      "cat /sdcard/Android/data/"*"/M11-service.json") echo '{"pages":20,"finishMs":9200}' ;;
+      "cat /sdcard/Android/data/"*"/M11-chapter.json")
+        if [ "$FAKE_NO_LLM" = "1" ]; then echo "cat: No such file or directory"; exit 1; fi
+        if [ "$FAKE_QUEUE_BAD" = "1" ]; then kept=11; else kept=0; fi
+        echo "{\"pages\":20,\"texts\":190,\"kept\":$kept,\"ms\":184000,\"readMs\":26000,\"translateMs\":146000,\"finishMs\":9800,\"saveMs\":420,\"startMb\":150.2,\"peakMb\":3120.5,\"thermal\":1}" ;;
+      "cat /sdcard/Android/data/"*"/M11-kill.json")
+        if [ "$FAKE_KILL_REDO" = "1" ]; then k=0; r=20; else k=6; r=0; fi
+        echo "{\"pages\":20,\"finishedBefore\":6,\"stateBefore\":\"RUNNING\",\"readAgain\":$r,\"finishedKept\":$k,\"ms\":8300,\"reason\":\"signal 9, PSS 210 MB\"}" ;;
       "cat /sdcard/Android/data/"*"/M10-inpaint-memory.json")
         if [ "$FAKE_EXPORT_BAD" = "1" ]; then echo '{"rounds":4,"startMb":128.0,"peakMb":1120.5,"afterMb":[410.0,690.2,970.9,1251.3],"growthMb":841.3,"keptMb":1123.3}'
         else echo '{"rounds":4,"startMb":128.0,"peakMb":980.5,"afterMb":[171.0,172.2,171.9,172.3],"growthMb":1.3,"keptMb":44.3}'; fi ;;
@@ -162,6 +172,11 @@ case "$cmd" in
           *InpaintDeviceTest) tests="fastSettingOnTheFixturePages bestSettingOnTheFixturePages theModelOnXnnpackAndOnTheCpu theQualityIsChosenAndSaved overlayRemovesTheTextOfTheSamplePage" ;;
           *InpaintMemoryDeviceTest) tests="aMemoryComesBackAndDoesNotGrow bThreadsCompared" ;;
           *TypesetDeviceTest) tests="fixturePagesAreFinished aSixtyPageChapterStaysWithinTheMemoryBudget letteringIsChosenAndSaved overlaySetsTheEnglishOnTheSamplePage" ;;
+          *QueueDeviceTest) tests="aTheServiceFinishesAChapter bNewDownloadsGoIntoTheQueue cTwentyPagesFromStartToEnd" ;;
+          *QueueKillDeviceTest#aTheAppIsKilledInTheMiddle)
+            printf 'INSTRUMENTATION_STATUS: class=%s\nINSTRUMENTATION_STATUS: test=aTheAppIsKilledInTheMiddle\nINSTRUMENTATION_STATUS_CODE: 1\nINSTRUMENTATION_RESULT: shortMsg=Process crashed.\nINSTRUMENTATION_CODE: 0\n' "$cls"
+            exit 0 ;;
+          *QueueKillDeviceTest#*) tests="${cls#*#}" ;;
           *MihonExportDeviceTest#*) tests="${cls#*#}" ;;
           *) tests="" ;;
         esac
@@ -180,7 +195,9 @@ case "$cmd" in
             why='no Gemini key saved in the app'
             if [ "$FAKE_CLOUD" = "broke" ]; then why='no key can translate right now: key 1 PAYMENT_NEEDED, key 2 QUOTA_USED_UP'; fi
             printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: %s\nINSTRUMENTATION_STATUS_CODE: -4\n' "$why"
-          elif [ "$t" = "theModelTranslatesTheEvaluationSetOnThePhone" ] && [ "$FAKE_NO_LLM" = "1" ]; then
+          elif [ "$t" = "cTwentyPagesFromStartToEnd" ] && [ "$FAKE_QUEUE_BAD" = "1" ]; then
+            printf 'INSTRUMENTATION_STATUS: stack=com.google.common.truth.AssertionErrorWithFacts: pages without a complete translation\nINSTRUMENTATION_STATUS_CODE: -2\n'
+          elif { [ "$t" = "theModelTranslatesTheEvaluationSetOnThePhone" ] || [ "$t" = "cTwentyPagesFromStartToEnd" ]; } && [ "$FAKE_NO_LLM" = "1" ]; then
             printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: no translation model on the phone\nINSTRUMENTATION_STATUS_CODE: -4\n'
           elif [ "$t" = "geminiTranslatesTheSameEvaluationSet" ] && { [[ "$s" != *"-e mtlCloud true"* ]] || [ "$FAKE_CLOUD" != "1" ]; }; then
             why='no Gemini key saved in the app'; if [ "$FAKE_CLOUD" = "broke" ]; then why='Google: ja-glossary SERVER HTTP 503 service_unavailable'; fi

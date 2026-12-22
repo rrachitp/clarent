@@ -44,6 +44,8 @@ data class ModelSpec(
     val source: String?,
     /** Measured to be faster on the plain CPU provider than on XNNPACK: automatic choice then skips XNNPACK. */
     val fasterOnCpu: Boolean = false,
+    /** Processor threads that were measured to be fastest for this model; null: the runtime's usual number. */
+    val threads: Int? = null,
     /** Language models: where the file can run, first choice first. */
     val backends: List<Accelerator> = emptyList(),
 ) {
@@ -157,6 +159,7 @@ object ModelManifestParser {
         if (e.licence.isBlank()) bad("licence missing")
         if (e.minRamMb !in 256..65_536) bad("minRamMb out of range")
         if (e.memoryMb !in 1..32_768) bad("memoryMb out of range")
+        if (e.threads != null && e.threads !in 1..16) bad("threads out of range")
         val licenceUrl = e.licenceUrl?.replace(REPO_RAW, repoRaw.trimEnd('/'))
         if (licenceUrl != null && !licenceUrl.startsWith("https://")) bad("licenceUrl must be https://")
         val unknown = e.backends.filter { it !in BACKENDS }
@@ -178,6 +181,7 @@ object ModelManifestParser {
             memoryMb = e.memoryMb,
             source = e.source?.trim()?.takeIf { it.isNotEmpty() },
             fasterOnCpu = e.fasterOnCpu,
+            threads = e.threads,
             backends = if (e.format == LITERTLM) backends else emptyList(),
         )
     }
@@ -204,6 +208,7 @@ object ModelManifestParser {
         val memoryMb: Int,
         val source: String? = null,
         val fasterOnCpu: Boolean = false,
+        val threads: Int? = null,
         val backends: List<String> = emptyList(),
     )
 }

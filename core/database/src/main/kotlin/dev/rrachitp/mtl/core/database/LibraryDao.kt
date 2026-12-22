@@ -21,6 +21,15 @@ interface LibraryDao {
     @Query("SELECT * FROM series_settings")
     fun observeSettings(): Flow<List<SeriesSettingsEntity>>
 
+    @Query("SELECT * FROM series_settings WHERE sourceDir = :sourceDir AND seriesDir = :seriesDir")
+    suspend fun settings(
+        sourceDir: String,
+        seriesDir: String,
+    ): SeriesSettingsEntity?
+
+    @Query("SELECT * FROM series_settings")
+    suspend fun allSettings(): List<SeriesSettingsEntity>
+
     @Query("SELECT * FROM series WHERE id = :id")
     suspend fun seriesById(id: Long): SeriesEntity?
 
@@ -81,9 +90,38 @@ interface JobDao {
     @Update
     suspend fun update(job: JobEntity)
 
-    @Query("SELECT * FROM jobs WHERE state IN ('QUEUED', 'RUNNING', 'PAUSED') ORDER BY createdAt")
-    fun observeActive(): Flow<List<JobEntity>>
+    @Query("SELECT * FROM jobs WHERE id = :id")
+    suspend fun byId(id: Long): JobEntity?
 
-    @Query("SELECT * FROM jobs WHERE chapterId = :chapterId ORDER BY createdAt DESC LIMIT 1")
-    suspend fun latestFor(chapterId: Long): JobEntity?
+    @Query("SELECT * FROM jobs WHERE chapterId = :chapterId")
+    suspend fun forChapter(chapterId: Long): JobEntity?
+
+    @Query("SELECT * FROM jobs")
+    suspend fun all(): List<JobEntity>
+
+    /** What the Queue shows, in the order in which it is worked off: what the user asked for goes first. */
+    @Query(
+        "SELECT jobs.*, chapters.title AS chapterTitle, series.id AS seriesId, series.title AS seriesTitle FROM jobs " +
+            "JOIN chapters ON chapters.id = jobs.chapterId JOIN series ON series.id = chapters.seriesId WHERE jobs.state != 'DISMISSED' " +
+            "ORDER BY CASE jobs.origin WHEN 'USER' THEN 0 ELSE 1 END, jobs.createdAt, jobs.id",
+    )
+    fun observe(): Flow<List<JobRow>>
+
+    @Query("SELECT * FROM jobs WHERE state = 'QUEUED' ORDER BY CASE origin WHEN 'USER' THEN 0 ELSE 1 END, createdAt, id")
+    suspend fun queued(): List<JobEntity>
+
+    @Query("SELECT * FROM page_work WHERE chapterId = :chapterId ORDER BY pageIndex")
+    suspend fun pageWork(chapterId: Long): List<PageWorkEntity>
+
+    @Upsert
+    suspend fun savePage(page: PageWorkEntity)
+
+    @Query("DELETE FROM page_work WHERE chapterId = :chapterId")
+    suspend fun deletePageWork(chapterId: Long)
+
+    @Query("UPDATE page_work SET texts = NULL, picture = NULL WHERE chapterId = :chapterId")
+    suspend fun forgetTranslation(chapterId: Long)
+
+    @Query("UPDATE page_work SET picture = NULL WHERE chapterId = :chapterId")
+    suspend fun forgetPictures(chapterId: Long)
 }

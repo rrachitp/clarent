@@ -41,9 +41,11 @@ import org.junit.After
 import org.junit.AfterClass
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
@@ -58,6 +60,8 @@ import kotlin.math.min
  * whole path (detect, read, remove) on the overlay. Emulators do one page: they have no fast processor.
  */
 @RunWith(AndroidJUnit4::class)
+// "bestSetting…" first: its memory is only comparable if nothing else has loaded a model in this process (M11.fix.inpaint-order).
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class InpaintDeviceTest {
     @get:Rule(order = 0)
     val folder = DeviceTestSupport.FolderSettingsRule(onboardingDone = true)

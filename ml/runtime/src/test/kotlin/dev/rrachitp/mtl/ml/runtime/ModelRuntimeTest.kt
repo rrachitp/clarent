@@ -32,6 +32,7 @@ class ModelRuntimeTest {
         var opened = 0
         var closed = 0
         val tried = mutableListOf<Accelerator>()
+        val usedThreads = mutableListOf<Int>()
         override val version = "fake"
 
         override fun open(
@@ -40,6 +41,7 @@ class ModelRuntimeTest {
             threads: Int,
         ): EngineSession {
             tried += accelerator
+            usedThreads += threads
             if (accelerator in failing) throw EngineException("${accelerator.name}: unsupported op")
             opened++
             return object : EngineSession {
@@ -94,6 +96,23 @@ class ModelRuntimeTest {
         val engine = FakeEngine()
         (ModelRuntime(engine, roomy).open(s, installed, AcceleratorPreference.CPU_ONLY) as OpenResult.Opened).session.close()
         assertThat(engine.tried).containsExactly(Accelerator.CPU)
+    }
+
+    /** M11.fix.inpaint-threads: the number measured to be best for a model, but never every processor of a small phone. */
+    @Test
+    fun aModelCanAskForItsNumberOfThreads() {
+        val engine = FakeEngine()
+
+        fun open(
+            cores: Int,
+            wish: Int?,
+            forced: Int? = null,
+        ) = (ModelRuntime(engine, roomy, threads = 4, cores = cores).open(s.copy(threads = wish), installed, threads = forced) as OpenResult.Opened).session.close()
+        open(8, 6)
+        open(4, 6)
+        open(8, null)
+        open(8, 6, forced = 2)
+        assertThat(engine.usedThreads).containsExactly(6, 2, 4, 2).inOrder()
     }
 
     @Test

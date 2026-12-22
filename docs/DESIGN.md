@@ -78,11 +78,11 @@ clarent/
 │   ├── api/                      # plain Kotlin: TranslationProvider, chain, prompt, answer check, batches
 │   ├── gemini/                   # Gemini provider + model list
 │   └── ondevice/                 # LiteRT-LM: backends, memory, loading and unloading, OnDeviceProvider
-├── pipeline/                     # puts the stages together: PageScript, PageFinisher (M10); chapters as jobs (M11)
+├── pipeline/                     # puts the stages together: PageScript, PageFinisher (M10); ChapterJob and the queue (M11)
 ├── feature/
 │   ├── onboarding/  library/ (Library + Series)  models/ (Settings > Storage)  devtools/ (Settings > Advanced, detection overlay)
 │   ├── translation/ (Settings > Translation)
-│   ├── queue/  review/  glossary/  settings/  more/  quick/
+│   ├── queue/ (Queue tab)  review/  glossary/  settings/  more/  quick/
 ├── benchmark/                    # macrobenchmarks, baseline profile generator
 ├── checker/                      # PowerShell output checker (TESTING.md)
 ├── models/                       # small model files served from the repo (self-test); list in ml/runtime assets
@@ -130,7 +130,7 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
 ### 4.2 Pipeline
 `Page → Detect → OCR → Group/Order → Translate (page batch) → Mask → Inpaint → Typeset → Encode → CBZ`
 - Each stage is a pure-ish function with typed input/output and its own tests and timings.
-- Checkpoints per page in Room (stage results stored as compact JSON), so a killed job resumes.
+- Checkpoints per page in Room (stage results stored as compact JSON), so a killed job resumes (4.11).
 - Models are loaded per stage and released when the stage finishes, unless the memory budget allows keeping them.
 - Every stage logs timing + memory at DEBUG; the checker collects them.
 
@@ -254,6 +254,18 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
 - **`PageFinisher`** (`:pipeline`): text removal → lettering → picture into a `PageSink`, after asking the memory budget. `PageScript`
   says which texts are translated and removed, and builds the translator's page with length hints.
 
+### 4.11 Queue and background work (built in M11, ADR 0015)
+- **`ChapterJob`** (`:pipeline`): read all pages → translate them together → make all pictures → write the archive. After every page
+  `QueueStore` (`:core:data`) saves the result (`page_work`) and the job's progress in one transaction. `PageStages` is the work that needs
+  models, `PageRecord` what is kept of a page (also for M12), `TranslationVerdict` what a refused request means for the chapter.
+- **`QueueRunner`** takes one job after the other, asks `QueueRules` (`:core:model`: heat, battery, charging, Wi-Fi) between pages, and
+  returns why it stopped. It is hosted by `TranslationService` (foreground, started on screen) or `QueueWorker` (WorkManager);
+  `QueueScheduler` chooses and schedules what is left.
+- **`TranslationQueue`** (interface in `:core:data`) is all that features see: jobs, why nothing runs, translate, cancel, retry.
+- **Job states:** QUEUED, RUNNING, FAILED, DONE, DISMISSED (cancelled or cleared: hidden, and never taken by auto-translate).
+- **Auto-translate:** `NewDownloadsWorker` about every hour and every scan in the app; `AutoTranslateRules` decides what is new.
+- Finished pictures wait in `no_backup/jobs/<chapter>/` and are removed when the chapter is written or nobody needs them.
+
 ## 5. UI design (Mihon-inspired)
 
 Inspired by Mihon's look and SpotiFLAC's settings; **no code or assets copied** (Mihon is Apache-2.0; if any
@@ -262,7 +274,7 @@ snippet is ever adapted, keep its licence notice and record it in an ADR).
 **Navigation (bottom bar on phones, rail on tablets/unfolded foldables):**
 - **Library:** cover grid like Mihon (compact / comfortable / list), badges for translated (primary) and
   untranslated (tertiary) chapter counts, search in the top bar, sort/filter bottom sheet, per-series progress ring while translating.
-- **Queue:** like Mihon's Updates/Downloads: grouped by series, progress bars, swipe to cancel, retry on failures.
+- **Queue:** running, waiting, failed, finished (M11). Progress bars, a cancel button on every row, the reason and the way out on failures.
 - **Glossary:** all series' glossaries, search.
 - **More:** Mihon-style header with app icon, then rows: Offline mode switch, Statistics, Settings, Logs, Help, About.
 

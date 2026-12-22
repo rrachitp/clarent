@@ -1,6 +1,11 @@
 package dev.rrachitp.mtl.feature.library
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -23,15 +29,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -39,6 +49,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.rrachitp.mtl.core.designsystem.component.BadgeRow
@@ -49,7 +60,11 @@ import dev.rrachitp.mtl.core.designsystem.component.MtlSnackbarHost
 import dev.rrachitp.mtl.core.designsystem.component.MtlTopAppBar
 import dev.rrachitp.mtl.core.designsystem.component.allowTruncation
 import dev.rrachitp.mtl.core.designsystem.theme.Tokens
+import dev.rrachitp.mtl.core.model.AutoTranslateChoice
+import dev.rrachitp.mtl.core.model.JobProblem
+import dev.rrachitp.mtl.core.model.JobState
 import dev.rrachitp.mtl.core.model.LibraryChapter
+import dev.rrachitp.mtl.core.model.QueueJob
 import dev.rrachitp.mtl.core.model.ReadingChoice
 import kotlinx.coroutines.launch
 import dev.rrachitp.mtl.core.designsystem.R as DsR
@@ -58,9 +73,14 @@ import dev.rrachitp.mtl.core.designsystem.R as DsR
 fun SeriesRoute(
     seriesId: Long,
     onBack: () -> Unit,
+    onChooseFolder: () -> Unit,
+    onOpenStorage: () -> Unit,
     viewModel: SeriesViewModel = hiltViewModel<SeriesViewModel, SeriesViewModel.Factory>(key = "series-$seriesId") { it.create(seriesId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // Only for the progress in the notification: the chapters are translated either way.
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     SeriesScreen(
         state = state,
         onBack = onBack,
@@ -69,12 +89,22 @@ fun SeriesRoute(
         onInvert = viewModel::invert,
         onClear = viewModel::clear,
         onReading = viewModel::setReading,
+        onAutoTranslate = viewModel::setAutoTranslate,
+        onTranslate = {
+            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            viewModel.translate()
+        },
+        onNoticeSeen = viewModel::noticeSeen,
+        onChooseFolder = onChooseFolder,
+        onOpenStorage = onOpenStorage,
     )
 }
 
 /**
  * One series: header with source, language and counts, then its chapters. Long-press starts multi-select (as in
- * Mihon); tapping then toggles chapters. The Translate action is wired to the queue in M11.
+ * Mihon); tapping then toggles chapters, and Translate puts them into the queue (M11).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -87,12 +117,29 @@ fun SeriesScreen(
     onClear: () -> Unit,
     onReading: (ReadingChoice) -> Unit,
     modifier: Modifier = Modifier,
+    onAutoTranslate: (AutoTranslateChoice) -> Unit = {},
+    onTranslate: () -> Unit = {},
+    onNoticeSeen: () -> Unit = {},
+    onChooseFolder: () -> Unit = {},
+    onOpenStorage: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val laterMessage = stringResource(R.string.series_translate_later, state.selected.size)
     val openLater = stringResource(R.string.series_open_later)
     BackHandler(enabled = state.selecting) { onClear() }
+    when (val n = state.notice) {
+        null -> Unit
+
+        is SeriesNotice.Added -> {
+            val message = pluralStringResource(R.plurals.series_added, n.chapters, n.chapters)
+            LaunchedEffect(n) {
+                snackbar.showSnackbar(message)
+                onNoticeSeen()
+            }
+        }
+
+        is SeriesNotice.Cant -> CantTranslate(n.problem, onNoticeSeen, onChooseFolder, onOpenStorage)
+    }
     Scaffold(
         modifier = modifier.testTag("screen_series"),
         snackbarHost = { MtlSnackbarHost(snackbar) },
@@ -122,7 +169,7 @@ fun SeriesScreen(
             if (state.selecting) {
                 BottomAppBar {
                     Button(
-                        onClick = { scope.launch { snackbar.showSnackbar(laterMessage) } },
+                        onClick = onTranslate,
                         modifier = Modifier.padding(horizontal = Tokens.spacing.l).testTag("series_translate"),
                     ) {
                         Icon(painterResource(DsR.drawable.ic_ms_translate), null)
@@ -150,11 +197,12 @@ fun SeriesScreen(
                         Text(stringResource(R.string.series_counts, series.translatedCount, series.untranslatedCount), style = MaterialTheme.typography.bodyMedium)
                     }
                     ReadingRow(series, onReading)
+                    AutoTranslateRow(series.autoTranslate, onAutoTranslate)
                     HorizontalDivider()
                 }
             }
             items(state.chapters, key = { it.id }) { c ->
-                ChapterRow(c, state.selecting, c.id in state.selected, onToggle, onOpen = { scope.launch { snackbar.showSnackbar(openLater) } })
+                ChapterRow(c, state.selecting, c.id in state.selected, state.jobs[c.id], onToggle, onOpen = { scope.launch { snackbar.showSnackbar(openLater) } })
             }
         }
     }
@@ -166,6 +214,7 @@ private fun ChapterRow(
     chapter: LibraryChapter,
     selecting: Boolean,
     selected: Boolean,
+    job: QueueJob?,
     onToggle: (LibraryChapter) -> Unit,
     onOpen: () -> Unit,
 ) {
@@ -204,6 +253,18 @@ private fun ChapterRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = if (chapter.rejection != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (job != null) {
+                Text(
+                    when (job.state) {
+                        JobState.RUNNING -> stringResource(R.string.series_job_running, ((job.progress ?: 0f) * 100).toInt())
+                        JobState.FAILED -> stringResource(R.string.series_job_failed)
+                        else -> stringResource(R.string.series_job_waiting)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (job.state == JobState.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag("chapter_job_${chapter.id}"),
+                )
+            }
         }
         val badge =
             when {
@@ -213,4 +274,31 @@ private fun ChapterRow(
             }
         if (badge != null) BadgeRow(listOf(badge))
     }
+}
+
+/** What has to be put right before anything can be translated, with the way there. */
+@Composable
+private fun CantTranslate(
+    problem: JobProblem,
+    onClose: () -> Unit,
+    onChooseFolder: () -> Unit,
+    onOpenStorage: () -> Unit,
+) {
+    val folder = problem == JobProblem.NO_WRITE_ACCESS
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.series_cant_title)) },
+        text = { Text(stringResource(if (folder) R.string.series_cant_write else R.string.series_cant_models)) },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onClose()
+                    if (folder) onChooseFolder() else onOpenStorage()
+                },
+                modifier = Modifier.testTag("series_fix"),
+            ) { Text(stringResource(if (folder) R.string.series_fix_folder else R.string.series_fix_models)) }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.series_not_now)) } },
+        modifier = Modifier.testTag("series_cant"),
+    )
 }

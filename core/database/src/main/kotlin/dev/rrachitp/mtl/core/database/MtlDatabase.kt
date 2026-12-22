@@ -15,14 +15,14 @@ import kotlinx.coroutines.Dispatchers
  * [Migrations.ALL] (or an AutoMigration), keep the new exported schema in `core/database/schemas/` and extend
  * DatabaseMigrationTest. SchemaGuardTest fails if any of this is missing (ADR 0007).
  */
-@Database(entities = [SeriesEntity::class, SeriesSettingsEntity::class, ChapterEntity::class, PageEntity::class, JobEntity::class], version = MtlDatabase.VERSION, exportSchema = true)
+@Database(entities = [SeriesEntity::class, SeriesSettingsEntity::class, ChapterEntity::class, PageEntity::class, JobEntity::class, PageWorkEntity::class], version = MtlDatabase.VERSION, exportSchema = true)
 abstract class MtlDatabase : RoomDatabase() {
     abstract fun library(): LibraryDao
 
     abstract fun jobs(): JobDao
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
         const val FILE_NAME = "library.db"
 
         fun build(
@@ -59,5 +59,33 @@ object Migrations {
             }
         }
 
-    val ALL: Array<Migration> = arrayOf(V1_TO_V2)
+    /** M11: the queue. Nothing ever wrote to the first version of `jobs`, so the table is made anew. */
+    private val V2_TO_V3 =
+        object : Migration(2, 3) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                for (
+                sql in
+                listOf(
+                    "ALTER TABLE `series_settings` ADD COLUMN `autoTranslate` TEXT NOT NULL DEFAULT 'DEFAULT'",
+                    "ALTER TABLE `series_settings` ADD COLUMN `autoSince` INTEGER NOT NULL DEFAULT 0",
+                    "ALTER TABLE `chapters` ADD COLUMN `firstSeen` INTEGER NOT NULL DEFAULT 0",
+                    "DROP TABLE `jobs`",
+                    "CREATE TABLE IF NOT EXISTS `jobs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `chapterId` INTEGER NOT NULL, `state` TEXT NOT NULL, " +
+                        "`origin` TEXT NOT NULL, `stage` TEXT, `pagesDone` INTEGER NOT NULL, `pagesTotal` INTEGER NOT NULL, `problem` TEXT, `detail` TEXT, " +
+                        "`notBefore` INTEGER NOT NULL, `attempts` INTEGER NOT NULL, `crashes` INTEGER NOT NULL, `source` TEXT NOT NULL, `summary` TEXT, " +
+                        "`pagesKept` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`chapterId`) REFERENCES `chapters`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_jobs_chapterId` ON `jobs` (`chapterId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_jobs_state` ON `jobs` (`state`)",
+                    "CREATE TABLE IF NOT EXISTS `page_work` (`chapterId` INTEGER NOT NULL, `pageIndex` INTEGER NOT NULL, `read` TEXT, `texts` TEXT, " +
+                        "`picture` TEXT, PRIMARY KEY(`chapterId`, `pageIndex`), " +
+                        "FOREIGN KEY(`chapterId`) REFERENCES `chapters`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                )
+                ) {
+                    connection.execSQL(sql)
+                }
+            }
+        }
+
+    val ALL: Array<Migration> = arrayOf(V1_TO_V2, V2_TO_V3)
 }

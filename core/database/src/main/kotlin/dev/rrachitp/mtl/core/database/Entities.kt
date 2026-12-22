@@ -1,6 +1,7 @@
 package dev.rrachitp.mtl.core.database
 
 import androidx.room3.ColumnInfo
+import androidx.room3.Embedded
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
@@ -44,6 +45,12 @@ data class SeriesSettingsEntity(
     val seriesDir: String,
     /** A ReadingChoice name. */
     val readingChoice: String,
+    /** An AutoTranslateChoice name (M11). */
+    @ColumnInfo(defaultValue = "DEFAULT")
+    val autoTranslate: String = "DEFAULT",
+    /** When auto-translate was switched on for this series: only chapters downloaded later are taken. */
+    @ColumnInfo(defaultValue = "0")
+    val autoSince: Long = 0,
 )
 
 /** One chapter: a CBZ file or an image folder inside its series folder. */
@@ -71,6 +78,9 @@ data class ChapterEntity(
     /** Why the chapter was refused (unsafe or broken archive), or null. */
     val rejection: String?,
     val translated: Boolean,
+    /** When a scan first saw the chapter (M11); 0 for chapters known before that was recorded. */
+    @ColumnInfo(defaultValue = "0")
+    val firstSeen: Long = 0,
 )
 
 /** One page of a chapter. Width and height are filled in when the pipeline first checks the page (M05+). */
@@ -88,24 +98,73 @@ data class PageEntity(
     val height: Int? = null,
 )
 
-/** Translation job state for a chapter (the queue arrives in M11; the table exists now so its schema is migrated). */
+/**
+ * The translation of a chapter as a job (M11). One row per chapter: translating it again starts the same row anew. A row the user
+ * cancelled or cleared stays as DISMISSED, so auto-translate leaves the chapter alone.
+ */
 @Entity(
     tableName = "jobs",
     foreignKeys = [ForeignKey(entity = ChapterEntity::class, parentColumns = ["id"], childColumns = ["chapterId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index(value = ["chapterId"]), Index(value = ["state"])],
+    indices = [Index(value = ["chapterId"], unique = true), Index(value = ["state"])],
 )
 data class JobEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val chapterId: Long,
-    /** QUEUED, RUNNING, PAUSED, DONE, FAILED or CANCELLED. */
+    /** A JobState name. */
     val state: String,
-    /** Pipeline stage of the last checkpoint (DESIGN.md §4.2), or null before the first page. */
-    val stage: String?,
-    val pagesDone: Int,
-    val pagesTotal: Int,
-    val error: String?,
+    /** A JobOrigin name. */
+    val origin: String,
+    /** A JobStage name, or null before the first page. */
+    val stage: String? = null,
+    /** Pages finished in [stage]. */
+    val pagesDone: Int = 0,
+    val pagesTotal: Int = 0,
+    /** A JobProblem name: why it failed, or what a waiting job waits for. */
+    val problem: String? = null,
+    /** A short technical addition to [problem]; never page text. */
+    val detail: String? = null,
+    /** A waiting job is not started before this time. */
+    val notBefore: Long = 0,
+    /** Tries that ended in [problem] since the user last asked for it. */
+    val attempts: Int = 0,
+    /** Starts that ended with the death of the app, without a page finished in between. */
+    val crashes: Int = 0,
+    /** Size and time of the original file the saved pages belong to. */
+    val source: String = "",
+    /** The story so far, for the next request to the translator. */
+    val summary: String? = null,
+    /** Pages that kept their original text because no engine could translate them. */
+    val pagesKept: Int = 0,
     val createdAt: Long,
     val updatedAt: Long,
+)
+
+/**
+ * What is done for one page (M11): each stage's result, so a job goes on after the app was killed where it stopped. Kept after the
+ * chapter is finished, for the review editor (M12). [read] and [texts] are JSON written by `:pipeline`.
+ */
+@Entity(
+    tableName = "page_work",
+    primaryKeys = ["chapterId", "pageIndex"],
+    foreignKeys = [ForeignKey(entity = ChapterEntity::class, parentColumns = ["id"], childColumns = ["chapterId"], onDelete = ForeignKey.CASCADE)],
+)
+data class PageWorkEntity(
+    val chapterId: Long,
+    val pageIndex: Int,
+    /** Bubbles and text found on the page. */
+    val read: String? = null,
+    /** The English for each text. */
+    val texts: String? = null,
+    /** Names of the finished pictures in the job's folder, and the settings they were made with. */
+    val picture: String? = null,
+)
+
+/** A job with the names the Queue shows. */
+data class JobRow(
+    @Embedded val job: JobEntity,
+    val chapterTitle: String,
+    val seriesId: Long,
+    val seriesTitle: String,
 )
 
 /** A page name with its chapter (bulk load for the scan cache). */

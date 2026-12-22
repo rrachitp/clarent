@@ -74,8 +74,24 @@
     <string name="series_invert">Invert selection</string>
     <string name="series_clear_selection">Clear selection</string>
     <string name="series_translate">Translate</string>
-    <string name="series_translate_later">Translating chapters arrives in a later update. Selected: %1$d.</string>
-    <string name="series_open_later">Opening and translating a chapter arrives in a later update. Long-press to select chapters.</string>
+    <plurals name="series_added">
+        <item quantity="one">%d chapter is in the queue.</item>
+        <item quantity="other">%d chapters are in the queue.</item>
+    </plurals>
+    <string name="series_cant_title">Not yet</string>
+    <string name="series_cant_write">The app may not write to the Mihon folder, so it can\'t save translations. Choose the folder again and allow access.</string>
+    <string name="series_cant_models">The models that find and read the text are not downloaded yet.</string>
+    <string name="series_fix_folder">Choose folder</string>
+    <string name="series_fix_models">Download models</string>
+    <string name="series_not_now">Not now</string>
+    <string name="series_job_waiting">Waiting in the queue</string>
+    <string name="series_job_running">Translating, %1$d%%</string>
+    <string name="series_job_failed">Could not be translated, see the Queue</string>
+    <string name="auto_title">Auto-translate new chapters</string>
+    <string name="auto_default">As in Settings, Background</string>
+    <string name="auto_on">On for this series</string>
+    <string name="auto_off">Off for this series</string>
+    <string name="series_open_later">Long-press a chapter to select it, then choose Translate. Looking at a chapter here comes in a later update.</string>
     <string name="series_gone">This series is no longer in the Mihon folder.</string>
     <string name="series_header">%1$s · %2$s</string>
     <string name="series_counts">%1$d translated · %2$d not translated</string>

@@ -196,5 +196,7 @@ class ModelManifestTest {
         assertThat(models.getValue("ppocr-v6s-manga").fasterOnCpu).isTrue()
         assertThat(models.getValue("lama-manga").fasterOnCpu).isTrue()
         assertThat(models.getValue("selftest-matmul").fasterOnCpu).isFalse()
+        // Only the text removal model was fastest with six (S25, 22 Dec 2026).
+        assertThat(models.filterValues { it.threads != null }.mapValues { it.value.threads }).containsExactly("lama-manga", 6)
     }
 }

@@ -46,7 +46,8 @@ object DeviceTestSupport {
 
     /**
      * Sets the Mihon folder settings for a test (before the activity starts) and restores the user's own values after
-     * it. Only the saved values change: the user's folder permission is never released.
+     * it. Only the saved values change: the user's folder permission is never released. With another folder the library is kept
+     * aside too ([UserState]): the queue and the saved pages in it can't be made again by a scan (M11).
      */
     class FolderSettingsRule(
         private val onboardingDone: Boolean,
@@ -59,15 +60,16 @@ object DeviceTestSupport {
         ): Statement = object : Statement() {
             override fun evaluate() {
                 val settings = librarySettings()
-                val saved = runBlocking { settings.folder.first() }
                 val replace = treeUri
+                UserState.restore()
+                if (replace != null) UserState.save()
+                val saved = runBlocking { settings.folder.first() }
                 runBlocking { settings.updateFolder { it.copy(onboardingDone = onboardingDone, treeUri = if (replace == null) it.treeUri else replace()) } }
                 try {
                     base.evaluate()
                 } finally {
                     runBlocking { settings.updateFolder { saved } }
-                    // A test folder filled the database: rescan the user's own folder so the Library shows it again.
-                    if (replace != null) runBlocking { library().scanNow() }
+                    if (replace != null) UserState.restore()
                 }
             }
         }

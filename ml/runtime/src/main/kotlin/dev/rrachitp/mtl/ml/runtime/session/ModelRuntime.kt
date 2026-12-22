@@ -95,6 +95,7 @@ class ModelRuntime(
     private val budget: MemoryBudget,
     private val threads: Int = defaultThreads(),
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val cores: Int = Runtime.getRuntime().availableProcessors(),
 ) {
     private val nextHandle = AtomicLong(1)
     private val _openSessions = MutableStateFlow<List<SessionInfo>>(emptyList())
@@ -108,7 +109,7 @@ class ModelRuntime(
         spec: ModelSpec,
         model: InstalledModel,
         preference: AcceleratorPreference = AcceleratorPreference.AUTO,
-        /** Null: the runtime's own number. The phone checker compares several (M10). */
+        /** Null: the model's own number, else the runtime's. The phone checker compares several (M10). */
         threads: Int? = null,
     ): OpenResult {
         require(spec.id == model.id) { "spec ${spec.id} != model ${model.id}" }
@@ -119,11 +120,13 @@ class ModelRuntime(
         }
         val reserved = (decision as LoadDecision.Allowed).neededBytes
         val errors = mutableListOf<String>()
+        // Two processors stay free for the app and the system, whatever a model likes best.
+        val number = threads ?: spec.threads?.coerceAtMost((cores - 2).coerceAtLeast(1)) ?: this.threads
         for (acc in if (spec.fasterOnCpu) AcceleratorPreference.CPU_ONLY.chain else preference.chain) {
             val start = clock()
             val session =
                 try {
-                    engine.open(model.file, acc, threads ?: this.threads)
+                    engine.open(model.file, acc, number)
                 } catch (e: EngineException) {
                     Log.w(TAG, "${spec.id}: ${acc.name} failed, trying the next accelerator: ${e.message}")
                     errors += e.message ?: acc.name

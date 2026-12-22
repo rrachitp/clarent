@@ -62,6 +62,7 @@
       "minRamMb": 4096,
       "memoryMb": 850,
       "fasterOnCpu": true,
+      "threads": 6,
       "source": "LaMa fine-tuned on manga (dreMaz/AnimeMangaInpainting, MIT), int8 weights by Liiesl, at Hugging Face revision 51d07e1; repaints artwork behind removed text (ADR 0013)"
     },
     {

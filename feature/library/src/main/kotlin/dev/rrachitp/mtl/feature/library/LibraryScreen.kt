@@ -238,6 +238,7 @@ private fun SeriesGrid(
                 onClick = { onOpenSeries(s.id) },
                 subtitle = s.subtitle(),
                 badges = s.badges(),
+                progress = state.progress[s.id],
                 modifier = Modifier.testTag("library_item_${s.id}"),
                 cover = { m -> SeriesCover(s, m, coverLoader) },
             )

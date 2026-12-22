@@ -12,6 +12,8 @@ import dev.rrachitp.mtl.feature.more.OfflineControl
 import dev.rrachitp.mtl.feature.more.offlineControl
 import dev.rrachitp.mtl.feature.onboarding.MihonFolderRoute
 import dev.rrachitp.mtl.feature.onboarding.onboardingEntries
+import dev.rrachitp.mtl.feature.queue.queueEntries
+import dev.rrachitp.mtl.feature.settings.BackgroundSettingsRoute
 import dev.rrachitp.mtl.feature.settings.PipelineSettingsRoute
 import dev.rrachitp.mtl.feature.translation.TranslationSettingsRoute
 
@@ -24,6 +26,10 @@ interface FeatureScreens {
 
     @Composable
     fun LibrarySettings(onBack: () -> Unit)
+
+    /** Settings > Background: auto-translate, charging, Wi-Fi (M11). */
+    @Composable
+    fun BackgroundSettings(onBack: () -> Unit)
 
     /** Settings > Storage: on-device models and disk use (M04). */
     @Composable
@@ -58,12 +64,16 @@ interface FeatureScreens {
 object HiltFeatureScreens : FeatureScreens {
     override fun EntryProviderScope<NavKey>.featureEntries(navigator: Navigator) {
         libraryEntries(navigator)
+        queueEntries(navigator)
         onboardingEntries(navigator)
         devtoolsEntries(navigator)
     }
 
     @Composable
     override fun LibrarySettings(onBack: () -> Unit) = MihonFolderRoute(onBack = onBack)
+
+    @Composable
+    override fun BackgroundSettings(onBack: () -> Unit) = BackgroundSettingsRoute(onBack = onBack)
 
     @Composable
     override fun StorageSettings(onBack: () -> Unit) = StorageRoute(onBack = onBack)

@@ -51,7 +51,7 @@ try {
     Assert ($r1.Text -match 'mihonScanMs = 2[,.]?350') 'mihonScanMs number recorded'
     Assert ($r1.Text -match '\[PASS\] M03\.app\.screens\s+5 screenshots') 'M03 screenshots pulled'
     Assert ($r1.Text -match 'device: SM-S931B, Android 16 \(API 36\)') 'device info'
-    Assert ($r1.Text -match 'mode: verify M10 \+ regression M01, M02, M03, M04, M05, M06, M07, M08, M09') 'M10 verified, M01-M09 regression-tested'
+    Assert ($r1.Text -match 'mode: verify M11 \+ regression M01, M02, M03, M04, M05, M06, M07, M08, M09, M10') 'M11 verified, M01-M10 regression-tested'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.no-ort-telemetry') 'M04 no ONNX Runtime telemetry provider'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.load-unload-20\s+20 rounds of a 16 MB model on XNNPACK: native heap 24(\.0)? -> 24\.6 MB \(growth 0\.6 MB') 'M04 leak check reported with its numbers'
     Assert ($r1.Text -match 'ortLoadUnloadNativePssGrowthMb = 0[,.]8') 'dumpsys Native Heap growth recorded'
@@ -93,6 +93,9 @@ try {
     Assert ($r1.Text -match '\[PASS\] M10\.device\.pages\s+4 fixture pages with 38 texts' -and $r1.Text -match '\[PASS\] M10\.device\.chapter-60\s+60 pages \(60 pictures, 31[.,]4 MB\).*265[.,]5 MB peak \(\+121[.,]5\)') 'M10 AC: the 60-page chapter with its memory'
     Assert ($r1.Text -match '\[PASS\] M10\.device\.mihon-write\s+"__clarent_test__ \[EN\]" written into local/ \(3 pages.*the adb listing agrees' -and $r1.Text -match '\[PASS\] M10\.device\.mihon-shows\s+Mihon > Browse > Local source shows' -and $r1.Text -match '\[PASS\] M10\.device\.mihon-clean') 'M10 AC: written, seen in Mihon, removed'
     Assert ($r1.Text -match 'inpaintThreads6Ms = 4[.,]?900' -and $r1.Text -match 'exportPeakMb = 265[.,]5' -and $r1.Text -match '\[PASS\] M10\.app\.screens\s+4 finished page pictures and 3 screenshots') 'M10 numbers and pictures'
+    Assert ($r1.Text -match '\[PASS\] M11\.device\.service\s+long press, Translate: 20 prepared pages' -and $r1.Text -match '\[PASS\] M11\.device\.chapter-20\s+20 pages, 190 texts, from Translate to Mihon''s folder in 184 s.*3120[.,]5 MB peak') 'M11 AC: the 20-page chapter with its times and memory'
+    Assert ($r1.Text -match '\[PASS\] M11\.device\.kill\s+app killed after 6 of 20 pages were finished; opened again, it kept 6 finished pages, read 0 again.*signal 9' -and $r1.Text -match '\[PASS\] M11\.device\.user-library' -and $r1.Text -match '\[PASS\] M11\.app\.screens\s+4 pages of the finished chapter and 2 screenshots') 'M11 AC: killed in the middle and gone on; user library back'
+    Assert ($r1.Text -match 'queueFinishMsPerPage = 460' -and $r1.Text -match 'chapterMs = 184[.,]?000') 'M11 numbers recorded'
     Assert ((Protect-TextForTest ('sent AQ.' + ('x' * 40) + ' ok')) -eq 'sent [REDACTED] ok') 'Google authorization keys are redacted'
 
     # 1b) M01.fix.all-skip-not-good: the first real run (2026-12-20 12:54). Phone fine, but gh fails because
@@ -213,11 +216,19 @@ try {
     $env:FAKE_MIHON_UI = ''
     Assert ($r1o.Code -eq 2 -and $r1o.Text -match '\[SKIP\] M10\.device\.mihon-shows\s+no Browse tab found in Mihon' -and $r1o.Text -match '\[PASS\] M10\.device\.mihon-clean') 'Mihon could not be looked into: NOT VERIFIED with the reason, test series removed'
 
+    Assert ($r1l.Text -match '\[SKIP\] M11\.device\.chapter-20\s+no on-device model' -and $r1l.Text -match '\[PASS\] M11\.device\.kill') 'M11 without a language model: the chapter is skipped with the reason, the rest still runs'
+
+    # 1p) M11: after the kill the chapter was completed, but every page was made again. The test may pass; the claim must not.
+    $env:FAKE_KILL_REDO = '1'
+    $r1p = Run-Check 'run1p'
+    $env:FAKE_KILL_REDO = ''
+    Assert ($r1p.Code -eq 1 -and $r1p.Text -match '\[REGRESSION\] M11\.device\.kill .*kept 0 finished pages, read 20 again.*no page is made twice') 'pages made twice after a kill fail the M11 AC'
+
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'
-    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'; $env:FAKE_DETECT_LOW = '1'; $env:FAKE_STRIP_PSS = '780.0'; $env:FAKE_OCR_BAD = '1'; $env:FAKE_OCR_KEEPS = '1'; $env:FAKE_LLM_BAD = '1'; $env:FAKE_INPAINT_BAD = '1'; $env:FAKE_EXPORT_BAD = '1'
+    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'; $env:FAKE_DETECT_LOW = '1'; $env:FAKE_STRIP_PSS = '780.0'; $env:FAKE_OCR_BAD = '1'; $env:FAKE_OCR_KEEPS = '1'; $env:FAKE_LLM_BAD = '1'; $env:FAKE_INPAINT_BAD = '1'; $env:FAKE_EXPORT_BAD = '1'; $env:FAKE_QUEUE_BAD = '1'
     $r2 = Run-Check 'run2'
-    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''; $env:FAKE_DETECT_LOW = ''; $env:FAKE_STRIP_PSS = ''; $env:FAKE_OCR_BAD = ''; $env:FAKE_OCR_KEEPS = ''; $env:FAKE_LLM_BAD = ''; $env:FAKE_INPAINT_BAD = ''; $env:FAKE_EXPORT_BAD = ''
+    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''; $env:FAKE_DETECT_LOW = ''; $env:FAKE_STRIP_PSS = ''; $env:FAKE_OCR_BAD = ''; $env:FAKE_OCR_KEEPS = ''; $env:FAKE_LLM_BAD = ''; $env:FAKE_INPAINT_BAD = ''; $env:FAKE_EXPORT_BAD = ''; $env:FAKE_QUEUE_BAD = ''
     Assert ($r2.Text -match '\[REGRESSION\] M02\.fix\.strictmode') 'StrictMode violation from app code fails M02.fix.strictmode (REGRESSION)'
     Assert ($r2.Text -match 'DiskWriteViolation at dev\.rrachitp\.mtl\.logging\.AppLogging') 'the app frame of the violation is named'
     Assert ($r2.Text -match 'innermost frames first:') 'the failing violation''s stack is in the response file'
@@ -248,6 +259,7 @@ try {
     Assert ($r2.Text -match '\[REGRESSION\] M09\.device\.best .*artwork \(14 texts\): 22[.,]5% of the lettering left.*limits: plain 0\.5% left') 'lettering left on artwork fails the M09 AC with its numbers'
     Assert ($r2.Text -match '\[REGRESSION\] M09\.device\.memory .*limits: 1800 MB peak, 150 MB kept') 'memory the text removal model keeps is a failure'
     Assert ($r2.Text -match '\[REGRESSION\] M10\.device\.chapter-60 .*799[.,]5 MB peak.*growth < 350 MB' -and $r2.Text -match '\[REGRESSION\] M10\.device\.inpaint-memory') 'a chapter that needs too much memory fails the M10 AC with its numbers'
+    Assert ($r2.Text -match '\[REGRESSION\] M11\.device\.chapter-20 .*11 page\(s\) with original text left.*limits: the test passes') 'a chapter that is not translated completely fails the M11 AC with its numbers'
     Assert ($r2.Text -match '\[REGRESSION\] M10\.device\.mihon-write .*old\.tmp') 'a leftover file in Mihon''s folder fails'
 
     # 3) CI #1 (2026-12-20 13:14): latest CI run failed and no green run exists. The response file must show the

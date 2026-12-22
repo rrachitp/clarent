@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_channel_progress">Translation progress</string>
+    <string name="queue_channel_result">Finished translations</string>
+    <string name="queue_notification_title">%1$s · %2$s</string>
+    <string name="queue_notification_waiting">Getting ready to translate</string>
+    <string name="queue_notification_cancel">Cancel</string>
+    <plurals name="queue_notification_more">
+        <item quantity="one">%d more waiting</item>
+        <item quantity="other">%d more waiting</item>
+    </plurals>
+    <string name="queue_status_starting">Starting</string>
+    <string name="queue_status_read">Reading: %1$d of %2$d pages</string>
+    <string name="queue_status_translate">Translating: %1$d of %2$d pages</string>
+    <string name="queue_status_finish">Finishing: %1$d of %2$d pages</string>
+    <string name="queue_status_save">Saving the chapter</string>
+    <plurals name="queue_result_done">
+        <item quantity="one">%d chapter translated</item>
+        <item quantity="other">%d chapters translated</item>
+    </plurals>
+    <plurals name="queue_result_failed">
+        <item quantity="one">%d chapter could not be translated</item>
+        <item quantity="other">%d chapters could not be translated</item>
+    </plurals>
+    <string name="queue_result_where">In Mihon: Browse, Local source.</string>
+    <string name="queue_result_look">Open the Queue to see why.</string>
+</resources>

@@ -88,4 +88,15 @@
     <string name="pipeline_name_preview">Looks like: %1$s</string>
     <string name="pipeline_name_invalid">Use %1$s once and add something to it, for example [EN]. These can\'t be used: \\ / : * ? &lt; &gt; |</string>
     <string name="pipeline_name_summary">Translated series appear under this name in Mihon\'s Local source. Series you already translated keep their name.</string>
+
+    <string name="background_group_auto">New downloads</string>
+    <string name="background_auto">Auto-translate</string>
+    <string name="background_auto_summary">Translate chapters that Mihon downloads from now on. Chapters you already have are not touched.</string>
+    <string name="background_auto_note">The app looks for new downloads about once an hour, and whenever you open it. You can switch single series on or off on their page in the Library.</string>
+    <string name="background_group_when">When to translate</string>
+    <string name="background_charging">Only while charging</string>
+    <string name="background_charging_summary">Applies to every chapter, also those you start yourself.</string>
+    <string name="background_wifi">Only on Wi-Fi</string>
+    <string name="background_wifi_summary">For translating with Gemini. Only text is sent, no pictures.</string>
+    <string name="background_pause_note">Translating always pauses when the phone gets hot or the battery is at 15% or less, and goes on by itself. Finished pages are kept.</string>
 </resources>

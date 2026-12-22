@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.rrachitp.mtl.core.data.AppearanceRepository
 import dev.rrachitp.mtl.core.data.LibraryRepository
+import dev.rrachitp.mtl.core.data.TranslationQueue
 import dev.rrachitp.mtl.core.logging.Log
 import dev.rrachitp.mtl.core.model.FolderAccess
 import dev.rrachitp.mtl.core.model.ThemeSettings
@@ -33,6 +34,7 @@ constructor(
     private val appLogging: AppLogging,
     appearance: AppearanceRepository,
     private val library: LibraryRepository,
+    queue: TranslationQueue,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MainUiState())
     val state: StateFlow<MainUiState> = _state.asStateFlow()
@@ -51,7 +53,9 @@ constructor(
         viewModelScope.launch {
             library.folder.collect { f -> _state.update { it.copy(onboardingDone = f.onboardingDone) } }
         }
-        // One scan per app start once the folder is readable; later scans come from pull-to-refresh (and M11's timer).
+        // Waiting chapters go on, and new ones that a scan finds are taken if the user wants that (M11).
+        queue.attach()
+        // One scan per app start once the folder is readable; later scans come from pull-to-refresh and auto-translate's timer.
         viewModelScope.launch {
             library.access.first { it == FolderAccess.OK }
             library.requestScan()

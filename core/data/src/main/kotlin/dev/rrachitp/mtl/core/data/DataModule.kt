@@ -43,6 +43,9 @@ abstract class DataModule {
     @Binds
     abstract fun pipelineSettings(impl: DataStorePipelineSettings): PipelineSettingsRepository
 
+    @Binds
+    abstract fun backgroundSettings(impl: DataStoreBackgroundSettings): BackgroundSettingsRepository
+
     companion object {
         /** App settings file (files/datastore/settings.preferences_pb). Excluded from backups by data_extraction_rules. */
         @Provides

@@ -19,7 +19,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M10 delivered (22 Dec 2026, `d5fec40`) and fix 1 (`apply_M10fix1.ps1`), waiting for CI green + checker 1.10.1 ALL GOOD.** M09 verified (`059fd28`), M08 verified (`6b62437`), M07 verified (`c1bea5c`), M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify M10, then **M11** (new chat) |
+| Status | **M11 delivered 22 Dec 2026, waiting for CI and the phone.** M10 verified (`bc9f9a0`), M09 (`059fd28`), M08 (`6b62437`), M07 (`c1bea5c`), M06 (`dff190d`), M05 (`6e94c92`), M04 (`ae38623`), M03 (`3630c2b`), M02 (`5a3b3e3`), M01 (`4ee0680`). Next: verify M11 with its response file, then **M12** |
 | Version | none yet. `v0.1.0` was planned after M03, but no release workflow exists until M15, so no tag was made; tag `3630c2b` or later by hand if wanted |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -103,8 +103,8 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | M07 | Translation core and Gemini provider | ✅ verified 2026-12-21 |
 | M08 | On-device LLM provider | ✅ verified 2026-12-22 |
 | M09 | Text removal (inpainting) | ✅ verified 2026-12-22 (2 follow-ups in M10) |
-| M10 | Typesetting and CBZ export to Mihon | 🔨 delivered, waiting for CI + checker |
-| M11 | Background jobs, queue and auto-translate | ⏳ |
+| M10 | Typesetting and CBZ export to Mihon | ✅ verified 2026-12-22 |
+| M11 | Background jobs, queue and auto-translate | 🔨 delivered, not verified on the phone yet |
 | M12 | Review editor | ⏳ |
 | M13 | Glossary and story context | ⏳ |
 | M14 | Quick translate, accessibility and performance | ⏳ |
@@ -221,16 +221,20 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] Tests on every fixture page with Android's text engine: 143 texts, no word lost, nothing outside a bubble; `WholePageTest` does it with the boxes of the real models (132 texts). It found a flaw of M09, fixed here: text removal took pieces out of round bubbles' outlines (`M10.fix.outline`).
 - [x] Checker 1.10.0: `milestones/M10.ps1`, `manifests/M10.json` (31 claims: 21 CI-proven, 10 on the phone). Writes a test series into the real `local/`, looks for it in Mihon (or asks you to look), removes it.
 - [x] Fix 1 after the first CI run (checker 1.10.1, manifest 33 claims): the M09 phone test scrolls to the text removal setting, which M10 had moved (`M10.fix.setting-scroll`); time limits and a watchdog for a build that froze once in run 51008775833, cause unknown (`M10.fix.ci-freeze`). If it freezes again, the log now shows thread dumps and memory.
-- [ ] Verified on the S25. Then decide about threads (`inpaintThreads*Ms`) and look at `M10-page-*.jpg` in the evidence zip.
-- AC: Mihon shows the translated series under Local source `[device]` (**from the first checker run**); export of a 60-page chapter stays under the memory budget (JVM: 480 MB through less than 24 MB of memory; **S25: from the first checker run**, limit +350 MB).
+- [x] Verified on the S25: CI run 51037836424 green; `clarent-response-M10-2026-12-22_1634.txt`: PASS 239, 0 FAIL, 2 SKIP (optional Gemini calls), all 33 M10 claims PASS, commit `bc9f9a0`. One number was flagged, `inpaintPeakMb` 735.6 → 1407.5 MB; accepted, it comes from the test's order and not from a leak (WORKLOG). A page takes 300 ms text removal + 85 ms setting + 41 ms writing; 60-page chapter 26.8 s, +50 MB; one model window with 2, 4, 6, 8 threads: 7851, 5329, 4175, 5315 ms.
+- AC: Mihon shows the translated series under Local source `[device]` (met, seen by the user); export of a 60-page chapter stays under the memory budget (met: S25 +50 MB). Both met.
 
 ### M11 · Background jobs, queue and auto-translate
-- [ ] Ready from M10: `PageScript`, `PageFinisher`, `ChapterExporter`. The user needs a message when the folder has no write permission (`ExportFailure.NO_WRITE_ACCESS`).
-- [ ] WorkManager pipeline with per-page checkpoints (survives app kill/reboot), foreground notification with progress and cancel, respecting Android's foreground-service rules for the current target SDK.
-- [ ] Thermal and battery awareness (pause when hot or low battery; charging-only option).
-- [ ] Auto-translate new downloads (periodic scan) per series or globally.
-- [ ] Queue tab: running, waiting, failed (with retry and reason), finished.
-- AC: killing the app mid-chapter resumes from the last finished page; checker runs a 20-page job end to end `[device]`.
+- [x] **M10 follow-ups:** `InpaintDeviceTest` runs in a fixed order, `bestSettingOnTheFixturePages` first (expect one lower `inpaintPeakMb` against the saved 1407.5); `lama-manga` uses 6 threads (`threads` in the model manifest, two processors always stay free), the other models are unchanged.
+- [x] Whole chapters (`ChapterJob`, ADR 0015): read all pages, translate them together, make all pictures, write the archive. Every page is saved after every pass; a job that was stopped or killed goes on with the next page. A page nobody can translate keeps its original text.
+- [x] Background work for target SDK 37: a foreground service (`mediaProcessing`, `dataSync` before Android 15) for what is started on screen, WorkManager as safety net and for auto-translate. Not a long-running worker, as planned at first: since Android 16 those have about 20 minutes an hour. Notification with progress and cancel.
+- [x] Pauses at severe heat and at 15% battery; charging only and Wi-Fi only (Settings > Background).
+- [x] Auto-translate new downloads, for all series or single ones; only what is downloaded after it was switched on.
+- [x] Queue tab: running, waiting (and for what), failed (reason, remedy, retry), finished. Series screen: Translate, state of each chapter, a message when the folder can't be written or models are missing. Progress ring in the Library.
+- [x] Database version 3: `jobs` (new), `page_work` (found boxes, texts, English; M12 uses them), auto-translate per series.
+- [x] Checker 1.11.0: `milestones/M11.ps1`, `manifests/M11.json` (24 claims: 18 CI-proven, 6 on the phone). Translates 20 pages on the phone, kills the app in the middle of a chapter, puts the user's own library back.
+- [ ] Verified on the S25. Look at `M11-page-*.jpg` and `M10-page-*.jpg` in the evidence zip.
+- AC: killing the app mid-chapter resumes from the last finished page (met on the JVM at each of 13 points; **the real kill comes with the first checker run**); checker runs a 20-page job end to end `[device]` (**from the first checker run**).
 
 ### M12 · Review editor
 - [ ] Original | translated side by side on wide screens; swipe/toggle compare on phones; zoom and pan.
@@ -293,3 +297,4 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | 2026-12-21 | M08: LiteRT-LM 0.21.0 with Gemma 4 E2B (recommended) and E4B; context 8192; no NPU file; a backend is trusted only after its first answer (ADR 0012). LiteRT-LM is Java 25 bytecode: the Android build converts it, the JVM test with the real model runs on Java 25 in its own CI job. Four routes, default Automatic. New module `:translate:ondevice`; the provider chain is built in `:app`, which alone knows both engines. The checker asks before the 2.5 GB download and leaves the model installed. |
 | 2026-12-22 | M09: text removal = letter masks + plain fill; artwork by LaMa manga int8 (instead of the "mobile" MI-GAN, which leaves patches on screentone) or by a pattern fill without a model; results are patches, not whole pages; quality setting under Settings > Pipeline (ADR 0013). New module `:ml:inpaint`; `:feature:devtools` may use its `InpaintService`. |
 | 2026-12-22 | M10: own line breaking and size search (no library), fonts Comic Neue, Comic Relief, Balsamiq Sans, Patrick Hand and Bangers (SIL OFL), ComicInfo.xml instead of details.json (what Mihon reads), pages as JPEG 92, sound effects as a small note by default, text removal Fast by default (ADR 0014). New modules `:ml:typeset`, `:pipeline`; `:feature:devtools` uses `:pipeline`. |
+| 2026-12-22 | M11: foreground service started directly instead of a long-running WorkManager worker (quota since Android 16); three passes over a chapter with a checkpoint per page; page results kept for M12; auto-translate takes only what is downloaded later (ADR 0015). New module `:feature:queue`; database version 3; no new libraries. |

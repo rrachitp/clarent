@@ -11,11 +11,16 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import dev.rrachitp.mtl.core.designsystem.theme.MtlTheme
+import dev.rrachitp.mtl.core.model.AutoTranslateChoice
 import dev.rrachitp.mtl.core.model.FolderAccess
+import dev.rrachitp.mtl.core.model.JobProblem
+import dev.rrachitp.mtl.core.model.JobStage
+import dev.rrachitp.mtl.core.model.JobState
 import dev.rrachitp.mtl.core.model.LibraryChapter
 import dev.rrachitp.mtl.core.model.LibraryLayout
 import dev.rrachitp.mtl.core.model.LibraryPrefs
 import dev.rrachitp.mtl.core.model.LibrarySeries
+import dev.rrachitp.mtl.core.model.QueueJob
 import dev.rrachitp.mtl.core.model.ReadingChoice
 import dev.rrachitp.mtl.core.model.ScanState
 import dev.rrachitp.mtl.core.model.TranslationFilter
@@ -115,7 +120,7 @@ class LibraryScreenTest {
         compose.onNodeWithText("Chapter 2").assertIsDisplayed()
         // Not selecting: a tap explains that opening comes later (and toggles nothing).
         compose.onNodeWithTag("chapter_2").performClick()
-        compose.onNodeWithText("Opening and translating a chapter arrives in a later update. Long-press to select chapters.").assertIsDisplayed()
+        compose.onNodeWithText("Long-press a chapter to select it, then choose Translate. Looking at a chapter here comes in a later update.").assertIsDisplayed()
         assertThat(toggled).isEmpty()
         state = state.copy(selected = setOf(2L, 3L))
         compose.onNodeWithTag("series_selected_count").assertIsDisplayed()
@@ -123,5 +128,51 @@ class LibraryScreenTest {
         compose.onNodeWithTag("chapter_1").performClick()
         assertThat(toggled).containsExactly(1L)
         compose.onNodeWithTag("series_translate").assertIsDisplayed()
+    }
+
+    /** M11.ui.translate: the button, what became of it, and the way out when something is missing. */
+    @Test
+    fun translateAnswers() {
+        val chapters = (1L..4L).map { LibraryChapter(it, 1, "Chapter $it", it.toDouble(), "Team", 10, false, false, null, "c$it", 0) }
+        fun job(
+            id: Long,
+            state: JobState,
+        ) = id to QueueJob(id, id, 1, "Alpha", "Chapter $id", state, stage = JobStage.FINISH, pagesDone = 5, pagesTotal = 10)
+        var state by androidx.compose.runtime.mutableStateOf(SeriesUiState(true, series[0], chapters, setOf(4L), mapOf(job(1, JobState.RUNNING), job(2, JobState.QUEUED), job(3, JobState.FAILED))))
+        var translated = 0
+        var fixed = ""
+        compose.setContent {
+            MtlTheme {
+                SeriesScreen(
+                    state, {}, {}, {}, {}, {}, {},
+                    onTranslate = { translated++ },
+                    onNoticeSeen = { state = state.copy(notice = null) },
+                    onChooseFolder = { fixed += "folder" },
+                    onOpenStorage = { fixed += "storage" },
+                )
+            }
+        }
+        compose.onNodeWithText("Translating, 83%").assertIsDisplayed()
+        compose.onNodeWithText("Waiting in the queue").assertIsDisplayed()
+        compose.onNodeWithText("Could not be translated, see the Queue").assertIsDisplayed()
+        compose.onNodeWithTag("series_translate").performClick()
+        assertThat(translated).isEqualTo(1)
+        state = state.copy(notice = SeriesNotice.Cant(JobProblem.NO_WRITE_ACCESS))
+        compose.onNodeWithTag("series_fix").performClick()
+        state = state.copy(notice = SeriesNotice.Cant(JobProblem.MODELS_MISSING))
+        compose.onNodeWithTag("series_fix").performClick()
+        assertThat(fixed).isEqualTo("folderstorage")
+        state = state.copy(selected = emptySet(), notice = SeriesNotice.Added(3))
+        compose.onNodeWithText("3 chapters are in the queue.").assertIsDisplayed()
+    }
+
+    @Test
+    fun autoTranslateIsChosenPerSeries() {
+        var picked: AutoTranslateChoice? = null
+        compose.setContent { MtlTheme { SeriesScreen(SeriesUiState(true, series[0]), {}, {}, {}, {}, {}, {}, onAutoTranslate = { picked = it }) } }
+        compose.onNodeWithText("As in Settings, Background").assertIsDisplayed()
+        compose.onNodeWithTag("series_auto").performClick()
+        compose.onNodeWithTag("auto_on").performClick()
+        assertThat(picked).isEqualTo(AutoTranslateChoice.ON)
     }
 }

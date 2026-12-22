@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.rrachitp.mtl.core.designsystem.component.SettingsRow
 import dev.rrachitp.mtl.core.designsystem.theme.Tokens
+import dev.rrachitp.mtl.core.model.AutoTranslateChoice
 import dev.rrachitp.mtl.core.model.LibrarySeries
 import dev.rrachitp.mtl.core.model.ReadingChoice
 import dev.rrachitp.mtl.core.model.SourceLanguage
@@ -61,6 +62,65 @@ internal fun ReadingRow(
     }
 }
 
+/** Whether new downloads of this series are translated by themselves (M11). */
+@Composable
+internal fun AutoTranslateRow(
+    current: AutoTranslateChoice,
+    onPick: (AutoTranslateChoice) -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    SettingsRow(
+        title = stringResource(R.string.auto_title),
+        subtitle = stringResource(current.label()),
+        onClick = { open = true },
+        modifier = Modifier.testTag("series_auto"),
+    )
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(stringResource(R.string.auto_title)) },
+            text = {
+                Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
+                    AutoTranslateChoice.entries.forEach { c ->
+                        ChoiceRow(stringResource(c.label()), c == current, "auto_${c.name.lowercase()}") {
+                            onPick(c)
+                            open = false
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.reading_close)) } },
+            modifier = Modifier.testTag("auto_dialog"),
+        )
+    }
+}
+
+private fun AutoTranslateChoice.label() = when (this) {
+    AutoTranslateChoice.DEFAULT -> R.string.auto_default
+    AutoTranslateChoice.ON -> R.string.auto_on
+    AutoTranslateChoice.OFF -> R.string.auto_off
+}
+
+@Composable
+private fun ChoiceRow(
+    label: String,
+    selected: Boolean,
+    tag: String,
+    onPick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onPick)
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = Tokens.spacing.m, top = Tokens.spacing.s, bottom = Tokens.spacing.s))
+    }
+}
+
 @Composable
 internal fun ReadingChoices(
     current: ReadingChoice,
@@ -69,21 +129,7 @@ internal fun ReadingChoices(
 ) {
     Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
         ReadingChoice.entries.forEach { choice ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .selectable(selected = choice == current, role = Role.RadioButton, onClick = { onPick(choice) })
-                    .testTag("reading_${choice.name.lowercase()}"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = choice == current, onClick = null)
-                Text(
-                    if (choice == ReadingChoice.AUTO) autoLabel else stringResource(choice.label()),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(start = Tokens.spacing.m, top = Tokens.spacing.s, bottom = Tokens.spacing.s),
-                )
-            }
+            ChoiceRow(if (choice == ReadingChoice.AUTO) autoLabel else stringResource(choice.label()), choice == current, "reading_${choice.name.lowercase()}") { onPick(choice) }
         }
     }
 }

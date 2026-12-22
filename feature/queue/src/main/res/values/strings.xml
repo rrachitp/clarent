@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_title">Queue</string>
+    <string name="queue_empty_title">Nothing in the queue</string>
+    <string name="queue_empty_hint">Open a series in the Library, long-press its chapters and choose Translate.</string>
+    <string name="queue_running">Translating now</string>
+    <string name="queue_waiting">Waiting (%1$d)</string>
+    <string name="queue_failed">Failed (%1$d)</string>
+    <string name="queue_finished">Finished (%1$d)</string>
+    <string name="queue_job_title">%1$s · %2$s</string>
+    <string name="queue_stage_starting">Starting</string>
+    <string name="queue_stage_read">Reading: %1$d of %2$d pages</string>
+    <string name="queue_stage_translate">Translating: %1$d of %2$d pages</string>
+    <string name="queue_stage_finish">Finishing: %1$d of %2$d pages</string>
+    <string name="queue_stage_save">Saving the chapter</string>
+    <string name="queue_cancel">Cancel</string>
+    <string name="queue_remove">Remove</string>
+    <string name="queue_retry">Try again</string>
+    <string name="queue_now">Try now</string>
+    <string name="queue_clear">Clear</string>
+    <string name="queue_cancel_all">Cancel all</string>
+    <string name="queue_cancel_all_title">Cancel all chapters?</string>
+    <plurals name="queue_cancel_all_text">
+        <item quantity="one">%d chapter will not be translated. Pages that are done are kept, should you translate it later.</item>
+        <item quantity="other">%d chapters will not be translated. Pages that are done are kept, should you translate them later.</item>
+    </plurals>
+    <string name="queue_keep">Keep them</string>
+    <string name="queue_pages">%1$d pages</string>
+    <string name="queue_auto">Added by auto-translate.</string>
+    <string name="queue_waits_until">%1$s Next try at %2$s.</string>
+    <string name="queue_detail">Details: %1$s</string>
+    <string name="queue_done">In Mihon: Browse, Local source</string>
+    <plurals name="queue_done_kept">
+        <item quantity="one">In Mihon. %d page could not be translated completely and keeps original text.</item>
+        <item quantity="other">In Mihon. %d pages could not be translated completely and keep original text.</item>
+    </plurals>
+    <string name="queue_block_hot">The phone is hot. Translating goes on by itself when it has cooled down.</string>
+    <string name="queue_block_battery">The battery is low. Translating goes on when the phone charges.</string>
+    <string name="queue_block_charging">Waiting for a charger. You can change this in Settings, Background.</string>
+    <string name="queue_block_wifi">Waiting for Wi-Fi. You can change this in Settings, Background.</string>
+    <string name="queue_problem_connection">No internet connection, or offline mode is on.</string>
+    <string name="queue_problem_busy">Gemini is busy or its limit is reached.</string>
+    <string name="queue_problem_memory">Not enough free memory. Closing other apps can help.</string>
+    <string name="queue_problem_models">The models that find and read text are not downloaded.</string>
+    <string name="queue_problem_translator">There is no Gemini key and no translation model on this phone.</string>
+    <string name="queue_problem_key">Google does not accept the Gemini key, or it has no credit left.</string>
+    <string name="queue_problem_translation">The translation did not work.</string>
+    <string name="queue_problem_write">The app may not write to the Mihon folder. Choose the folder again and allow access.</string>
+    <string name="queue_problem_full">The phone\'s storage is full.</string>
+    <string name="queue_problem_folder">Access to the Mihon folder was lost.</string>
+    <string name="queue_problem_save">The chapter could not be saved in the Mihon folder.</string>
+    <string name="queue_problem_chapter">The original chapter can\'t be read. Try downloading it again in Mihon.</string>
+    <string name="queue_problem_killed">Android ended the app several times at the same place, probably to free memory.</string>
+    <string name="queue_problem_internal">Something went wrong in the app.</string>
+    <string name="queue_fix_folder">Choose folder</string>
+    <string name="queue_fix_models">Download models</string>
+    <string name="queue_fix_translation">Translation settings</string>
+</resources>

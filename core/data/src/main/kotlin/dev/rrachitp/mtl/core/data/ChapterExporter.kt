@@ -10,10 +10,8 @@ import dev.rrachitp.mtl.core.storage.export.ExportFailure
 import dev.rrachitp.mtl.core.storage.export.ExportOutcome
 import dev.rrachitp.mtl.core.storage.export.PageSink
 import dev.rrachitp.mtl.core.storage.mihon.ChapterArchive
-import dev.rrachitp.mtl.core.storage.mihon.ChapterKind
 import dev.rrachitp.mtl.core.storage.mihon.MihonNames
 import dev.rrachitp.mtl.core.storage.mihon.PageNames
-import dev.rrachitp.mtl.core.storage.tree.DocNode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -62,18 +60,15 @@ constructor(
 
             val template = pipelineSettings.nameTemplate.first()
             val dir = TranslatedFolders.assign(dao.allSeries().sortedBy { it.id }.map { TranslatedFolders.Series(it.id, it.title, it.sourceName, it.translatedDir) }, dao.allSeries().mapNotNull { it.translatedDir }, template).getValue(series.id)
-            val kind = if (chapter.kind == "FOLDER") ChapterKind.FOLDER else ChapterKind.CBZ
-            val tree = folders.open(uri)
-            val node = DocNode(chapter.documentId, chapter.entryName, kind == ChapterKind.FOLDER, chapter.size, chapter.lastModified)
             val outcome =
                 try {
-                    (if (kind == ChapterKind.FOLDER) ChapterArchive.openFolder(tree, node) else ChapterArchive.openCbz(tree, node)).use { archive ->
+                    ChapterSource.archive(folders.open(uri), chapter).use { archive ->
                         val original = archive.comicInfo ?: ComicInfo()
                         val writer = ChapterWriter(folders.local(uri))
                         writer.export(
                             ChapterExport(
                                 seriesDir = dir,
-                                baseName = MihonNames.chapterBaseName(chapter.entryName, kind),
+                                baseName = MihonNames.chapterBaseName(chapter.entryName, ChapterSource.kindOf(chapter)),
                                 info =
                                 original.copy(
                                     series = dir,

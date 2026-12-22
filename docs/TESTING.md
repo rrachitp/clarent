@@ -108,6 +108,13 @@ then builds the next milestone and delivers its own manifest. Repeat.
   folder, the checker lists it over adb, the test opens Mihon > Browse > Local source and looks for it, and the series is removed. If
   Mihon's screens can't be followed (another language, an app lock), the checker asks you to look and type y or n. Your own
   series are not touched. The screenshot of that screen (`M10-mihon-local.png`) stays in the evidence zip on your PC.
+- **Queue (checker 1.11.0, M11):** `QueueDeviceTest` starts a chapter as you would (long press, Translate) and lets the real foreground service
+  finish it, lets WorkManager find a new download, and translates a 20-page chapter from start to end with the on-device model, never with
+  your Gemini key (`chapterMs`, `chapterReadMs`, `chapterTranslateMs`, `chapterFinishMs`, `chapterPeakMb`; its first pages are in the evidence
+  zip as `M11-page-*.jpg`). `QueueKillDeviceTest` ends the app's process in the middle of a chapter, opens the app again and checks that no
+  finished page is made twice. It runs only with `mtlKill=true`, which the phone checker passes: in CI it would end the whole run.
+- **Your library during the tests (M11):** tests with a folder of their own copy your library, queue and saved pages into a file first and put
+  them back afterwards (`UserState`), also after a kill or a run that was stopped: then the next test does it.
 - **Whole failure message (checker 1.8.1):** every line of a failed test's message and stack is in the response file.
 - **Questions first (checker 1.8.0):** a milestone script may define `Invoke-PrepareMxx`; it runs before the first test.
 - **Live progress and downloads (checker 1.7.1):** the console shows each running test with its time and download progress, so a

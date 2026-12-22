@@ -4,13 +4,18 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.rrachitp.mtl.core.data.AppearanceRepository
+import dev.rrachitp.mtl.core.data.BackgroundSettingsRepository
 import dev.rrachitp.mtl.core.data.ChapterExporter
+import dev.rrachitp.mtl.core.data.ChapterSource
 import dev.rrachitp.mtl.core.data.FolderAccessProvider
 import dev.rrachitp.mtl.core.data.LetteringFonts
 import dev.rrachitp.mtl.core.data.LibraryRepository
 import dev.rrachitp.mtl.core.data.LibrarySettingsRepository
 import dev.rrachitp.mtl.core.data.PipelineSettingsRepository
+import dev.rrachitp.mtl.core.data.QueueStore
+import dev.rrachitp.mtl.core.data.TranslationQueue
 import dev.rrachitp.mtl.core.data.TranslationSettingsRepository
+import dev.rrachitp.mtl.core.database.MtlDatabase
 import dev.rrachitp.mtl.core.network.OfflineMode
 import dev.rrachitp.mtl.core.security.SecretStore
 import dev.rrachitp.mtl.ml.detect.DetectionService
@@ -21,7 +26,13 @@ import dev.rrachitp.mtl.ml.runtime.ModelSettingsRepository
 import dev.rrachitp.mtl.ml.runtime.manifest.ModelCatalog
 import dev.rrachitp.mtl.ml.runtime.session.ModelRuntime
 import dev.rrachitp.mtl.ml.runtime.store.ModelStore
+import dev.rrachitp.mtl.pipeline.JobFolder
 import dev.rrachitp.mtl.pipeline.PageFinisher
+import dev.rrachitp.mtl.pipeline.PageStages
+import dev.rrachitp.mtl.pipeline.queue.DeviceConditions
+import dev.rrachitp.mtl.pipeline.queue.ExitReasons
+import dev.rrachitp.mtl.pipeline.queue.QueueRunner
+import dev.rrachitp.mtl.pipeline.queue.QueueScheduler
 import dev.rrachitp.mtl.translate.TranslationRouter
 import dev.rrachitp.mtl.translate.gemini.GeminiAccount
 import dev.rrachitp.mtl.translate.gemini.GeminiCheck
@@ -70,6 +81,28 @@ interface AppEntryPoint {
     fun letteringFonts(): LetteringFonts
 
     fun pageFinisher(): PageFinisher
+
+    fun database(): MtlDatabase
+
+    fun queue(): TranslationQueue
+
+    fun queueStore(): QueueStore
+
+    fun queueRunner(): QueueRunner
+
+    fun queueScheduler(): QueueScheduler
+
+    fun jobFolder(): JobFolder
+
+    fun chapterSource(): ChapterSource
+
+    fun pageStages(): PageStages
+
+    fun deviceConditions(): DeviceConditions
+
+    fun exitReasons(): ExitReasons
+
+    fun backgroundSettings(): BackgroundSettingsRepository
 
     fun offline(): OfflineMode
 

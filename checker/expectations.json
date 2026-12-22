@@ -214,6 +214,31 @@
       "regressPct": 30,
       "higherIsBetter": false
     },
+    "queueFinishMsPerPage": {
+      "max": 5000,
+      "regressPct": 100,
+      "higherIsBetter": false
+    },
+    "chapterMs": {
+      "max": 1200000,
+      "regressPct": 60,
+      "higherIsBetter": false
+    },
+    "chapterReadMs": {
+      "max": 200000,
+      "regressPct": 80,
+      "higherIsBetter": false
+    },
+    "chapterFinishMs": {
+      "max": 100000,
+      "regressPct": 100,
+      "higherIsBetter": false
+    },
+    "chapterPeakMb": {
+      "max": 5000,
+      "regressPct": 30,
+      "higherIsBetter": false
+    },
     "inpaintGrowthMb": {
       "max": 60,
       "higherIsBetter": false

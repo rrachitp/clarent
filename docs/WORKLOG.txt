@@ -30,6 +30,68 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-22 18:20] Chat: M11 Background jobs, queue and auto-translate (continue Clarent)
+Milestone: M11 (built and delivered; waiting for CI green + checker 1.11.0 ALL GOOD on the S25)
+Verified previous chat: yes (clarent-response-M10-2026-12-22_1634.txt, commit bc9f9a0, CI run 51037836424, checker 1.10.1): all 33 M10
+  claims PASS; the one flagged number was accepted in the note below.
+Regressions found/fixed: none.
+Done:
+  - M10 follow-ups: InpaintDeviceTest in a fixed order (memory test first); lama-manga with 6 threads (new manifest field "threads").
+  - Android's documentation read first (ADR 0015). Changed since planning: since Android 16, WorkManager's long-running workers count
+    against a quota of about 20 minutes an hour. So a foreground service of our own (mediaProcessing; dataSync before Android 15) does
+    what is started on screen, and WorkManager is the safety net and the host for auto-translate.
+  - :core:database version 3: jobs (new), page_work, series_settings.autoTranslate/autoSince, chapters.firstSeen.
+  - :core:model Queue.kt (states, problems, QueueRules, AutoTranslateRules). :core:data QueueStore, ChapterSource, BackgroundSettings,
+    TranslationQueue (interface for features).
+  - :pipeline ChapterJob (three passes, a checkpoint per page), PageRecord, PageStages, TranslationVerdict; queue/: QueueRunner,
+    TranslationService, QueueWorker, NewDownloadsWorker, AndroidQueueScheduler, QueueNotification, DeviceConditions, ExitReasons.
+  - :feature:queue (new, Queue tab); Settings > Background; Series screen: Translate, job states, auto-translate choice; progress ring.
+  - Device tests: QueueDeviceTest (3), QueueKillDeviceTest (3 steps, phone checker only). UserState: tests with their own folder now keep the
+    user's library, queue and saved pages in a file and put them back, also after a kill. Before, a test's scan would have wiped the queue.
+  - Checker 1.11.0: M11.ps1, manifests/M11.json, expectations, fake adb FAKE_KILL_REDO and FAKE_QUEUE_BAD.
+Changed expectation: M03.ui.chapter-tap: the message on tapping a chapter now says how to translate it.
+Versions added/updated: no libraries, no models.
+Tests: sandbox `gradlew verify assembleDebug assembleDebugAndroidTest` BUILD SUCCESSFUL; 1518 JVM/Robolectric tests, 0 failures, 1 skipped
+  (the real language model, own CI job). FakeDevice 145 asserts pass; PSScriptAnalyzer 0 issues. Device tests compile; NOT run here (no
+  emulator). TranslationService was run once under Robolectric with the app's real objects (temporary test, not in the repo): 20 pages,
+  time-out after 3 pages, went on with the 4th, finished, cancelled from the notification. apply_M11.ps1 rehearsed on a throwaway remote.
+Checker: not run on this build yet.
+Manifest delivered: checker/manifests/M11.json (24 claims: 18 CI-proven, 6 phone)
+Last delivered commit: made on the PC by apply_M11.ps1 on top of bc9f9a0 (the checker reads it from CI).
+Numbers measured (sandbox JVM, NOT the phone):
+  killed at each of 13 points of a 6-page chapter: same result every time, every page read, translated and finished exactly once.
+  14 fixture pages as one chapter with the real detector and recogniser: 132 texts read, 127 of them without a mistake, 4 requests.
+Decisions: ADR 0015.
+Open issues / risks:
+  - NOTHING OF THIS HAS RUN ON A PHONE: the foreground service on Android 17, WorkManager starting the workers, speed and heat of a
+    whole chapter, and the real kill.
+  - The language model needs about 3 GB. Android 17 limits an app's memory; whether it ends the app in the background is not known. The
+    log names the reason (ExitReasons), and a job that dies three times without progress fails with a message. The checker keeps the
+    app on screen, so it does NOT test this: translate a chapter with the on-device model and the phone locked, by hand.
+  - In the background without a charger, auto-translate gets only pieces of time (Android's quota).
+  - The checker's 20-page chapter repeats 4 fixture pages; real chapters are judged by eye now, and in M15.
+  - Not looked at yet: M10-page-*.jpg.
+Sandbox note: 8 GB RAM is not enough for `verify` in one go from scratch; run it in stages with `gradlew --stop` in between, and set
+  LC_ALL=C.UTF-8 (ChapterWriterTest needs Japanese file names).
+Next step: next chat reads the M11 response file; fix anything red first; if ALL GOOD, tick M11 verified and start M12 (Review editor). Its
+  data is ready: page_work holds the boxes, texts and English of every page.
+User action needed:
+  1. Extract clarent-M11.zip anywhere, then run: powershell -ExecutionPolicy Bypass -File .\apply_M11.ps1
+  2. Wait for the new CI run to finish (Actions tab).
+  3. Phone connected, unlocked and online. In D:\111111111111111111111\clarent:
+     powershell -ExecutionPolicy Bypass -File .\checker\check.ps1
+  4. Upload clarent-response-M11-*.txt to the Project and say "Continue Clarent from clarent/ROADMAP.md. Next up: M12"
+
+------------------------------------------------------------
+
+[2026-12-22 16:55] Note: M10 VERIFIED (clarent-response-M10-2026-12-22_1634.txt, in the Project)
+  - Commit bc9f9a0, CI run 51037836424 success, checker 1.10.1: PASS 239 | FAIL 0 | SKIP 2 (optional Gemini calls) | REGRESSIONS 1.
+  - The one regression is a number: inpaintPeakMb 1407.5 MB (prev 735.6). Accepted: the test ran last in its class and started at 590 MB.
+    In a fresh process the same model peaks at 687.4 MB, keeps 59.4 and does not grow. The Project copy of this log has the full note.
+  - Threads: 2, 4, 6, 8 = 7851, 5329, 4175, 5315 ms a window.
+
+------------------------------------------------------------
+
 [2026-12-22 16:20] Chat: M10 follow-up fix 1 (CI red)
 Milestone: M10 (fix delivered; waiting for CI green + checker 1.10.1 ALL GOOD on the S25)
 What happened: CI run 51008775833 on d5fec40. Attempt 1: the Ubuntu build froze in Verify for over an hour (cancelled). Attempt 2: build green,

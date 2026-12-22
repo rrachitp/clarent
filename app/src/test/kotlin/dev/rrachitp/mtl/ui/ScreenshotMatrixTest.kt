@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.rrachitp.mtl.core.data.FontImport
 import dev.rrachitp.mtl.core.data.LetteringFonts
+import dev.rrachitp.mtl.core.model.BackgroundSettings
 import dev.rrachitp.mtl.core.model.ColorSource
 import dev.rrachitp.mtl.core.model.FolderAccess
 import dev.rrachitp.mtl.core.model.FolderInspection
@@ -48,6 +49,7 @@ import dev.rrachitp.mtl.feature.library.ReadingOrderPreview
 import dev.rrachitp.mtl.feature.models.StorageSamples
 import dev.rrachitp.mtl.feature.onboarding.FolderUiState
 import dev.rrachitp.mtl.feature.onboarding.OnboardingScreen
+import dev.rrachitp.mtl.feature.queue.QueueSamples
 import dev.rrachitp.mtl.feature.settings.AppearanceContent
 import dev.rrachitp.mtl.feature.settings.PipelineScreen
 import dev.rrachitp.mtl.feature.settings.PipelineUiState
@@ -66,7 +68,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Screenshot matrix (M02, extended in M03 to M10): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
+ * Screenshot matrix (M02, extended in M03 to M11): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
  * Each render is saved under app/build/outputs/roborazzi/ (CI artifact "screenshots") and must have no clipped text.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -318,7 +320,24 @@ class ScreenshotMatrixTest(
 
     @Test fun moreOffline() = shell("offline_more", MoreKey, screens = TestFeatureScreens(offline = true))
 
+    // ---- M11: the Queue in every state, Settings > Background, and the Series screen while chapters are translated ----
     @Test fun queue() = shell("queue", QueueKey)
+
+    @Test fun queueBusy() = shell("queue_busy", QueueKey, screens = TestFeatureScreens(queue = QueueSamples.busy()))
+
+    @Test fun queueFailed() = shell("queue_failed", QueueKey, screens = TestFeatureScreens(queue = QueueSamples.failed()))
+
+    @Test fun queueBlocked() = shell("queue_blocked", QueueKey, screens = TestFeatureScreens(queue = QueueSamples.blocked()))
+
+    @Test fun background() = shell("background", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.BACKGROUND)), TestFeatureScreens(background = BackgroundSettings(autoTranslate = true)))
+
+    @Test
+    fun translating() = shell(
+        "translating_series",
+        LibraryKey,
+        listOf(LibraryKey, SeriesKey(1)),
+        TestFeatureScreens(series = SampleLibrary.seriesState().copy(chapters = SampleLibrary.chapters.takeLast(6), jobs = SampleLibrary.jobs)),
+    )
 
     @Test fun glossary() = shell("glossary", GlossaryKey)
 
@@ -327,7 +346,7 @@ class ScreenshotMatrixTest(
     @Test fun settings() = shell("settings", MoreKey, listOf(MoreKey, SettingsKey))
 
     /** Phones: the category alone; foldable and tablet: list and category side by side. */
-    @Test fun settingsCategory() = shell("settings_category", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.BACKGROUND)))
+    @Test fun settingsCategory() = shell("settings_category", MoreKey, listOf(MoreKey, SettingsKey, SettingsCategoryKey(SettingsCategory.PRIVACY)))
 
     @Test
     fun appearance() {
@@ -342,7 +361,9 @@ class ScreenshotMatrixTest(
         capture("appearance_custom")
     }
 
-    private fun prefix(screen: String) = if (screen.startsWith("letter")) {
+    private fun prefix(screen: String) = if (screen.startsWith("queue_") || screen == "background" || screen.startsWith("translating")) {
+        "M11"
+    } else if (screen.startsWith("letter")) {
         "M10"
     } else if (screen.startsWith("pipeline") || screen.startsWith("cleaning")) {
         "M09"

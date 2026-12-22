@@ -5,6 +5,23 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added (M11 Background jobs, queue and auto-translate)
+- Whole chapters: long-press chapters in a series and choose Translate. The finished chapter appears in Mihon's Local source.
+- Queue tab: what is being translated, what waits and why, what failed (with the reason, a way to put it right, and Try again), what is
+  finished.
+- Translating goes on in the background with a notification (ADR 0015). Every page is saved as it is done: after a kill, a reboot or a
+  cancel, the chapter goes on with the next page.
+- It pauses by itself when the phone is hot or the battery is at 15% or less. Settings > Background: only while charging, only on Wi-Fi.
+- Auto-translate for new downloads, for all series or single ones. Only chapters downloaded after you switched it on.
+- A page that nobody can translate keeps its original text instead of stopping the chapter.
+- A message before anything starts if the app may not write to the Mihon folder or the models are missing.
+- Checker 1.11.0: `milestones/M11.ps1`, `manifests/M11.json` (24 claims). It translates a 20-page chapter on the phone, kills the app in the
+  middle of another one, and puts your own library and queue back afterwards.
+
+### Changed (M11)
+- The text removal model uses six processor threads (4.2 s instead of 5.3 s for each piece of artwork on the S25).
+- Library database version 3 (queue, saved pages); existing libraries are kept.
+
 ### Added (M10 Typesetting and CBZ export)
 - English lettering (`:ml:typeset`, ADR 0014): fits the real form of each bubble, even lines, one size per page, white on black bubbles,
   an outline on artwork, narrow captions turned. A text that is too long gets smaller and never loses a word.
