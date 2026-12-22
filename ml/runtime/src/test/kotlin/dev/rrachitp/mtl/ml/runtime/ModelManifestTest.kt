@@ -194,6 +194,7 @@ class ModelManifestTest {
         val models = ModelManifestParser.parse(java.io.File("src/main/assets/models/manifest.json").readText(), "https://example.org/r").associateBy { it.id }
         assertThat(models.getValue("comic-detector-v4s").fasterOnCpu).isTrue()
         assertThat(models.getValue("ppocr-v6s-manga").fasterOnCpu).isTrue()
+        assertThat(models.getValue("lama-manga").fasterOnCpu).isTrue()
         assertThat(models.getValue("selftest-matmul").fasterOnCpu).isFalse()
     }
 }

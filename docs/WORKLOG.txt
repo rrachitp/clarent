@@ -30,6 +30,80 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-22 13:50] Chat: M10 Typesetting and CBZ export (continue Clarent)
+Milestone: M10 (built and delivered; waiting for CI green + checker 1.10.0 ALL GOOD on the S25)
+Verified previous chat: yes (clarent-response-M09-2026-12-22_1159.txt, commit 059fd28, CI run 50987357755, checker 1.9.0):
+  ALL GOOD, PASS 206 | FAIL 0 | SKIP 2 (optional Gemini calls) | REGRESSIONS 0.
+Regressions found/fixed: one flaw of M09 (below, M10.fix.outline); no checker regression.
+Done:
+  - M09 follow-ups: lama-manga has fasterOnCpu; Fast is the default (ADR 0014, decision 12). InpaintMemoryDeviceTest measures memory over 4
+    rounds in a fresh process and 2, 4, 6, 8 threads (ModelRuntime.open has a threads parameter). NOT YET KNOWN on the phone. On a PC
+    (Python, ONNX Runtime 1.29) memory was 242, 246, 246 MB after each close: no growth.
+  - :ml:typeset (new): ShapeFinder, TextFitter, Hyphenator, SoundEffects, PageLetterer (plain Kotlin); PaintMeasurer, LetteringRenderer,
+    PageComposer. :pipeline (new): PageScript, PageFinisher.
+  - :core:data: LetteringFonts (4 + 1 fonts in assets/fonts with OFL texts, own font), ChapterExporter, TranslatedFolders, new settings.
+  - :core:storage: LocalFolder / SafLocalFolder (the only way to write), ChapterWriter, ComicInfoWriter. NameTemplate in :core:model.
+  - Settings > Pipeline: font, size, capitals, sound effects, name in Mihon. Overlay: Translate and set the English.
+  - Mihon's own source read first (commit e432937, 2026-12-16): series details come from ComicInfo.xml; details.json is legacy.
+  - Bugs found by the new tests before delivery: two very long equal titles looped for ever; a hashed backup file of a very long chapter
+    name would have been deleted after a kill; two texts in one bubble overlapped.
+  - M10.fix.outline (flaw of M09): the recogniser's boxes for vertical lines all end where the longest line ends, so on round bubbles
+    they crossed the outline, the ground no longer counted as plain, and parts of the outline were wiped (157 pixels at worst). Found by
+    WholePageTest, which uses the real models' boxes. M09's scores are unchanged (plain 0.0% / 1.0, Best 0.6% / 6.1, Fast 0.7% / 6.3).
+  - Checker 1.10.0: M10.ps1, manifests/M10.json, expectations, fake adb FAKE_EXPORT_BAD and FAKE_MIHON_UI.
+Changed expectation: M09.setting now says "Fast by default since M10", because the default changed on purpose.
+Versions added/updated: no libraries, no models. Fonts from google/fonts (main, 2026-12-22).
+Tests: sandbox `gradlew verify assembleDebug assembleDebugAndroidTest` BUILD SUCCESSFUL; 1380 JVM/Robolectric tests, 0 failures, 1 skipped
+  (the real language model, own CI job). FakeDevice 139 asserts pass; PSScriptAnalyzer 0 issues. Device tests compile; NOT run here (no
+  emulator). apply_M10.ps1 rehearsed against a throwaway remote.
+Checker: not run on this build yet.
+Manifest delivered: checker/manifests/M10.json (31 claims: 21 CI-proven, 10 phone)
+Last delivered commit: made on the PC by apply_M10.ps1 on top of 059fd28 (the checker reads it from CI).
+Numbers measured (sandbox JVM, NOT the phone):
+  true boxes: 143 texts on 14 pages, every word there, no pixel outside a bubble, 4 texts with a divided word.
+  real detector + recogniser: 132 texts, none outside its bubble, 1 smaller than comfortable (bubble 82 px wide).
+  480 MB of pages streamed through the writer with less than 24 MB of memory.
+  The fixture pages were also used for tuning. There is no held-out number; real pages are judged in M15.
+Decisions: ADR 0014.
+Open issues / risks:
+  - NOTHING OF THIS HAS RUN ON A PHONE. First there: SAF create/rename/delete in the real Mihon folder, drawing and encoding speed, memory of
+    a 60-page chapter, and the walk through Mihon's screens (needs English labels; otherwise the checker asks the user to look).
+  - Screentone dots just outside a bubble, inside the text's rectangle, are sometimes removed with the text (about ten faint dots).
+  - Sound effects are told from captions by simple rules; unusual ones become captions, which are always translated.
+  - Chapters can't be translated from the Library yet: that is M11. ChapterExporter and PageFinisher are ready for it. A missing write
+    permission has no message on a screen yet (M11).
+Next step: next chat reads the M10 response file; fix anything red first; if ALL GOOD, tick M10 verified, decide about threads, start M11.
+User action needed:
+  1. Extract clarent-M10.zip anywhere, then run: powershell -ExecutionPolicy Bypass -File .\apply_M10.ps1
+  2. Wait for the new CI run to finish (Actions tab).
+  3. Phone connected, unlocked and online. In D:\111111111111111111111\clarent:
+     powershell -ExecutionPolicy Bypass -File .\checker\check.ps1
+     (it opens Mihon for a moment; if it asks whether you see a test series there, look and type y or n)
+  4. Upload clarent-response-M10-*.txt to the Project and say "Continue Clarent from clarent/ROADMAP.md."
+
+------------------------------------------------------------
+
+[2026-12-22 12:20] Note: M09 VERIFIED (clarent-response-M09-2026-12-22_1159.txt, in the Project)
+  - Commit 059fd28 (made on the PC by apply_M09.ps1 on top of 6b62437; tree identical to the sandbox build), CI run 50987357755
+    success, checker 1.9.0.
+  - RESULT: ALL GOOD. PASS 206 | FAIL 0 | SKIP 2 (optional Gemini calls) | REGRESSIONS 0. All 23 M09 claims PASS.
+  - Numbers on the S25: plain bubbles 309 ms a page, Fast artwork 181 ms a page; Best artwork 25 707 ms a page on XNNPACK (11 windows on 4
+    pages, 9348 ms each), 28 570 ms a page in all; one window XNNPACK 9458 ms, CPU 5846 ms. Quality as in CI: plain 0.0% left / error
+    1.0, Best 0.6% / 6.1, Fast 0.7% / 6.3.
+  - FOLLOW-UP 1, speed: XNNPACK is the slower choice again (all three vision models now). fasterOnCpu for lama-manga gives about 16 s of
+    model time a page (2.75 windows x 5.8 s, calculated, not measured). The runtime uses half the cores, at most 4 threads: measure more.
+    Then decide whether Best stays the default.
+  - FOLLOW-UP 2, memory: M09.device.memory passed, but proves little. Its test ran last in the class, after three tests that had loaded
+    models: PSS 593.5 MB at the start (other classes start at 126-129), 735.6 peak, 596.5 after. Whether about 465 MB are a leak, memory
+    the allocator keeps, or garbage is NOT KNOWN. Measure it alone in a fresh process, over several rounds, like OcrPerformanceDeviceTest.
+  - Both are left for the start of M10: no chapter uses text removal yet, and it saves a separate checker run.
+  - To watch, not failures: the language model on the GPU gets slower from run to run (42.1, 30.2, 25.7 tokens/s) and was now slower than
+    the CPU alone (30.0); load 7840 ms (prev 3584). Cause not known.
+  - Repo docs/ copies lack this note and the M09 verified status; the M10 delivery refreshes them.
+  - Next: M10 (Typesetting and CBZ export) in a new chat.
+
+------------------------------------------------------------
+
 [2026-12-22 04:20] Chat: M09 Text removal (continue Clarent)
 Milestone: M09 (built and delivered; waiting for CI green + checker 1.9.0 ALL GOOD on the S25)
 Verified previous chat: yes (clarent-response-M08-2026-12-22_0102.txt, commit 6b62437, CI run 50878004320, checker 1.8.1):

@@ -13,3 +13,4 @@ checker/tests/fake-adb/gh text eol=lf
 checker/tests/fixtures/*.txt text eol=lf
 *.keystore binary
 *.onnx binary
+*.ttf binary

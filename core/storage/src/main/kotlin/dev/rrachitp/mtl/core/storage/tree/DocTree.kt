@@ -18,8 +18,8 @@ data class DocNode(
 
 /**
  * Read-only view of a folder tree. The scanner only needs to list folders and open files, so implementations have no
- * way to write, rename or delete: Mihon's downloads are never changed (DESIGN.md §4.1). Writing to `local/` arrives
- * with export (M10) as a separate, narrower interface.
+ * way to write, rename or delete: Mihon's downloads are never changed (DESIGN.md §4.1). Writing to `local/` goes through
+ * [LocalFolder], which can't name anything else.
  */
 interface DocTree {
     val root: DocNode

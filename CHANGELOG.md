@@ -5,6 +5,25 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added (M10 Typesetting and CBZ export)
+- English lettering (`:ml:typeset`, ADR 0014): fits the real form of each bubble, even lines, one size per page, white on black bubbles,
+  an outline on artwork, narrow captions turned. A text that is too long gets smaller and never loses a word.
+- Four comic fonts and one for sound effects (SIL OFL), or your own TTF or OTF file.
+- Sound effects: a small note beside the original (default), replaced, or left alone. Captions are always translated.
+- Export into Mihon's Local source: streaming CBZ writer with details and cover. Mihon never sees half a chapter, and an earlier version
+  survives a failure, a stop or a kill.
+- Settings > Pipeline: font, size, capitals, sound effects, and the name of translated series (default "Title [EN]").
+- Detection overlay: "Translate and set the English" shows the finished page.
+- CI artifact `lettering-pages`: every fixture page before and after.
+- Checker 1.10.0: `milestones/M10.ps1`, `manifests/M10.json` (31 claims). It writes a small test series into `local/`, looks for it in
+  Mihon, and removes it.
+
+### Changed (M10)
+- Text removal: Fast is the default, and the model runs on the CPU provider (5.8 s instead of 9.5 s for each piece of artwork on the S25).
+  A choice you made before stays.
+- Text removal no longer takes small pieces out of the outline of round bubbles.
+- Two series with the same title no longer count each other's translations.
+
 ### Added (M09 Text removal)
 - Text removal (`:ml:inpaint`, ADR 0013). Plain and shaded bubbles are repainted in their own colour; bubble outlines stay, furigana goes.
 - Text on artwork: LaMa fine-tuned on manga (57 MB, downloaded in Settings > Storage), or a fill that continues screentone and hatching

@@ -82,6 +82,17 @@ object OverlaySamples {
         OverlayCleaning.Failed("Not enough free memory right now: this page needs 180 MB free, 90 MB is"),
     )
 
+    /** M10: the page with English in its bubbles. */
+    fun lettered() = cleaned().copy(lettering = OverlayLettering.Done(page(), texts = 3, small = 0, overflowing = 0, translator = "gemini", translateMs = 2310, finishMs = 640), showLettered = true)
+
+    fun letteringStates() = listOf(
+        OverlayLettering.Idle,
+        OverlayLettering.Running(translated = false),
+        OverlayLettering.Running(translated = true),
+        OverlayLettering.Done(page(), texts = 9, small = 2, overflowing = 1, translator = "on-device", translateMs = 8450, finishMs = 710),
+        OverlayLettering.Failed("No engine could translate this page (NO_KEY). Check Settings > Translation."),
+    )
+
     fun noModel() = OverlayUiState(sample = SamplePage.MANGA, image = page(), status = OverlayStatus.NoModel("Text and bubble detector"))
 
     fun running() = OverlayUiState(sample = SamplePage.STRIP, image = page(), status = OverlayStatus.Running(3, 8))

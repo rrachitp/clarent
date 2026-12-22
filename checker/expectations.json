@@ -208,6 +208,44 @@
     "inpaintDownloadMs": {
       "max": 300000,
       "higherIsBetter": false
+    },
+    "inpaintFreshPeakMb": {
+      "max": 1800,
+      "regressPct": 30,
+      "higherIsBetter": false
+    },
+    "inpaintGrowthMb": {
+      "max": 60,
+      "higherIsBetter": false
+    },
+    "typesetRemoveMs": {
+      "max": 3000,
+      "regressPct": 60,
+      "higherIsBetter": false
+    },
+    "typesetLetterMs": {
+      "max": 2000,
+      "regressPct": 60,
+      "higherIsBetter": false
+    },
+    "typesetWriteMs": {
+      "max": 2000,
+      "regressPct": 60,
+      "higherIsBetter": false
+    },
+    "exportChapterMs": {
+      "max": 300000,
+      "regressPct": 50,
+      "higherIsBetter": false
+    },
+    "exportPeakMb": {
+      "max": 800,
+      "regressPct": 30,
+      "higherIsBetter": false
+    },
+    "exportGrowthMb": {
+      "max": 350,
+      "higherIsBetter": false
     }
   }
 }

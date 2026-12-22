@@ -183,6 +183,32 @@ sealed interface OverlayCleaning {
     }
 }
 
+/** Translating and setting the English on the overlay (M10); starts when the user asks for it, after the text was read. */
+sealed interface OverlayLettering {
+    data object Idle : OverlayLettering
+
+    data class Running(
+        /** The translation is there; the page is being made. */
+        val translated: Boolean,
+    ) : OverlayLettering
+
+    data class Failed(
+        val message: String,
+    ) : OverlayLettering
+
+    data class Done(
+        /** The finished page, as large as [OverlayUiState.image]. */
+        val image: ImageBitmap,
+        val texts: Int,
+        val small: Int,
+        val overflowing: Int,
+        /** Which engine translated. */
+        val translator: String,
+        val translateMs: Long,
+        val finishMs: Long,
+    ) : OverlayLettering
+}
+
 @Immutable
 data class OverlayUiState(
     val sample: SamplePage? = null,
@@ -194,7 +220,12 @@ data class OverlayUiState(
     val cleaning: OverlayCleaning = OverlayCleaning.Idle,
     /** Show the page without its text (once [cleaning] is done). */
     val showCleaned: Boolean = false,
+    val lettering: OverlayLettering = OverlayLettering.Idle,
+    /** Show the finished page (once [lettering] is done). It goes before [showCleaned]. */
+    val showLettered: Boolean = false,
 ) {
+    val letteredImage: ImageBitmap? get() = (lettering as? OverlayLettering.Done)?.image?.takeIf { showLettered }
+
     val cleanedImage: ImageBitmap? get() = (cleaning as? OverlayCleaning.Done)?.image?.takeIf { showCleaned }
 
     val hasPage: Boolean get() = sample != null || pickedName != null
@@ -217,6 +248,12 @@ sealed interface OverlayEvent {
 
     data class ShowCleaned(
         val cleaned: Boolean,
+    ) : OverlayEvent
+
+    data object SetEnglish : OverlayEvent
+
+    data class ShowLettered(
+        val lettered: Boolean,
     ) : OverlayEvent
 
     data class Toggle(

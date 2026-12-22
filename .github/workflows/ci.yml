@@ -85,6 +85,15 @@ jobs:
           path: ml/inpaint/build/reports/inpaint/
           if-no-files-found: ignore
           retention-days: 30
+      # M10: every fixture page before and after, with the English set (lettering-*.jpg, effects-*.jpg), and each text's size and lines.
+      - name: Upload lettered pages
+        if: matrix.os == 'ubuntu-latest' && always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lettering-pages
+          path: pipeline/build/reports/lettering/
+          if-no-files-found: ignore
+          retention-days: 30
       # M02.fix.stable-debug-key: the APK must be signed with config/debug.keystore, or the phone checker can't
       # install it over the previous build.
       - name: Check debug signing key

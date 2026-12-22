@@ -163,6 +163,7 @@ fun DetectionOverlayScreen(
             }
             if (state.reading is OverlayReading.Done) {
                 item(key = "cleaning") { CleaningBlock(state.cleaning, state.showCleaned, onEvent) }
+                item(key = "lettering") { LetteringBlock(state.lettering, state.showLettered, onEvent) }
             }
             if (state.image != null) {
                 item(key = "image") { PageWithBoxes(state, result) }
@@ -277,11 +278,14 @@ private fun PageWithBoxes(
     state: OverlayUiState,
     result: OverlayResult?,
 ) {
-    val image = state.cleanedImage ?: state.image ?: return
-    val cleaned = state.cleanedImage != null
+    val image = state.letteredImage ?: state.cleanedImage ?: state.image ?: return
+    val lettered = state.letteredImage != null
+    val cleaned = lettered || state.cleanedImage != null
     val measurer = rememberTextMeasurer()
     val desc =
-        if (cleaned) {
+        if (lettered) {
+            stringResource(R.string.overlay_lettered_desc)
+        } else if (cleaned) {
             stringResource(R.string.overlay_cleaned_desc)
         } else if (result == null) {
             null

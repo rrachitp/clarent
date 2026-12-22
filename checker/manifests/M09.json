@@ -50,8 +50,8 @@
     },
     {
       "id": "M09.setting",
-      "story": "Quality or speed setting, Best by default",
-      "check": "CI: PipelineSettingsTest: Best by default, choice remembered"
+      "story": "Quality or speed setting (default Fast since M10, see M10.fix.fast-default)",
+      "check": "CI: PipelineSettingsTest: Fast by default since M10 (Best before), choice remembered"
     },
     {
       "id": "M09.ui.pipeline",

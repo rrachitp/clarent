@@ -15,6 +15,7 @@ import dev.rrachitp.mtl.core.model.ScanFailure
 import dev.rrachitp.mtl.core.model.ScanState
 import dev.rrachitp.mtl.core.storage.tree.DocTree
 import dev.rrachitp.mtl.core.storage.tree.FileDocTree
+import dev.rrachitp.mtl.core.storage.tree.FileLocalFolder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -147,7 +148,7 @@ class LibraryRepositoryTest {
         assertThat(repo().inspect(File(root, "downloads").toURI().toString()).kind).isEqualTo(MihonFolderKind.DOWNLOADS_FOLDER)
     }
 
-    private class FakeSettings : LibrarySettingsRepository {
+    internal class FakeSettings : LibrarySettingsRepository {
         val f = MutableStateFlow(MihonFolderSettings())
         val p = MutableStateFlow(LibraryPrefs())
         override val folder: Flow<MihonFolderSettings> = f
@@ -162,7 +163,7 @@ class LibraryRepositoryTest {
         }
     }
 
-    private class FakeFolders : FolderAccessProvider {
+    internal class FakeFolders : FolderAccessProvider {
         var revoked = false
 
         override fun hasAccess(uri: String) = !revoked
@@ -175,6 +176,12 @@ class LibraryRepositoryTest {
             if (revoked) throw SecurityException("revoked")
             return FileDocTree(File(java.net.URI(uri)))
         }
+
+        var readOnly = false
+
+        override fun canWrite(uri: String) = !revoked && !readOnly
+
+        override fun local(uri: String) = FileLocalFolder(File(java.net.URI(uri)))
 
         override fun displayName(uri: String) = File(java.net.URI(uri)).name
     }

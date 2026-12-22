@@ -1,0 +1,39 @@
+plugins {
+    alias(libs.plugins.mtl.android.library)
+    alias(libs.plugins.mtl.hilt)
+}
+
+android {
+    namespace = "dev.rrachitp.mtl.pipeline"
+}
+
+// Puts the stages of a page together (DESIGN.md §4.2). M10: what to translate, and from the translation to the finished
+// picture. M11 adds the chapter as a background job.
+dependencies {
+    api(project(":ml:typeset"))
+    api(project(":translate:api"))
+    api(project(":core:storage"))
+    implementation(project(":core:data"))
+    implementation(project(":core:logging"))
+    implementation(project(":ml:runtime"))
+    implementation(libs.kotlinx.coroutines.android)
+    testImplementation(project(":core:fixtures"))
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.onnxruntime.jvm)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
+}
+
+// WholePageTest runs the real detector and recogniser on the JVM, as the accuracy tests of :ml:detect and :ml:ocr do.
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    exclude(group = "com.microsoft.onnxruntime", module = "onnxruntime-android")
+}
+
+tasks.withType<Test>().configureEach {
+    for ((name, env) in listOf("mtl.ocrModel" to "MTL_OCR_MODEL", "mtl.detectorModel" to "MTL_DETECTOR_MODEL")) {
+        val model = (findProperty(name) as String?) ?: System.getenv(env)
+        if (model != null) systemProperty(name, rootProject.file(model).absolutePath)
+    }
+    System.getenv("MTL_REQUIRE_OCR")?.let { systemProperty("mtl.requireOcr", it) }
+    maxHeapSize = "2g"
+}

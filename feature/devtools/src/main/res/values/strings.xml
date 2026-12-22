@@ -3,7 +3,7 @@
     <string name="advanced_title">Advanced</string>
     <string name="advanced_devtools_group">Developer tools</string>
     <string name="advanced_overlay">Detection overlay</string>
-    <string name="advanced_overlay_summary">See the speech bubbles and text found on a page, read them and remove them</string>
+    <string name="advanced_overlay_summary">See every step on one page: find the text, read it, remove it, translate it</string>
     <string name="advanced_more_later">Logs and diagnostics arrive in a later update.</string>
 
     <string name="overlay_title">Detection overlay</string>
@@ -65,4 +65,14 @@
     <string name="overlay_show_original">Original</string>
     <string name="overlay_show_cleaned">Text removed</string>
     <string name="overlay_cleaned_desc">The page with its text removed</string>
+    <string name="overlay_letter">Translate and set the English</string>
+    <string name="overlay_lettering_translating">Translating…</string>
+    <string name="overlay_lettering_setting">Setting the English…</string>
+    <string name="overlay_lettering_failed_title">The page was not translated</string>
+    <string name="overlay_lettering_no_translation">No engine could translate this page (%1$s). Check Settings &gt; Translation.</string>
+    <string name="overlay_lettering_nothing">There is nothing to translate on this page.</string>
+    <string name="overlay_lettering_result">Set: %1$d texts · %2$d small · %3$d larger than their bubble</string>
+    <string name="overlay_lettering_stats">Translated in %1$d ms by %2$s · page made in %3$d ms</string>
+    <string name="overlay_show_lettered">English</string>
+    <string name="overlay_lettered_desc">The page with the English translation</string>
 </resources>

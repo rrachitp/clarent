@@ -98,6 +98,16 @@ then builds the next milestone and delivers its own manifest. Repeat.
   window is timed on XNNPACK and on the CPU (`inpaintXnnpackMs`, `inpaintCpuMs`). Limits: plain 0.5% of the lettering left; artwork 6% left
   and error 18; 1800 MB peak, 150 MB kept. Your own setting is restored. Emulators clean one page. In CI, `InpaintAccuracyTest` does the same
   on the JVM (artifact `inpaint-metrics`: scores, and every page before and after).
+- **Typesetting and export (checker 1.10.0, M10):** three classes, each in its own process. `InpaintMemoryDeviceTest` settles M09's open
+  questions: the text removal model's memory over 4 rounds in a process that loaded nothing else (`inpaintFreshPeakMb`, `inpaintGrowthMb`, limit
+  60 MB, `inpaintKeptMb`) and its speed with 2, 4, 6 and 8 threads (`inpaintThreads2Ms` and so on). `TypesetDeviceTest` finishes the 4 text
+  removal fixture pages (`typesetRemoveMs`, `typesetLetterMs`, `typesetWriteMs`; the pages are in the evidence zip as `M10-page-*.jpg`),
+  exports a 60-page chapter from a fixture library (`exportChapterMs`, `exportPeakMb`, `exportGrowthMb`, limit 350 MB), and runs the
+  overlay to the finished page with the on-device model (never with your Gemini key).
+- **A look into Mihon (M10):** `MihonExportDeviceTest` writes a series named `__clarent_test__ [EN]` (3 drawn pages) into your real `local/`
+  folder, the checker lists it over adb, the test opens Mihon > Browse > Local source and looks for it, and the series is removed. If
+  Mihon's screens can't be followed (another language, an app lock), the checker asks you to look and type y or n. Your own
+  series are not touched. The screenshot of that screen (`M10-mihon-local.png`) stays in the evidence zip on your PC.
 - **Whole failure message (checker 1.8.1):** every line of a failed test's message and stack is in the response file.
 - **Questions first (checker 1.8.0):** a milestone script may define `Invoke-PrepareMxx`; it runs before the first test.
 - **Live progress and downloads (checker 1.7.1):** the console shows each running test with its time and download progress, so a
@@ -116,7 +126,7 @@ then builds the next milestone and delivers its own manifest. Repeat.
 
 | Layer | Runs where | What it covers |
 |---|---|---|
-| Unit tests (JVM) | CI + local | Detection: tiling, post-processing, metrics, and the **real detector** on the fixture set (`DetectorAccuracyTest`, ONNX Runtime desktop build; needs `MTL_DETECTOR_MODEL`, CI sets `MTL_REQUIRE_DETECTOR=1`, results in the `detection-metrics` artifact); OCR: line finding, decoding, language, reading order, and the **real recogniser** on the OCR fixture set (`OcrAccuracyTest`, needs `MTL_OCR_MODEL`, CI sets `MTL_REQUIRE_OCR=1`); the **real language model** on the translation set (`RealModelTest`, needs `MTL_LLM_MODEL` and Java 25, own CI job); **text removal** against clean pages (`InpaintAccuracyTest`, needs `MTL_INPAINT_MODEL`, CI sets `MTL_REQUIRE_INPAINT=1`); model manifest/store/downloader (local HTTPS server), memory policy, runtime fallback, pipeline logic, prompt builder, JSON validation, glossary, ZIP guards (22 hostile fixtures from `:core:fixtures`), scanner, 500-chapter budget, redactor, theme maths |
+| Unit tests (JVM) | CI + local | Detection: tiling, post-processing, metrics, and the **real detector** on the fixture set (`DetectorAccuracyTest`, ONNX Runtime desktop build; needs `MTL_DETECTOR_MODEL`, CI sets `MTL_REQUIRE_DETECTOR=1`, results in the `detection-metrics` artifact); OCR: line finding, decoding, language, reading order, and the **real recogniser** on the OCR fixture set (`OcrAccuracyTest`, needs `MTL_OCR_MODEL`, CI sets `MTL_REQUIRE_OCR=1`); the **real language model** on the translation set (`RealModelTest`, needs `MTL_LLM_MODEL` and Java 25, own CI job); **text removal** against clean pages (`InpaintAccuracyTest`, needs `MTL_INPAINT_MODEL`, CI sets `MTL_REQUIRE_INPAINT=1`); **lettering** on every fixture page (`FixtureLetteringTest`, artifact `lettering-pages`); chapter writer with failures and kills; model manifest/store/downloader (local HTTPS server), memory policy, runtime fallback, pipeline logic, prompt builder, JSON validation, glossary, ZIP guards (22 hostile fixtures from `:core:fixtures`), scanner, 500-chapter budget, redactor, theme maths |
 | Robolectric | CI | ViewModels, Room (DAO + MigrationTestHelper + schema guard), DataStore, repositories, WorkManager logic |
 | Screenshot tests | CI | Every screen on phone / foldable / tablet × light / dark / AMOLED × font 1.0 / 2.0 (Roborazzi on Robolectric native graphics, record-only; every render must have no clipped text; images in the `screenshots` CI artifact; ADR 0006) |
 | Emulator tests | CI (API 31 + newest) | UI flows (Compose UI test + UI Automator), fake translation provider, fixture chapters |

@@ -11,6 +11,7 @@ import dev.rrachitp.mtl.core.model.LibraryChapter
 import dev.rrachitp.mtl.core.model.LibrarySeries
 import dev.rrachitp.mtl.core.model.MihonFolderKind
 import dev.rrachitp.mtl.core.model.MihonFolderSettings
+import dev.rrachitp.mtl.core.model.NameTemplate
 import dev.rrachitp.mtl.core.model.ReadingChoice
 import dev.rrachitp.mtl.core.model.ScanFailure
 import dev.rrachitp.mtl.core.model.ScanState
@@ -81,6 +82,8 @@ class DefaultLibraryRepository(
     private val appScope: CoroutineScope,
     private val io: CoroutineDispatcher,
     private val now: () -> Long = System::currentTimeMillis,
+    /** How translations are named (Settings > Pipeline). */
+    private val nameTemplate: suspend () -> String = { NameTemplate.DEFAULT },
 ) : LibraryRepository {
     private val dao = db.library()
     private val sync = LibrarySync(db, now)
@@ -178,7 +181,7 @@ class DefaultLibraryRepository(
             val scanner = MihonScanner(folders.open(uri), nowMs = now)
             val result = scanner.scan(sync.previous()) { done, total -> scanFlow.value = ScanState.Running(done, total) }
             if (!result.folder.isUsable) return ScanState.Failed(ScanFailure.NOT_MIHON_FOLDER)
-            val changes = sync.apply(result)
+            val changes = sync.apply(result, nameTemplate())
             val s = result.stats
             Log.i(TAG, "scan: ${s.series} series, ${s.chapters} chapters (${s.chaptersRead} read, ${s.chaptersReused} reused, ${s.rejected} refused) in ${s.durationMs} ms; $changes")
             ScanState.Done(s.series, s.chapters, s.rejected, s.chaptersRead, s.durationMs, now())

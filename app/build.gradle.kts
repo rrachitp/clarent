@@ -50,6 +50,8 @@ dependencies {
     implementation(project(":ml:detect"))
     implementation(project(":ml:ocr"))
     implementation(project(":ml:inpaint"))
+    implementation(project(":ml:typeset"))
+    implementation(project(":pipeline"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -87,6 +89,8 @@ dependencies {
     androidTestImplementation(project(":ml:detect"))
     androidTestImplementation(project(":ml:ocr"))
     androidTestImplementation(project(":ml:inpaint"))
+    androidTestImplementation(project(":ml:typeset"))
+    androidTestImplementation(project(":pipeline"))
     androidTestImplementation(project(":core:network"))
     androidTestImplementation(project(":core:security"))
     androidTestImplementation(project(":translate:gemini"))

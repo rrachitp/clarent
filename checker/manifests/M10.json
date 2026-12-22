@@ -1,0 +1,172 @@
+{
+  "milestone": "M10",
+  "chatDate": "2026-12-22",
+  "commit": "made on the PC by apply_M10.ps1",
+  "claims": [
+    {
+      "id": "M10.fix.cpu-model",
+      "story": "M09 follow-up: the text removal model runs on the CPU provider, the faster one on the S25 (5846 against 9458 ms)",
+      "check": "CI: ModelManifestTest: the text removal model runs on the CPU provider"
+    },
+    {
+      "id": "M10.fix.fast-default",
+      "story": "M09 follow-up: Fast is the default; Best stays one tap away",
+      "check": "CI: PipelineSettingsTest: Fast by default, a choice made before stays"
+    },
+    {
+      "id": "M10.shape",
+      "story": "Text fits the real form of its bubble, read from the page",
+      "check": "CI: ShapeFinderTest: outline, tail, drawings in the bubble, shared bubbles, open bubbles, black bubbles"
+    },
+    {
+      "id": "M10.fit",
+      "story": "Line breaking, font size search, minimum size, narrow (vertical) bubbles",
+      "check": "CI: TextFitterTest: even lines, size search, minimum size, divided words only when needed"
+    },
+    {
+      "id": "M10.page",
+      "story": "A whole page: one even size, colours from the ground, captions, texts too long for their place",
+      "check": "CI: PageLettererTest: colours, double pages, narrow captions turned, texts that are far too long lose no word"
+    },
+    {
+      "id": "M10.whole-page",
+      "story": "The whole page with the boxes of the real detector and recogniser",
+      "check": "CI: WholePageTest: 132 texts found and read by the real models, cleaned and lettered; no bubble outline damaged (artifact lettering-pages, path-*.jpg)"
+    },
+    {
+      "id": "M10.fix.outline",
+      "story": "Fix (M09): text removal took pieces out of the outline of round bubbles, found with the real boxes",
+      "check": "CI: TextMaskerTest#anOutlineInTheEmptyEndOfALineBoxStays + WholePageTest: text removal no longer takes pieces out of round bubbles"
+    },
+    {
+      "id": "M10.fixtures",
+      "story": "English set on every fixture page, with before/after pictures",
+      "check": "CI: FixtureLetteringTest: 143 texts on 14 pages, no word lost, nothing outside its bubble (artifact lettering-pages)"
+    },
+    {
+      "id": "M10.effects",
+      "story": "Sound effects: small note, replace, or leave (setting)",
+      "check": "CI: PageLettererTest + PageFinisherTest: note, replace, keep; captions are always translated"
+    },
+    {
+      "id": "M10.fonts",
+      "story": "Five bundled open-licence fonts and the user's own font file",
+      "check": "CI: LetteringFontsTest: bundled fonts with their licences; own font checked before it is kept"
+    },
+    {
+      "id": "M10.export",
+      "story": "CBZ writer into local/ with atomic replacement: Mihon never sees half a chapter",
+      "check": "CI: ChapterWriterTest: nothing visible while writing, old version kept after a failure, a stop or a kill, damaged archive refused, names stay inside local/"
+    },
+    {
+      "id": "M10.export.stream",
+      "story": "AC (part): pages stream into the archive, none is kept in memory",
+      "check": "CI: ChapterWriterTest#pagesStreamThroughWithoutBeingKept: 480 MB through less than 24 MB of memory"
+    },
+    {
+      "id": "M10.export.library",
+      "story": "ComicInfo.xml, cover and series details; the library knows the chapter is translated",
+      "check": "CI: ChapterExporterTest: folder, details, cover; the library shows the chapter as translated; downloads/ untouched"
+    },
+    {
+      "id": "M10.folders",
+      "story": "Naming template setting (default \"Title [EN]\"); two series never share a folder",
+      "check": "CI: TranslatedFoldersTest + NameTemplateTest: name template, same titles, long titles, series keep their folder"
+    },
+    {
+      "id": "M10.finish",
+      "story": "From a translated page to the finished picture; tall strips in parts",
+      "check": "CI: PageFinisherTest: page to archive, strip in parts, untouched pages copied bit for bit, memory refusal"
+    },
+    {
+      "id": "M10.setting",
+      "story": "All new settings are saved",
+      "check": "CI: PipelineSettingsTest: lettering, sound effects and name remembered"
+    },
+    {
+      "id": "M10.ui.pipeline",
+      "story": "Settings > Pipeline: font, size, capitals, sound effects, name in Mihon",
+      "check": "CI: PipelineScreenTest: fonts, size, capitals, sound effects, name with preview"
+    },
+    {
+      "id": "M10.ui.overlay",
+      "story": "Detection overlay: Translate and set the English",
+      "check": "CI: CleaningTest: translate and set the English, compare with the original"
+    },
+    {
+      "id": "M10.screens.matrix",
+      "story": "5 new M10 screens on phone, foldable and tablet in light, dark and pure black at 100% and 200% font, no clipped text",
+      "check": "CI: ScreenshotMatrixTest (90 renders): 5 new M10 screens x 18, no clipped text"
+    },
+    {
+      "id": "M10.ci.emulator",
+      "story": "M10 device tests on emulators API 31 + 36 (6 pages)",
+      "check": "CI: TypesetDeviceTest: API 31 + 36"
+    },
+    {
+      "id": "M10.checker.m10",
+      "story": "Checker 1.10.0: M10 numbers and limits, a look into Mihon",
+      "check": "CI: FakeDevice.Tests.ps1 runs 1, 1o and 2: M10 numbers, Mihon not found, memory and export failures"
+    },
+    {
+      "id": "M10.device.inpaint-memory",
+      "story": "M09 follow-up: the text removal model's memory comes back, measured in a fresh process over 4 rounds",
+      "check": "instrumented: InpaintMemoryDeviceTest#aMemoryComesBackAndDoesNotGrow (numbers)",
+      "needsDevice": true
+    },
+    {
+      "id": "M10.device.inpaint-threads",
+      "story": "M09 follow-up: 2, 4, 6 and 8 threads compared",
+      "check": "instrumented: InpaintMemoryDeviceTest#bThreadsCompared (numbers)",
+      "needsDevice": true
+    },
+    {
+      "id": "M10.device.pages",
+      "story": "Finished pages on the S25: speed per step, pictures in the evidence zip",
+      "check": "instrumented: TypesetDeviceTest#fixturePagesAreFinished (numbers)",
+      "needsDevice": true
+    },
+    {
+      "id": "M10.device.chapter-60",
+      "story": "AC: export of a 60-page chapter stays under the memory budget",
+      "check": "instrumented: TypesetDeviceTest#aSixtyPageChapterStaysWithinTheMemoryBudget (numbers)",
+      "needsDevice": true
+    },
+    {
+      "id": "M10.device.settings",
+      "story": "Font and sound effects are chosen on the screen and saved",
+      "check": "instrumented: TypesetDeviceTest#letteringIsChosenAndSaved",
+      "needsDevice": true
+    },
+    {
+      "id": "M10.device.overlay",
+      "story": "The whole path on the phone: detect, read, translate on the phone, remove, set",
+      "check": "instrumented: TypesetDeviceTest#overlaySetsTheEnglishOnTheSamplePage",
+      "needsDevice": true
+    },
+    {
+      "id": "M10.device.mihon-write",
+      "story": "A test series is written into the real Mihon folder and replaced once",
+      "check": "instrumented: MihonExportDeviceTest#aWritesTheTestSeries + adb listing",
+      "needsDevice": true
+    },
+    {
+      "id": "M10.device.mihon-shows",
+      "story": "AC: Mihon shows the translated series under Local source",
+      "check": "instrumented: MihonExportDeviceTest#bMihonShowsTheTestSeries, or the user looks",
+      "needsDevice": true
+    },
+    {
+      "id": "M10.device.mihon-clean",
+      "story": "The test series is removed again",
+      "check": "instrumented: MihonExportDeviceTest#cRemovesTheTestSeries + adb listing",
+      "needsDevice": true
+    },
+    {
+      "id": "M10.app.screens",
+      "story": "Finished pages and screenshots",
+      "check": "pictures in the evidence zip",
+      "needsDevice": true
+    }
+  ]
+}

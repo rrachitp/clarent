@@ -8,14 +8,21 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToNode
 import androidx.navigation3.runtime.NavKey
+import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.rrachitp.mtl.core.data.FontImport
+import dev.rrachitp.mtl.core.data.LetteringFonts
 import dev.rrachitp.mtl.core.model.ColorSource
 import dev.rrachitp.mtl.core.model.FolderAccess
 import dev.rrachitp.mtl.core.model.FolderInspection
+import dev.rrachitp.mtl.core.model.LetteringFont
+import dev.rrachitp.mtl.core.model.LetteringSettings
 import dev.rrachitp.mtl.core.model.LibraryLayout
 import dev.rrachitp.mtl.core.model.LibraryPrefs
 import dev.rrachitp.mtl.core.model.MihonFolderKind
+import dev.rrachitp.mtl.core.model.SoundEffectMode
 import dev.rrachitp.mtl.core.model.SourceLanguage
+import dev.rrachitp.mtl.core.model.TextRemovalQuality
 import dev.rrachitp.mtl.core.navigation.DetectionOverlayKey
 import dev.rrachitp.mtl.core.navigation.GlossaryKey
 import dev.rrachitp.mtl.core.navigation.LibraryKey
@@ -33,6 +40,7 @@ import dev.rrachitp.mtl.core.testing.ScreenshotFrame
 import dev.rrachitp.mtl.core.testing.assertNoClippedText
 import dev.rrachitp.mtl.feature.devtools.CleaningPreview
 import dev.rrachitp.mtl.feature.devtools.DetectionOverlayScreen
+import dev.rrachitp.mtl.feature.devtools.LetteringPreview
 import dev.rrachitp.mtl.feature.devtools.OverlaySamples
 import dev.rrachitp.mtl.feature.devtools.ReadingPreview
 import dev.rrachitp.mtl.feature.library.LibraryOptions
@@ -41,6 +49,8 @@ import dev.rrachitp.mtl.feature.models.StorageSamples
 import dev.rrachitp.mtl.feature.onboarding.FolderUiState
 import dev.rrachitp.mtl.feature.onboarding.OnboardingScreen
 import dev.rrachitp.mtl.feature.settings.AppearanceContent
+import dev.rrachitp.mtl.feature.settings.PipelineScreen
+import dev.rrachitp.mtl.feature.settings.PipelineUiState
 import dev.rrachitp.mtl.feature.translation.ModelPickerPreview
 import dev.rrachitp.mtl.feature.translation.TranslationSamples
 import dev.rrachitp.mtl.feature.translation.TranslationScreen
@@ -56,7 +66,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Screenshot matrix (M02, extended in M03 to M09): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
+ * Screenshot matrix (M02, extended in M03 to M10): every screen on phone / foldable / tablet × light / dark / pure black × font 100% / 200%.
  * Each render is saved under app/build/outputs/roborazzi/ (CI artifact "screenshots") and must have no clipped text.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -265,6 +275,47 @@ class ScreenshotMatrixTest(
         capture("cleaning_states")
     }
 
+    // ---- M10: every group of Settings > Pipeline, and the English set on the overlay ----
+    private fun pipeline(
+        screen: String,
+        scrollTo: String,
+        state: PipelineUiState,
+    ) {
+        compose.setContent { ScreenshotFrame(config) { PipelineScreen(state, onEvent = {}, onPickFont = {}, onOpenStorage = {}, onBack = {}) } }
+        compose.onNodeWithTag("pipeline_list").performScrollToNode(hasTestTag(scrollTo))
+        capture(screen)
+    }
+
+    @Test
+    fun letteringFonts() {
+        val fonts = LetteringFonts(ApplicationProvider.getApplicationContext())
+        val state = PipelineUiState(TextRemovalQuality.FAST, LetteringSettings(font = LetteringFont.OWN), ownFont = "My Comic Font.ttf", fontProblem = FontImport.NO_LATIN_LETTERS, typefaces = LetteringFont.entries.associateWith(fonts::typeface))
+        pipeline("lettering_fonts", "font_pick", state)
+    }
+
+    @Test fun letteringOptions() = pipeline("lettering_options", "sound_effects_keep", PipelineUiState(TextRemovalQuality.FAST, LetteringSettings(soundEffects = SoundEffectMode.TRANSLATE)))
+
+    @Test fun letteringName() = pipeline("lettering_name", "name_template", PipelineUiState(TextRemovalQuality.FAST, nameTemplate = "{title}"))
+
+    @Test
+    fun letteredPage() {
+        compose.setContent { ScreenshotFrame(config) { DetectionOverlayScreen(OverlaySamples.lettered(), onEvent = {}, onPickImage = {}, onOpenStorage = {}, onBack = {}) } }
+        compose.onNodeWithTag("overlay_list").performScrollToNode(hasTestTag("overlay_lettering"))
+        capture("lettered_page")
+    }
+
+    @Test
+    fun letteringStates() {
+        compose.setContent {
+            ScreenshotFrame(config) {
+                androidx.compose.material3.Surface {
+                    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) { OverlaySamples.letteringStates().forEach { LetteringPreview(it) } }
+                }
+            }
+        }
+        capture("lettered_states")
+    }
+
     @Test fun moreOffline() = shell("offline_more", MoreKey, screens = TestFeatureScreens(offline = true))
 
     @Test fun queue() = shell("queue", QueueKey)
@@ -291,7 +342,9 @@ class ScreenshotMatrixTest(
         capture("appearance_custom")
     }
 
-    private fun prefix(screen: String) = if (screen.startsWith("pipeline") || screen.startsWith("cleaning")) {
+    private fun prefix(screen: String) = if (screen.startsWith("letter")) {
+        "M10"
+    } else if (screen.startsWith("pipeline") || screen.startsWith("cleaning")) {
         "M09"
     } else if (screen.startsWith("device")) {
         "M08"

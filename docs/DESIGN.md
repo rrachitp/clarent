@@ -73,12 +73,12 @@ clarent/
 │   ├── detect/                   # bubble/text detector (RT-DETR adapter), tiling, post-processing, metrics, DetectionService
 │   ├── ocr/                      # line finding, recognition (PP-OCR), language detection, reading order, OcrService
 │   ├── inpaint/                  # letter masks, plain and pattern fill, LaMa windows, InpaintService
-│   └── typeset/                  # text fitting and rendering
+│   └── typeset/                  # bubble shapes, text fitting, drawing, finished pages
 ├── translate/
 │   ├── api/                      # plain Kotlin: TranslationProvider, chain, prompt, answer check, batches
 │   ├── gemini/                   # Gemini provider + model list
 │   └── ondevice/                 # LiteRT-LM: backends, memory, loading and unloading, OnDeviceProvider
-├── pipeline/                     # orchestrates page → detect → ocr → translate → inpaint → typeset → export
+├── pipeline/                     # puts the stages together: PageScript, PageFinisher (M10); chapters as jobs (M11)
 ├── feature/
 │   ├── onboarding/  library/ (Library + Series)  models/ (Settings > Storage)  devtools/ (Settings > Advanced, detection overlay)
 │   ├── translation/ (Settings > Translation)
@@ -96,6 +96,7 @@ clarent/
 `DetectionService` (only `:feature:devtools`, the detection overlay, since M05) and `ml:ocr`'s `OcrService` (same
 feature, since M06), `ml:inpaint`'s `InpaintService` (same feature, since M09), and `translate:gemini`'s `GeminiAccount` and `GeminiCheck` (only `:feature:translation`, since M07),
 and `translate:ondevice`'s `OnDeviceModels` and `OnDeviceCheck` (same feature, since M08);
+`ml:typeset` may use `core:data` (fonts);
 `ml:*` and `translate:*` never depend on `feature:*` or Compose; `core:model` depends on nothing. Features talk
 to each other only through navigation keys.
 
@@ -119,8 +120,11 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
   chapter with the same base name. Covers: top of the first page, sampled, cached as JPEG (40 MB cap), Coil 3.
 - Archives are opened only through `SafeZip` (limits in §7) and pages through `ChapterArchive.open()`, which checks
   the page header against `ImageLimits` first.
-- Writes to `local/<Title [EN]>/<Chapter>.cbz`, plus a cover and series details so Mihon's Local source shows
-  proper metadata. Writes go to a temp file, then are renamed, so Mihon never reads a half-written chapter.
+- Writes only through `LocalFolder` (M10): series folders in `local/` and plain files in them; nothing else can be named. `ChapterWriter`
+  streams a chapter into `<name>.cbz.new.tmp`, reads it back, moves an earlier version to `.old.tmp`, renames and cleans up; `recover()`
+  repairs what a kill left. `ComicInfo.xml` (Mihon's own format) and `cover.jpg` are written unless they exist.
+- `ChapterExporter` (`:core:data`) does that for a chapter of the library and rescans. `TranslatedFolders` decides which folder belongs to
+  which series (name template, kept folders, same titles), for the export and for the scan.
 - Never modifies or deletes Mihon's original downloads.
 
 ### 4.2 Pipeline
@@ -239,6 +243,17 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
   `Done` also without a model and says why (`WithoutModel`). The setting is `PipelineSettingsRepository.textRemoval` (`:core:data`).
 - **Metrics:** `InpaintMetrics` (lettering left, average error, damage) against the same page drawn without text.
 
+### 4.10 Typesetting (built in M10, ADR 0014)
+- **`PageLetterer`** (plain Kotlin): `ShapeFinder` reads the free room of a bubble from the cleaned page → `TextFitter` finds size and
+  lines (dynamic programming; words divided only below 75% of the usual size) → the page's sizes are evened out → captions where the
+  original stood (wider, or turned by a quarter), sound effects by the user's `SoundEffectMode`. Result: `PageLettering` (lines, size,
+  colours, box, `LetteringStatus`), which M12 will edit.
+- Sizes are shares of the page's width: usual 2.45%, at least 1.55%, end 1.05%; a double page counts as two.
+- **Android part:** `PaintMeasurer`, `LetteringRenderer`, `PageComposer` (original + patches + lettering → JPEG 92; `ComposePlan`: strips
+  in parts of at most 6 MP, untouched pages copied). Fonts come from `LetteringFonts` (`:core:data`).
+- **`PageFinisher`** (`:pipeline`): text removal → lettering → picture into a `PageSink`, after asking the memory budget. `PageScript`
+  says which texts are translated and removed, and builds the translator's page with length hints.
+
 ## 5. UI design (Mihon-inspired)
 
 Inspired by Mihon's look and SpotiFLAC's settings; **no code or assets copied** (Mihon is Apache-2.0; if any
@@ -254,7 +269,7 @@ snippet is ever adapted, keep its licence notice and record it in an ADR).
 **Settings:** a list of categories with icon + title + subtitle (Mihon style). Inside each category, options
 are grouped into connected rounded cards with section headers (SpotiFLAC/Android 16 style). Categories:
 Appearance, Library & Mihon folder, Translation (providers, Gemini key + model, on-device models, honorifics, token use), Pipeline
-(text removal Best/Fast since M09; fonts and sound effects in M10), Background (auto-translate, charging only, Wi-Fi only),
+(font, size, capitals, sound effects, name in Mihon since M10; text removal Fast/Best since M09), Background (auto-translate, charging only, Wi-Fi only),
 Storage (models, cache), Privacy & security, Advanced (debug overlays, logs).
 
 **Theme engine (built in M02, ADR 0005):**

@@ -16,4 +16,5 @@
     <string name="crash_dialog_title">The app closed unexpectedly last time</string>
     <string name="crash_dialog_body">A crash report was saved on this device. Exporting reports arrives in a later version.</string>
     <string name="crash_dialog_dismiss">Dismiss</string>
+    <string name="export_credit">%1$s (machine translation)</string>
 </resources>

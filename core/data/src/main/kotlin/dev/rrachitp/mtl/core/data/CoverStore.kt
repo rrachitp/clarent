@@ -6,6 +6,7 @@ import android.graphics.BitmapRegionDecoder
 import android.graphics.Rect
 import dev.rrachitp.mtl.core.database.ChapterEntity
 import dev.rrachitp.mtl.core.storage.mihon.ChapterArchive
+import dev.rrachitp.mtl.core.storage.mihon.PageRef
 import dev.rrachitp.mtl.core.storage.tree.DocNode
 import dev.rrachitp.mtl.core.storage.tree.DocTree
 import java.io.File
@@ -37,24 +38,7 @@ class CoverStore(
         val bitmap =
             runCatching {
                 val archive = if (node.isDirectory) ChapterArchive.openFolder(tree, node) else ChapterArchive.openCbz(tree, node)
-                archive.use { a ->
-                    val page = a.pages.firstOrNull() ?: return null
-                    val info = a.probe(page)
-                    // Covers are 2:3; tall strips show their top part.
-                    val height = minOf(info.height, info.width * 3 / 2)
-                    var sample = 1
-                    while (info.width / (sample * 2) >= targetWidth) sample *= 2
-                    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-                    a.open(page).use { s ->
-                        BitmapRegionDecoder.newInstance(s)?.let { d ->
-                            try {
-                                d.decodeRegion(Rect(0, 0, info.width, height), opts)
-                            } finally {
-                                d.recycle()
-                            }
-                        }
-                    } ?: a.open(page).use { BitmapFactory.decodeStream(it, null, opts) }
-                }
+                archive.use { a -> topOf(a, a.pages.firstOrNull() ?: return null, targetWidth) }
             }.getOrNull() ?: return null
         try {
             dir.mkdirs()
@@ -81,5 +65,29 @@ class CoverStore(
 
     fun clear() {
         dir.listFiles()?.forEach { it.delete() }
+    }
+
+    companion object {
+        /** The top of a page in the 2:3 form of a cover (tall strips show their top part), at least [targetWidth] wide if the page is. */
+        fun topOf(
+            archive: ChapterArchive,
+            page: PageRef,
+            targetWidth: Int,
+        ): Bitmap? {
+            val info = archive.probe(page)
+            val height = minOf(info.height, info.width * 3 / 2)
+            var sample = 1
+            while (info.width / (sample * 2) >= targetWidth) sample *= 2
+            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+            return archive.open(page).use { s ->
+                BitmapRegionDecoder.newInstance(s)?.let { d ->
+                    try {
+                        d.decodeRegion(Rect(0, 0, info.width, height), opts)
+                    } finally {
+                        d.recycle()
+                    }
+                }
+            } ?: archive.open(page).use { BitmapFactory.decodeStream(it, null, opts) }
+        }
     }
 }

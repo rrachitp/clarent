@@ -4,7 +4,9 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.rrachitp.mtl.core.data.AppearanceRepository
+import dev.rrachitp.mtl.core.data.ChapterExporter
 import dev.rrachitp.mtl.core.data.FolderAccessProvider
+import dev.rrachitp.mtl.core.data.LetteringFonts
 import dev.rrachitp.mtl.core.data.LibraryRepository
 import dev.rrachitp.mtl.core.data.LibrarySettingsRepository
 import dev.rrachitp.mtl.core.data.PipelineSettingsRepository
@@ -19,6 +21,7 @@ import dev.rrachitp.mtl.ml.runtime.ModelSettingsRepository
 import dev.rrachitp.mtl.ml.runtime.manifest.ModelCatalog
 import dev.rrachitp.mtl.ml.runtime.session.ModelRuntime
 import dev.rrachitp.mtl.ml.runtime.store.ModelStore
+import dev.rrachitp.mtl.pipeline.PageFinisher
 import dev.rrachitp.mtl.translate.TranslationRouter
 import dev.rrachitp.mtl.translate.gemini.GeminiAccount
 import dev.rrachitp.mtl.translate.gemini.GeminiCheck
@@ -61,6 +64,12 @@ interface AppEntryPoint {
     fun inpaint(): InpaintService
 
     fun pipelineSettings(): PipelineSettingsRepository
+
+    fun chapterExporter(): ChapterExporter
+
+    fun letteringFonts(): LetteringFonts
+
+    fun pageFinisher(): PageFinisher
 
     fun offline(): OfflineMode
 

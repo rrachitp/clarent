@@ -68,6 +68,9 @@ internal object TextMasker {
     /** Parts smaller than this share of the letter size are dots: punctuation, or screentone if there are many. */
     private const val DOT = 0.2f
 
+    /** An outline that crosses the end of a line box covers no more of it than this. */
+    private const val MAX_OUTLINE_SHARE = 0.08f
+
     fun rectOf(
         box: Box,
         lines: List<Box>,
@@ -117,7 +120,7 @@ internal object TextMasker {
         val core = Mask(w, h).also { m -> core(box, lines, pageWidth, pageHeight).let { m.fill(it.x - rect.x, it.y - rect.y, it.right - rect.x, it.bottom - rect.y) } }
         val inLines = Mask(w, h)
         for (l in lines.ifEmpty { listOf(box) }) inLines.fill(floor(l.left).toInt() - rect.x, floor(l.top).toInt() - rect.y, ceil(l.right).toInt() - rect.x, ceil(l.bottom).toInt() - rect.y)
-        plain(pixels, rect, core, inLines, em)?.let { return it }
+        plain(pixels, rect, core, inLines, lines.ifEmpty { listOf(box) }, em)?.let { return it }
         return Lettering(rect, strokes(pixels, rect, lines.ifEmpty { listOf(box) }, em), null)
     }
 
@@ -126,6 +129,7 @@ internal object TextMasker {
         rect: PixelRect,
         core: Mask,
         inLines: Mask,
+        lines: List<Box>,
         em: Float,
     ): Lettering? {
         val w = rect.width
@@ -159,7 +163,9 @@ internal object TextMasker {
             if (p.size < em * DOT) dots++ else letters++
         }
         if (dots > max(16, 2 * letters)) return null
-        val foreign = ink.on.indices.count { ink.on[it] && !keep[parts.label[it]] && inLines.on[it] }
+        // Artwork among the letters, and letters that have grown together with it, are no plain ground. Vertical lines are read with
+        // boxes that all end where the longest one does, though, so an empty end may lie over a round bubble's outline.
+        val foreign = lines.sumOf { foreignInk(it, rect, ink, parts, keep, inLines) }
         if (foreign > inLines.on.count { it } * 0.004) return null
 
         val text = Mask(w, h, BooleanArray(w * h) { ink.on[it] && keep[parts.label[it]] })
@@ -167,6 +173,72 @@ internal object TextMasker {
         // Never over an outline the letters nearly touch.
         for (i in mask.on.indices) if (ink.on[i] && !keep[parts.label[i]]) mask.on[i] = false
         return Lettering(rect, mask, ground)
+    }
+
+    /** Ink in the box of a [line] that is neither a letter nor an outline crossing the box's empty end. */
+    private fun foreignInk(
+        line: Box,
+        rect: PixelRect,
+        ink: Mask,
+        parts: Parts,
+        keep: BooleanArray,
+        inLines: Mask,
+    ): Int {
+        val w = ink.width
+        val x0 = max(0, floor(line.left).toInt() - rect.x)
+        val x1 = min(w, ceil(line.right).toInt() - rect.x)
+        val y0 = max(0, floor(line.top).toInt() - rect.y)
+        val y1 = min(ink.height, ceil(line.bottom).toInt() - rect.y)
+        if (x1 <= x0 || y1 <= y0) return 0
+        val letters = Extent()
+        val others = HashMap<Int, Extent>()
+        for (y in y0 until y1) {
+            for (x in x0 until x1) {
+                val label = parts.label[y * w + x]
+                if (!ink.on[y * w + x]) continue
+                if (keep[label]) letters.add(x, y) else others.getOrPut(label) { Extent() }.add(x, y)
+            }
+        }
+        val total = others.values.sumOf { it.count }
+        val few = others.size <= 2 && total <= (x1 - x0) * (y1 - y0) * MAX_OUTLINE_SHARE
+        return if (few && letters.count > 0 && others.all { (label, inside) -> !inside.meets(letters) && isCurve(label, inside, parts, inLines) }) 0 else total
+    }
+
+    /** A line has the same thickness everywhere; with letters grown to it, it has more ink for its length among them. */
+    private fun isCurve(
+        label: Int,
+        inside: Extent,
+        parts: Parts,
+        inLines: Mask,
+    ): Boolean {
+        val outside = Extent()
+        val w = inLines.width
+        for (i in parts.label.indices) if (parts.label[i] == label && !inLines.on[i]) outside.add(i % w, i / w)
+        return outside.count >= max(8, inside.count / 4) && inside.inkPerLength <= outside.inkPerLength * 1.5f + 1
+    }
+
+    private class Extent {
+        var count = 0
+            private set
+        private var x0 = Int.MAX_VALUE
+        private var y0 = Int.MAX_VALUE
+        private var x1 = -1
+        private var y1 = -1
+
+        fun add(
+            x: Int,
+            y: Int,
+        ) {
+            count++
+            x0 = min(x0, x)
+            y0 = min(y0, y)
+            x1 = max(x1, x)
+            y1 = max(y1, y)
+        }
+
+        fun meets(o: Extent) = x0 <= o.x1 && o.x0 <= x1 && y0 <= o.y1 && o.y0 <= y1
+
+        val inkPerLength: Float get() = count.toFloat() / max(1, max(x1 - x0, y1 - y0) + 1)
     }
 
     /** The most common colour in [core], then an even shade fitted to everything close to it, three times closer each. */

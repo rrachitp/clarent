@@ -63,4 +63,25 @@ class CleaningTest {
         scrollTo("overlay_cleaning")
         compose.onNodeWithTag("overlay_cleaning_why").assert(hasText("not downloaded", substring = true))
     }
+
+    /** M10.ui.overlay. */
+    @Test
+    fun theEnglishIsSetAfterReadingAndCanBeCompared() {
+        show(OverlaySamples.read())
+        scrollTo("overlay_lettering")
+        compose.onNodeWithTag("overlay_letter").performClick()
+        assertThat(events).containsExactly(OverlayEvent.SetEnglish)
+    }
+
+    @Test
+    fun theFinishedPageGoesBeforeTheCleanedOne() {
+        val state = OverlaySamples.lettered()
+        assertThat(state.letteredImage).isNotNull()
+        assertThat(state.copy(showLettered = false).letteredImage).isNull()
+        show(state)
+        scrollTo("overlay_lettering")
+        compose.onNodeWithTag("overlay_lettering_result").assert(hasText("3 texts", substring = true))
+        compose.onNodeWithTag("overlay_show_lettered_false").performClick()
+        assertThat(events).containsExactly(OverlayEvent.ShowLettered(false))
+    }
 }

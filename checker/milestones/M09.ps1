@@ -26,7 +26,7 @@ function Invoke-MilestoneM09 {
         'M09.service'        = 'InpaintServiceTest: a page is cleaned also when the model is missing, refused or broken; the model is always closed'
         'M09.quality.ci'     = 'InpaintAccuracyTest: both settings on the fixture set, compared with pages drawn without text (artifact inpaint-metrics)'
         'M09.before-after'   = 'BeforeAfterTest: 4 fixture pages before and after (artifact screenshots, M09_before_after_*)'
-        'M09.setting'        = 'PipelineSettingsTest: Best by default, choice remembered'
+        'M09.setting'        = 'PipelineSettingsTest: Fast by default since M10 (Best before), choice remembered'
         'M09.ui.pipeline'    = 'PipelineScreenTest: Settings > Pipeline'
         'M09.ui.overlay'     = 'CleaningTest: remove the text, before and after, why the model was not used'
         'M09.screens.matrix' = 'ScreenshotMatrixTest (54 renders): 3 new M09 screens x 18, no clipped text'

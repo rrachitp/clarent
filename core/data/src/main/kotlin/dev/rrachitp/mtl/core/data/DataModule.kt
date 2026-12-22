@@ -17,6 +17,7 @@ import dev.rrachitp.mtl.core.database.MtlDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import java.io.File
 import javax.inject.Qualifier
 import javax.inject.Singleton
@@ -79,6 +80,7 @@ abstract class DataModule {
             @ApplicationContext context: Context,
             db: MtlDatabase,
             settings: LibrarySettingsRepository,
+            pipeline: PipelineSettingsRepository,
             folders: FolderAccessProvider,
             @ApplicationScope scope: CoroutineScope,
         ): LibraryRepository = DefaultLibraryRepository(
@@ -89,6 +91,7 @@ abstract class DataModule {
             covers = CoverStore(File(context.applicationInfo.dataDir, AppStorage.COVERS)),
             appScope = scope,
             io = Dispatchers.IO,
+            nameTemplate = { pipeline.nameTemplate.first() },
         )
     }
 }

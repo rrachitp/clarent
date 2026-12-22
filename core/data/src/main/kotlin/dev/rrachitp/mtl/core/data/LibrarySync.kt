@@ -5,6 +5,7 @@ import dev.rrachitp.mtl.core.database.ChapterEntity
 import dev.rrachitp.mtl.core.database.MtlDatabase
 import dev.rrachitp.mtl.core.database.PageEntity
 import dev.rrachitp.mtl.core.database.SeriesEntity
+import dev.rrachitp.mtl.core.model.NameTemplate
 import dev.rrachitp.mtl.core.storage.mihon.ChapterKey
 import dev.rrachitp.mtl.core.storage.mihon.ChapterKind
 import dev.rrachitp.mtl.core.storage.mihon.MihonNames
@@ -14,7 +15,7 @@ import dev.rrachitp.mtl.core.storage.mihon.ScannedChapter
 /**
  * Writes a [ScanResult] into the database in one transaction: new series/chapters are added, changed chapters get
  * their pages rewritten, missing ones are deleted (with their pages and jobs), and per-series counts are refreshed.
- * A chapter is "translated" when `local/<Title [EN]>/` has a chapter with the same base name.
+ * A chapter is "translated" when the series' folder in `local/` ([TranslatedFolders]) has a chapter with the same base name.
  */
 class LibrarySync(
     private val db: MtlDatabase,
@@ -40,7 +41,10 @@ class LibrarySync(
         }.toMap()
     }
 
-    suspend fun apply(result: ScanResult): Changes = db.withWriteTransaction {
+    suspend fun apply(
+        result: ScanResult,
+        nameTemplate: String = NameTemplate.DEFAULT,
+    ): Changes = db.withWriteTransaction {
         val time = now()
         val existingSeries = dao.allSeries().associateBy { it.sourceDir to it.seriesDir }
         val chaptersBySeries = dao.allChapters().groupBy { it.seriesId }
@@ -51,8 +55,17 @@ class LibrarySync(
         var removed = 0
         val keptSeries = HashSet<Long>()
 
+        // Known series first, by age, then the new ones: an old series never loses its folder to a new one of the same title.
+        val order = result.series.sortedBy { existingSeries[it.sourceDir to it.seriesDir]?.id ?: Long.MAX_VALUE }
+        val folders =
+            TranslatedFolders.assign(
+                order.map { s -> (s.sourceDir to s.seriesDir).let { TranslatedFolders.Series(it, s.title, s.sourceName, existingSeries[it]?.translatedDir) } },
+                local.keys,
+                nameTemplate,
+            )
+
         for (s in result.series) {
-            val translatedDir = MihonNames.translatedDirName(s.title).takeIf { it in local }
+            val translatedDir = folders.getValue(s.sourceDir to s.seriesDir).takeIf { it in local }
             val translatedNames = translatedDir?.let { local.getValue(it).chapterNames }.orEmpty()
             val old = existingSeries[s.sourceDir to s.seriesDir]
             val seriesId =

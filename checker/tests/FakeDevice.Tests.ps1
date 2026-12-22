@@ -51,7 +51,7 @@ try {
     Assert ($r1.Text -match 'mihonScanMs = 2[,.]?350') 'mihonScanMs number recorded'
     Assert ($r1.Text -match '\[PASS\] M03\.app\.screens\s+5 screenshots') 'M03 screenshots pulled'
     Assert ($r1.Text -match 'device: SM-S931B, Android 16 \(API 36\)') 'device info'
-    Assert ($r1.Text -match 'mode: verify M09 \+ regression M01, M02, M03, M04, M05, M06, M07, M08') 'M09 verified, M01-M08 regression-tested'
+    Assert ($r1.Text -match 'mode: verify M10 \+ regression M01, M02, M03, M04, M05, M06, M07, M08, M09') 'M10 verified, M01-M09 regression-tested'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.no-ort-telemetry') 'M04 no ONNX Runtime telemetry provider'
     Assert ($r1.Text -match '\[PASS\] M04\.device\.load-unload-20\s+20 rounds of a 16 MB model on XNNPACK: native heap 24(\.0)? -> 24\.6 MB \(growth 0\.6 MB') 'M04 leak check reported with its numbers'
     Assert ($r1.Text -match 'ortLoadUnloadNativePssGrowthMb = 0[,.]8') 'dumpsys Native Heap growth recorded'
@@ -89,6 +89,10 @@ try {
     Assert ($r1.Text -match '\[PASS\] M09\.device\.memory\s+PSS 150[.,]1 MB at the start, 1010[.,]6 MB peak' -and $r1.Text -match '\[PASS\] M09\.device\.accelerator\s+one window: XNNPACK 1450 ms, CPU 2100 ms') 'M09 memory and accelerators reported'
     Assert ($r1.Text -match 'inpaintModelMsPerPage = 4[.,]?015' -and $r1.Text -match 'inpaintPlainMsPerPage = 42' -and $r1.Text -match 'inpaintBestError = 6[.,]1') 'M09 numbers recorded'
     Assert ($r1.Text -match '\[PASS\] M09\.device\.setting' -and $r1.Text -match '\[PASS\] M09\.device\.overlay' -and $r1.Text -match '\[PASS\] M09\.app\.screens\s+3 screenshots') 'M09 setting, overlay and screenshots'
+    Assert ($r1.Text -match '\[PASS\] M10\.device\.inpaint-memory\s+text removal model, 4 rounds in a fresh process: .*growth 1[.,]3 MB' -and $r1.Text -match '\[PASS\] M10\.device\.inpaint-threads\s+one window on the CPU \(8 cores\): 2 threads 9800 ms, 4 threads 5846 ms, 6 threads 4900 ms, 8 threads 5100 ms') 'M09 follow-ups: memory and threads reported'
+    Assert ($r1.Text -match '\[PASS\] M10\.device\.pages\s+4 fixture pages with 38 texts' -and $r1.Text -match '\[PASS\] M10\.device\.chapter-60\s+60 pages \(60 pictures, 31[.,]4 MB\).*265[.,]5 MB peak \(\+121[.,]5\)') 'M10 AC: the 60-page chapter with its memory'
+    Assert ($r1.Text -match '\[PASS\] M10\.device\.mihon-write\s+"__clarent_test__ \[EN\]" written into local/ \(3 pages.*the adb listing agrees' -and $r1.Text -match '\[PASS\] M10\.device\.mihon-shows\s+Mihon > Browse > Local source shows' -and $r1.Text -match '\[PASS\] M10\.device\.mihon-clean') 'M10 AC: written, seen in Mihon, removed'
+    Assert ($r1.Text -match 'inpaintThreads6Ms = 4[.,]?900' -and $r1.Text -match 'exportPeakMb = 265[.,]5' -and $r1.Text -match '\[PASS\] M10\.app\.screens\s+4 finished page pictures and 3 screenshots') 'M10 numbers and pictures'
     Assert ((Protect-TextForTest ('sent AQ.' + ('x' * 40) + ' ok')) -eq 'sent [REDACTED] ok') 'Google authorization keys are redacted'
 
     # 1b) M01.fix.all-skip-not-good: the first real run (2026-12-20 12:54). Phone fine, but gh fails because
@@ -203,11 +207,17 @@ try {
     $env:FAKE_FAIL = ''
     Assert ($r1n.Text -match '\| expected to be empty' -and $r1n.Text -match '\| but was: \{ja-glossary=SERVER\}' -and $r1n.Text -notmatch '\| Error in y') 'the whole message of a failed test is in the response file'
 
+    # 1o) M10: Mihon's screens can't be followed and nobody can be asked: skipped with the reason, and the series is still removed.
+    $env:FAKE_MIHON_UI = '1'
+    $r1o = Run-Check 'run1o'
+    $env:FAKE_MIHON_UI = ''
+    Assert ($r1o.Code -eq 2 -and $r1o.Text -match '\[SKIP\] M10\.device\.mihon-shows\s+no Browse tab found in Mihon' -and $r1o.Text -match '\[PASS\] M10\.device\.mihon-clean') 'Mihon could not be looked into: NOT VERIFIED with the reason, test series removed'
+
     # 2) a test that used to pass now fails, memory grows 60%, a crash file and a leaked key
     $env:FAKE_FAIL = 'survivesRotationAndKeepsTab'; $env:FAKE_PSS_KB = '163840'; $env:FAKE_CRASH = '1'; $env:FAKE_KEY_IN_LOG = '1'
-    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'; $env:FAKE_DETECT_LOW = '1'; $env:FAKE_STRIP_PSS = '780.0'; $env:FAKE_OCR_BAD = '1'; $env:FAKE_OCR_KEEPS = '1'; $env:FAKE_LLM_BAD = '1'; $env:FAKE_INPAINT_BAD = '1'
+    $env:FAKE_STRICT_APP = '1'; $env:FAKE_LEAK = '1'; $env:FAKE_ORT_TELEMETRY = '1'; $env:FAKE_DETECT_LOW = '1'; $env:FAKE_STRIP_PSS = '780.0'; $env:FAKE_OCR_BAD = '1'; $env:FAKE_OCR_KEEPS = '1'; $env:FAKE_LLM_BAD = '1'; $env:FAKE_INPAINT_BAD = '1'; $env:FAKE_EXPORT_BAD = '1'
     $r2 = Run-Check 'run2'
-    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''; $env:FAKE_DETECT_LOW = ''; $env:FAKE_STRIP_PSS = ''; $env:FAKE_OCR_BAD = ''; $env:FAKE_OCR_KEEPS = ''; $env:FAKE_LLM_BAD = ''; $env:FAKE_INPAINT_BAD = ''
+    $env:FAKE_STRICT_APP = ''; $env:FAKE_LEAK = ''; $env:FAKE_ORT_TELEMETRY = ''; $env:FAKE_DETECT_LOW = ''; $env:FAKE_STRIP_PSS = ''; $env:FAKE_OCR_BAD = ''; $env:FAKE_OCR_KEEPS = ''; $env:FAKE_LLM_BAD = ''; $env:FAKE_INPAINT_BAD = ''; $env:FAKE_EXPORT_BAD = ''
     Assert ($r2.Text -match '\[REGRESSION\] M02\.fix\.strictmode') 'StrictMode violation from app code fails M02.fix.strictmode (REGRESSION)'
     Assert ($r2.Text -match 'DiskWriteViolation at dev\.rrachitp\.mtl\.logging\.AppLogging') 'the app frame of the violation is named'
     Assert ($r2.Text -match 'innermost frames first:') 'the failing violation''s stack is in the response file'
@@ -237,6 +247,8 @@ try {
 
     Assert ($r2.Text -match '\[REGRESSION\] M09\.device\.best .*artwork \(14 texts\): 22[.,]5% of the lettering left.*limits: plain 0\.5% left') 'lettering left on artwork fails the M09 AC with its numbers'
     Assert ($r2.Text -match '\[REGRESSION\] M09\.device\.memory .*limits: 1800 MB peak, 150 MB kept') 'memory the text removal model keeps is a failure'
+    Assert ($r2.Text -match '\[REGRESSION\] M10\.device\.chapter-60 .*799[.,]5 MB peak.*growth < 350 MB' -and $r2.Text -match '\[REGRESSION\] M10\.device\.inpaint-memory') 'a chapter that needs too much memory fails the M10 AC with its numbers'
+    Assert ($r2.Text -match '\[REGRESSION\] M10\.device\.mihon-write .*old\.tmp') 'a leftover file in Mihon''s folder fails'
 
     # 3) CI #1 (2026-12-20 13:14): latest CI run failed and no green run exists. The response file must show the
     #    real error of EVERY failed job, not the tail of a Gradle stack trace. Runs last because a NEEDS FIXES

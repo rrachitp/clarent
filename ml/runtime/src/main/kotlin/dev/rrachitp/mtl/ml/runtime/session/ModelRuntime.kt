@@ -108,6 +108,8 @@ class ModelRuntime(
         spec: ModelSpec,
         model: InstalledModel,
         preference: AcceleratorPreference = AcceleratorPreference.AUTO,
+        /** Null: the runtime's own number. The phone checker compares several (M10). */
+        threads: Int? = null,
     ): OpenResult {
         require(spec.id == model.id) { "spec ${spec.id} != model ${model.id}" }
         val decision = budget.decide(spec.memoryMb, spec.minRamMb)
@@ -121,7 +123,7 @@ class ModelRuntime(
             val start = clock()
             val session =
                 try {
-                    engine.open(model.file, acc, threads)
+                    engine.open(model.file, acc, threads ?: this.threads)
                 } catch (e: EngineException) {
                     Log.w(TAG, "${spec.id}: ${acc.name} failed, trying the next accelerator: ${e.message}")
                     errors += e.message ?: acc.name

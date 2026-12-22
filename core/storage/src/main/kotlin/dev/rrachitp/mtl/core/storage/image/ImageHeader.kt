@@ -3,7 +3,20 @@ package dev.rrachitp.mtl.core.storage.image
 import java.io.IOException
 import java.io.InputStream
 
-enum class ImageFormat { JPEG, PNG, WEBP, GIF, BMP, AVIF, HEIF, JXL, UNKNOWN }
+enum class ImageFormat(
+    /** For files the app writes. */
+    val extension: String,
+) {
+    JPEG("jpg"),
+    PNG("png"),
+    WEBP("webp"),
+    GIF("gif"),
+    BMP("bmp"),
+    AVIF("avif"),
+    HEIF("heif"),
+    JXL("jxl"),
+    UNKNOWN("bin"),
+}
 
 /** Size of an image read from its header only (no decoding). */
 data class ImageInfo(

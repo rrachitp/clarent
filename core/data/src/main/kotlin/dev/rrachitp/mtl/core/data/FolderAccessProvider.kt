@@ -8,7 +8,10 @@ import android.provider.DocumentsContract
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.rrachitp.mtl.core.storage.tree.DocTree
 import dev.rrachitp.mtl.core.storage.tree.FileDocTree
+import dev.rrachitp.mtl.core.storage.tree.FileLocalFolder
+import dev.rrachitp.mtl.core.storage.tree.LocalFolder
 import dev.rrachitp.mtl.core.storage.tree.SafDocTree
+import dev.rrachitp.mtl.core.storage.tree.SafLocalFolder
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,6 +29,12 @@ interface FolderAccessProvider {
     fun release(uri: String)
 
     fun open(uri: String): DocTree
+
+    /** False if the folder was picked without write permission, or it was taken back: the user has to pick it again. */
+    fun canWrite(uri: String): Boolean
+
+    /** The way to write translations into `local/`, and nowhere else. */
+    fun local(uri: String): LocalFolder
 
     /** Short display form of the folder ("Mihon" for primary:Mihon), never a full path. */
     fun displayName(uri: String): String
@@ -73,6 +82,26 @@ constructor(
             "file" -> {
                 if (!debuggable) throw SecurityException("file:// folders are only allowed in debug builds")
                 FileDocTree(File(u.path.orEmpty()))
+            }
+
+            else -> throw SecurityException("unsupported folder URI scheme")
+        }
+    }
+
+    override fun canWrite(uri: String): Boolean {
+        val u = Uri.parse(uri)
+        if (u.scheme == "file") return hasAccess(uri)
+        return resolver.persistedUriPermissions.any { it.uri == u && it.isWritePermission }
+    }
+
+    override fun local(uri: String): LocalFolder {
+        val u = Uri.parse(uri)
+        return when (u.scheme) {
+            "content" -> SafLocalFolder(resolver, u)
+
+            "file" -> {
+                if (!debuggable) throw SecurityException("file:// folders are only allowed in debug builds")
+                FileLocalFolder(File(u.path.orEmpty()))
             }
 
             else -> throw SecurityException("unsupported folder URI scheme")

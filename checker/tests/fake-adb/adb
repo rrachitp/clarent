@@ -13,6 +13,8 @@
 #      key is saved in the app, so the real translation runs when the checker passes -e mtlCloud true),
 #      FAKE_NO_LLM=1 (M08: no on-device model on the phone), FAKE_LLM_BAD=1 (M08: slow, garbled, not closed),
 #      FAKE_INPAINT_BAD=1 (M09: lettering left on artwork, model memory not given back),
+#      FAKE_EXPORT_BAD=1 (M10: the 60-page chapter needs too much memory, the text removal model keeps memory every round, and a
+#      half-written file stays in Mihon's local folder), FAKE_MIHON_UI=1 (M10: Mihon's screens can't be followed),
 #      FAKE_LLM_DIES=<dir> (M08: the app dies during the first run of the model test; the state file lives in <dir>)
 if [ "$1" = "-s" ]; then shift 2; fi
 cmd="$1"; shift
@@ -67,7 +69,19 @@ case "$cmd" in
         echo "M06-overlay-read.png"; echo "M06-series-reading.png"; echo "M06-ocr.json"; echo "M06-model.json"
         echo "M07-offline.png"; echo "M07-translation.png"; echo "M07-key.json"; echo "M07-ocr-perf.json"
         echo "M09-pipeline.png"; echo "M09-overlay-result.png"; echo "M09-overlay-cleaned.png"; echo "M09-fast.json"; echo "M09-best.json"
+        echo "M10-fonts.png"; echo "M10-sound-effects.png"; echo "M10-overlay-english.png"; for n in ja-tone ja-scan zh-colour zh-strip; do echo "M10-page-$n.jpg"; done; echo "M10-chapter.json"
         echo "M08-route.png"; echo "M08-device.png"; echo "M08-llm.json" ;;
+      "cat /sdcard/Android/data/"*"/M10-inpaint-memory.json")
+        if [ "$FAKE_EXPORT_BAD" = "1" ]; then echo '{"rounds":4,"startMb":128.0,"peakMb":1120.5,"afterMb":[410.0,690.2,970.9,1251.3],"growthMb":841.3,"keptMb":1123.3}'
+        else echo '{"rounds":4,"startMb":128.0,"peakMb":980.5,"afterMb":[171.0,172.2,171.9,172.3],"growthMb":1.3,"keptMb":44.3}'; fi ;;
+      "cat /sdcard/Android/data/"*"/M10-inpaint-threads.json") echo '{"cores":8,"ms":{"t2":9800,"t4":5846,"t6":4900,"t8":5100}}' ;;
+      "cat /sdcard/Android/data/"*"/M10-pages.json") echo '{"pages":4,"texts":38,"divided":1,"removeMs":320,"letterMs":95,"writeMs":130}' ;;
+      "cat /sdcard/Android/data/"*"/M10-chapter.json")
+        if [ "$FAKE_EXPORT_BAD" = "1" ]; then g=655.5; k=799.5; else g=121.5; k=265.5; fi
+        echo "{\"pages\":60,\"pictures\":60,\"mb\":31.4,\"ms\":33120,\"startMb\":144.0,\"peakMb\":$k,\"growthMb\":$g,\"afterMb\":151.2}" ;;
+      "cat /sdcard/Android/data/"*"/M10-mihon.json") echo '{"treeDocId":"primary:Mihon","series":"__clarent_test__ [EN]","file":"Checker_Chapter 1.cbz","pages":3,"ms":640}' ;;
+      "ls '/sdcard/Mihon/local/__clarent_test__ [EN]'") echo "Checker_Chapter 1.cbz"; echo "ComicInfo.xml"; echo "cover.jpg"; if [ "$FAKE_EXPORT_BAD" = "1" ]; then echo "Checker_Chapter 1.cbz.old.tmp"; fi ;;
+      "ls -d '/sdcard/Mihon/local/__clarent_test__ [EN]'") echo "ls: No such file or directory"; exit 1 ;;
       "cat /sdcard/Android/data/"*"/M09-model.json") echo '{"source":"download","bytes":59809275,"downloadMs":7420,"host":"huggingface.co"}' ;;
       "cat /sdcard/Android/data/"*"/M09-accelerators.json") echo '{"XNNPACK":1450,"CPU":2100}' ;;
       "cat /sdcard/Android/data/"*"/M09-fast.json")
@@ -146,6 +160,9 @@ case "$cmd" in
           *ReadingOrderDeviceTest) tests="readingOrderIsChosenPerSeries" ;;
           *OnDeviceLlmDeviceTest) tests="aBrokenModelFailsCleanlyOnEveryBackend theRouteIsChosenAndSaved theModelTranslatesTheEvaluationSetOnThePhone geminiTranslatesTheSameEvaluationSet" ;;
           *InpaintDeviceTest) tests="fastSettingOnTheFixturePages bestSettingOnTheFixturePages theModelOnXnnpackAndOnTheCpu theQualityIsChosenAndSaved overlayRemovesTheTextOfTheSamplePage" ;;
+          *InpaintMemoryDeviceTest) tests="aMemoryComesBackAndDoesNotGrow bThreadsCompared" ;;
+          *TypesetDeviceTest) tests="fixturePagesAreFinished aSixtyPageChapterStaysWithinTheMemoryBudget letteringIsChosenAndSaved overlaySetsTheEnglishOnTheSamplePage" ;;
+          *MihonExportDeviceTest#*) tests="${cls#*#}" ;;
           *) tests="" ;;
         esac
         if [ -n "$FAKE_LLM_DIES" ] && [[ "$cls" == *OnDeviceLlmDeviceTest ]] && [ ! -f "$FAKE_LLM_DIES/died" ]; then
@@ -170,6 +187,12 @@ case "$cmd" in
             printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: %s\nINSTRUMENTATION_STATUS_CODE: -4\n' "$why"
           elif [ "$t" = "readingUsesTheFasterCpuAndMemoryComesBack" ] && [ "$FAKE_OCR_KEEPS" = "1" ]; then
             printf 'INSTRUMENTATION_STATUS: stack=com.google.common.truth.AssertionErrorWithFacts: memory kept from the first to the last round\nINSTRUMENTATION_STATUS_CODE: -2\n'
+          elif { [ "$t" = "aMemoryComesBackAndDoesNotGrow" ] || [ "$t" = "aSixtyPageChapterStaysWithinTheMemoryBudget" ]; } && [ "$FAKE_EXPORT_BAD" = "1" ]; then
+            printf 'INSTRUMENTATION_STATUS: stack=com.google.common.truth.AssertionErrorWithFacts: memory grows\nINSTRUMENTATION_STATUS_CODE: -2\n'
+          elif [ "$t" = "bMihonShowsTheTestSeries" ] && [ "$FAKE_MIHON_UI" = "1" ]; then
+            printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: no Browse tab found in Mihon (another language, or a lock?)\nINSTRUMENTATION_STATUS_CODE: -4\n'
+          elif [[ "$cls" == *MihonExportDeviceTest* ]] && [ "$FAKE_NO_MIHON" = "1" ]; then
+            printf 'INSTRUMENTATION_STATUS: stack=org.junit.AssumptionViolatedException: no Mihon folder picked in the app yet\nINSTRUMENTATION_STATUS_CODE: -4\n'
           elif [ "$t" = "bestSettingOnTheFixturePages" ] && [ "$FAKE_INPAINT_BAD" = "1" ]; then
             printf 'INSTRUMENTATION_STATUS: stack=com.google.common.truth.AssertionErrorWithFacts: artwork: lettering left\nINSTRUMENTATION_STATUS_CODE: -2\n'
           elif [ "$t" = "scanRealMihonFolderReadOnly" ] && [ "$FAKE_NO_MIHON" = "1" ]; then

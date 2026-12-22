@@ -51,6 +51,17 @@ class TextMaskerTest {
         assertThat(out).isEqualTo(Canvas(400, 200).frame(50, 60, 172, 64).argb)
     }
 
+    /** M10.fix.outline: found with the real recogniser's boxes on a round bubble. */
+    @Test
+    fun anOutlineInTheEmptyEndOfALineBoxStays() {
+        // A slanted outline cuts the corner of a line box that reaches 40 px past its last letter.
+        val outline = Canvas(400, 260).apply { for (i in 60 until 400) rect(i, i * 2 / 3 - 27, 1, 4) }
+        val page = Canvas(400, 260).apply { outline.argb.copyInto(argb) }.letters(60, 140, 5)
+        val clean = clean(page, text(0, line(60, 140, 5).copy(right = 330f)))
+        assertThat(clean.stats.methods[0]).isEqualTo(FillMethod.FLAT)
+        assertThat(page.cleaned(clean)).isEqualTo(outline.argb)
+    }
+
     @Test
     fun furiganaBesideTheLinesGoesToo() {
         // Small marks above the line: inside the detector's box, not in the recogniser's line.

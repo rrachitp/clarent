@@ -29,6 +29,7 @@ import dev.rrachitp.mtl.feature.more.OfflineControl
 import dev.rrachitp.mtl.feature.onboarding.FolderUiState
 import dev.rrachitp.mtl.feature.onboarding.MihonFolderScreen
 import dev.rrachitp.mtl.feature.settings.PipelineScreen
+import dev.rrachitp.mtl.feature.settings.PipelineUiState
 import dev.rrachitp.mtl.feature.translation.TranslationSamples
 import dev.rrachitp.mtl.feature.translation.TranslationScreen
 import dev.rrachitp.mtl.feature.translation.TranslationUiState
@@ -72,6 +73,7 @@ class TestFeatureScreens(
     private val overlay: OverlayUiState = OverlaySamples.done(),
     private val translation: TranslationUiState = TranslationSamples.ready(),
     private val offline: Boolean = false,
+    private val pipeline: PipelineUiState = PipelineUiState(TextRemovalQuality.FAST),
 ) : FeatureScreens {
     override fun EntryProviderScope<NavKey>.featureEntries(navigator: Navigator) {
         entry<LibraryKey> { LibraryScreen(library, onEvent = {}, onOpenSeries = { navigator.navigate(SeriesKey(it)) }, onChooseFolder = { navigator.navigate(MihonFolderKey) }) }
@@ -96,7 +98,7 @@ class TestFeatureScreens(
     override fun PipelineSettings(
         onOpenStorage: () -> Unit,
         onBack: () -> Unit,
-    ) = PipelineScreen(TextRemovalQuality.BEST, onTextRemoval = {}, onOpenStorage = onOpenStorage, onBack = onBack)
+    ) = PipelineScreen(pipeline, onEvent = {}, onPickFont = {}, onOpenStorage = onOpenStorage, onBack = onBack)
 
     @Composable
     override fun offline() = OfflineControl(offline) {}

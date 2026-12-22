@@ -19,7 +19,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M09 delivered (22 Dec 2026, `apply_M09.ps1` on top of `6b62437`), waiting for CI green + checker 1.9.0 ALL GOOD.** M08 verified (`6b62437`), M07 verified (`c1bea5c`), M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify M09, then **M10** (new chat) |
+| Status | **M10 delivered (22 Dec 2026, `apply_M10.ps1` on top of `059fd28`), waiting for CI green + checker 1.10.0 ALL GOOD.** M09 verified (`059fd28`), M08 verified (`6b62437`), M07 verified (`c1bea5c`), M06 verified (`dff190d`), M05 verified (`6e94c92`), M04 verified (`ae38623`), M03 verified (`3630c2b`), M02 verified (`5a3b3e3`), M01 verified (`4ee0680`). Next up: verify M10, then **M11** (new chat) |
 | Version | none yet. `v0.1.0` was planned after M03, but no release workflow exists until M15, so no tag was made; tag `3630c2b` or later by hand if wanted |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -102,8 +102,8 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | M06 | OCR and reading order | ✅ verified 2026-12-21 |
 | M07 | Translation core and Gemini provider | ✅ verified 2026-12-21 |
 | M08 | On-device LLM provider | ✅ verified 2026-12-22 |
-| M09 | Text removal (inpainting) | 🔨 delivered, waiting for CI + checker |
-| M10 | Typesetting and CBZ export to Mihon | ⏳ |
+| M09 | Text removal (inpainting) | ✅ verified 2026-12-22 (2 follow-ups in M10) |
+| M10 | Typesetting and CBZ export to Mihon | 🔨 delivered, waiting for CI + checker |
 | M11 | Background jobs, queue and auto-translate | ⏳ |
 | M12 | Review editor | ⏳ |
 | M13 | Glossary and story context | ⏳ |
@@ -206,18 +206,25 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] Detection overlay: "Remove the text" with a before/after switch.
 - [x] Fixture set drawn with and without text (`tools/fixtures/inpaint_pages.py`, 4 pages, 38 texts); `InpaintAccuracyTest` scores both settings with the real models on every push (artifact `inpaint-metrics`); `BeforeAfterTest` saves before/after pictures (artifact `screenshots`).
 - [x] Checker 1.9.0: `milestones/M09.ps1`, `manifests/M09.json` (23 claims: 15 CI-proven, 8 on the phone), numbers `inpaintPlainMsPerPage`, `inpaintPatternMsPerPage`, `inpaintModelMsPerPage`, `inpaintMsPerWindow`, `inpaintXnnpackMs`, `inpaintCpuMs`, `inpaintPlainError`, `inpaintFastError`, `inpaintBestError`, `inpaintPeakMb`, `inpaintDownloadMs`.
-- [ ] Verified on the S25. Then set `fasterOnCpu` for `lama-manga` from `inpaintXnnpackMs` / `inpaintCpuMs`.
-- AC: speed per page recorded for both paths (sandbox CPU: plain about 30 ms, Fast artwork 15 to 70 ms, 3 to 4.5 s per model window; **S25: from the first checker run**); visual screenshot tests of before/after on fixtures (met).
+- [x] Verified on the S25: CI run 50987357755 green; `clarent-response-M09-2026-12-22_1159.txt` says ALL GOOD (PASS 206, 0 FAIL, 2 SKIP = the optional Gemini calls, checker 1.9.0, commit `059fd28`). No follow-up fix needed to pass. Numbers: plain bubbles 309 ms a page, Fast artwork 181 ms a page, **Best artwork 25.7 s a page** (XNNPACK, 9.3 s per model window, 11 windows on 4 pages); one window XNNPACK 9458 ms, CPU 5846 ms; same quality as in CI (error 6.1 Best, 6.3 Fast, 1.0 plain).
+- AC: speed per page recorded for both paths (met, S25 numbers above); visual screenshot tests of before/after on fixtures (met).
+- **Follow-ups, first thing in M10:** (1) speed: set `fasterOnCpu` for `lama-manga` (about 16 s instead of 26 s a page by the measured window times, still slow), measure more threads, and decide with the numbers whether Best stays the default; (2) memory: the M09 check ran after three tests that had loaded models in the same process (593.5 MB at its start, normally about 130), so it does not show whether the model's memory comes back. Measure it in a fresh process and fix a leak if there is one.
 
 ### M10 · Typesetting and CBZ export to Mihon
-- [ ] Fit text to the bubble shape: line breaking, font size search, minimum size, vertical-bubble handling.
-- [ ] Bundled open-licence (OFL) comic fonts + user font choice.
-- [ ] Sound effects: translate, keep original, or add a small note (setting).
-- [ ] Streaming CBZ writer into `local/<Title [EN]>/` with `ComicInfo.xml`, cover and series details; atomic write (temp file + rename) so Mihon never sees half a chapter.
-- [ ] Naming template setting (default `Title [EN]`).
-- AC: Mihon shows the translated series under Local source `[device]`; export of a 60-page chapter stays under the memory budget.
+- [x] M09 follow-ups: the text removal model runs on the CPU provider (`fasterOnCpu`); **Fast is the default now** (about 16 s against 0.2 s a page for an error of 6.1 against 6.3; even twice the speed would leave 8 s), a choice made before stays. Memory in a fresh process and 2, 4, 6, 8 threads are measured by the checker; on a PC the memory comes back after every round.
+- [x] `:ml:typeset` (ADR 0014): text fits the real form of its bubble (read from the cleaned page), even lines, font size search, one size per page, minimum size, narrow bubbles (words divided only when needed, narrow captions turned). A text that is too long gets smaller, at last runs over its bubble, and is never cut.
+- [x] Four bundled comic fonts and one for sound effects (SIL OFL 1.1), or the user's own TTF/OTF file; size and capitals.
+- [x] Sound effects: small note beside the original (default), replace, or leave. Captions are always translated.
+- [x] `ChapterWriter`: streaming CBZ into `local/<Title [EN]>/` with `ComicInfo.xml` and cover; written as `*.new.tmp`, read back, then renamed; an earlier version survives a failure, a stop or a kill. `ChapterExporter` does it for a chapter of the library.
+- [x] Naming template (default `{title} [EN]`); a series keeps its folder; two series with the same title never share one.
+- [x] `:pipeline` `PageFinisher`: from a translated page to the finished picture; strips in parts; untouched pages copied bit for bit. Detection overlay: "Translate and set the English" (the first real use of the whole path; chapters come with M11).
+- [x] Tests on every fixture page with Android's text engine: 143 texts, no word lost, nothing outside a bubble; `WholePageTest` does it with the boxes of the real models (132 texts). It found a flaw of M09, fixed here: text removal took pieces out of round bubbles' outlines (`M10.fix.outline`).
+- [x] Checker 1.10.0: `milestones/M10.ps1`, `manifests/M10.json` (31 claims: 21 CI-proven, 10 on the phone). Writes a test series into the real `local/`, looks for it in Mihon (or asks you to look), removes it.
+- [ ] Verified on the S25. Then decide about threads (`inpaintThreads*Ms`) and look at `M10-page-*.jpg` in the evidence zip.
+- AC: Mihon shows the translated series under Local source `[device]` (**from the first checker run**); export of a 60-page chapter stays under the memory budget (JVM: 480 MB through less than 24 MB of memory; **S25: from the first checker run**, limit +350 MB).
 
 ### M11 · Background jobs, queue and auto-translate
+- [ ] Ready from M10: `PageScript`, `PageFinisher`, `ChapterExporter`. The user needs a message when the folder has no write permission (`ExportFailure.NO_WRITE_ACCESS`).
 - [ ] WorkManager pipeline with per-page checkpoints (survives app kill/reboot), foreground notification with progress and cancel, respecting Android's foreground-service rules for the current target SDK.
 - [ ] Thermal and battery awareness (pause when hot or low battery; charging-only option).
 - [ ] Auto-translate new downloads (periodic scan) per series or globally.
@@ -284,3 +291,4 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | 2026-12-21 | Several Gemini keys, tried in order; a key without credit, over its limit or refused rests and the next takes over. Meant for keys of different projects (Google counts per project). Detector and recogniser run on ONNX Runtime's CPU provider (`fasterOnCpu` in the model manifest), measured on the S25. |
 | 2026-12-21 | M08: LiteRT-LM 0.21.0 with Gemma 4 E2B (recommended) and E4B; context 8192; no NPU file; a backend is trusted only after its first answer (ADR 0012). LiteRT-LM is Java 25 bytecode: the Android build converts it, the JVM test with the real model runs on Java 25 in its own CI job. Four routes, default Automatic. New module `:translate:ondevice`; the provider chain is built in `:app`, which alone knows both engines. The checker asks before the 2.5 GB download and leaves the model installed. |
 | 2026-12-22 | M09: text removal = letter masks + plain fill; artwork by LaMa manga int8 (instead of the "mobile" MI-GAN, which leaves patches on screentone) or by a pattern fill without a model; results are patches, not whole pages; quality setting under Settings > Pipeline (ADR 0013). New module `:ml:inpaint`; `:feature:devtools` may use its `InpaintService`. |
+| 2026-12-22 | M10: own line breaking and size search (no library), fonts Comic Neue, Comic Relief, Balsamiq Sans, Patrick Hand and Bangers (SIL OFL), ComicInfo.xml instead of details.json (what Mihon reads), pages as JPEG 92, sound effects as a small note by default, text removal Fast by default (ADR 0014). New modules `:ml:typeset`, `:pipeline`; `:feature:devtools` uses `:pipeline`. |

@@ -6,6 +6,7 @@ Libraries are listed in `gradle/libs.versions.toml`. This page covers data and m
 |---|---|---|---|
 | Recogniser dictionary `ppocrv6_dict.txt` | bundled in the app (`:ml:ocr`) | PaddleOCR, `PaddlePaddle/PP-OCRv6_small_rec_onnx` | Apache-2.0 |
 | Simplified/traditional/Japanese character lists `variants.txt` | bundled in the app (`:ml:ocr`), derived | OpenCC dictionaries | Apache-2.0 |
+| Fonts Comic Neue, Comic Relief, Balsamiq Sans, Patrick Hand, Bangers | bundled in the app (`core/data/src/main/assets/fonts`), unchanged, each with its licence text | Google Fonts | SIL OFL 1.1 |
 | Material Symbols icons | bundled in the app (`:core:designsystem`) | Google | Apache-2.0 |
 | Text and bubble detector `comic-detector-v4s` | downloaded by the user | `ogkalu/comic-text-and-bubble-detector` | Apache-2.0 |
 | Text recognition `ppocr-v6s-manga` | downloaded by the user | `fumetodev/PP-OCRv6_small_rec_manga_ONNX`, based on PaddleOCR | Apache-2.0 |
