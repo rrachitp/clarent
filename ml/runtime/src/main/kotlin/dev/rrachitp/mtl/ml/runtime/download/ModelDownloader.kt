@@ -123,7 +123,8 @@ fun interface DownloadProgress {
  * - **one writer**: a download started again waits until the stopped one has let go of the file.
  */
 class ModelDownloader(
-    client: OkHttpClient,
+    /** Asked for with the first download, never on the main thread: building a client loads the phone's certificates (M11.fix.http-off-main). */
+    private val client: () -> OkHttpClient,
     private val store: ModelStore,
     private val freeSpace: (File) -> Long = { it.usableSpace },
     private val maxAttempts: Int = 2,
@@ -132,7 +133,7 @@ class ModelDownloader(
 ) {
     /** HTTP/1.1 and no idle connections: one connection per try, closed when the call ends or is cancelled. */
     private val http by lazy {
-        client
+        client()
             .newBuilder()
             .protocols(listOf(Protocol.HTTP_1_1))
             .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))

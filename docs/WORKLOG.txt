@@ -30,6 +30,26 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-22 21:50] Note: M11 on the phone, follow-up fix 3
+  - clarent-response-M11-2026-12-22_2050.txt: commit b591f18, tree identical to the sandbox build, CI run 51089640092 green (fix 2 works on
+    Android 16 and on the S25). NEEDS FIXES: PASS 262, FAIL 2, SKIP 3. Passed on the S25: service, auto-translate, kill (5 of 20 pages kept,
+    0 read again), the user's library back.
+  - FAIL M11.device.chapter-20 (and SKIP M11.app.screens, which needs it): the TEST's mistake. On the series' page it pressed back while the
+    chapter was still selected; then the bar has a cross and no back arrow, and runCatching hid that. No emulator ever ran this part: it
+    needs the language model. Reproduced in the sandbox with the real app under Robolectric: the old steps time out at the same line, the new
+    ones (QueueFixture.openQueue) pass, with and without the permission for notifications. Two new tests walk this way on the emulators.
+  - REGRESSION M02.fix.strictmode: a REAL BUG since M11. MainViewModel needs the queue, the queue needs the translation, and that built the
+    OkHttpClient (loads the phone's certificates) on the main thread at every start. GeminiApi and ModelDownloader now ask for it with the
+    first request, on an IO thread.
+  - Found on the way: the emulator logs of earlier green runs had the same violation, and on Android 12 a second one: ChapterWriter (M10) never
+    ended the compressor of its archive. Fixed. New CI step checker/check-logcats.ps1 fails on StrictMode violations from app code; on the
+    logs of run 51089640092 it finds exactly these (3 on Android 12, 1 on Android 16).
+  - Still open: the 20-page chapter itself has not run on the S25 yet.
+  - Checker 1.11.3, M11 manifest now 30 claims (24 CI-proven, 6 phone). Delivered as apply_M11fix3.ps1 on top of b591f18.
+  - User action: apply_M11fix3.ps1, wait for green CI, run the checker, attach the response file in a new chat.
+
+------------------------------------------------------------
+
 [2026-12-22 20:35] Note: M11 follow-up fix 2 (CI red on Android 16)
   - CI run 51076188472 on 78e84e9 (fix 1; tree identical to the sandbox build): both builds and the emulator with Android 12 green, so fix 1
     works. Android 16 failed twice on one test, QueueDeviceTest#aTheServiceFinishesAChapter: the service was never in the foreground.

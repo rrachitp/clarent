@@ -101,23 +101,27 @@ class ChapterWriter(
         var count = 0
         dir.write(new).use { raw ->
             val out = raw.buffered(BUFFER)
-            val zip = ZipOutputStream(out)
-            // Pictures are compressed already.
-            zip.setLevel(0)
-            val sink =
-                PageSink { extension, write ->
-                    currentCoroutineContext().ensureActive()
-                    require(PageNames.isImage("x.$extension")) { "not a picture: $extension" }
-                    zip.putNextEntry(ZipEntry("%04d.%s".format(++count, extension)))
-                    write(KeepOpen(zip))
-                    zip.closeEntry()
-                }
-            sink.pages()
-            if (count == 0) throw NoPagesException()
-            zip.putNextEntry(ZipEntry(INFO))
-            zip.write(ComicInfoWriter.write(chapter.info.copy(pageCount = count)))
-            zip.closeEntry()
-            zip.finish()
+            val zip = Archive(out)
+            try {
+                // Pictures are compressed already.
+                zip.setLevel(0)
+                val sink =
+                    PageSink { extension, write ->
+                        currentCoroutineContext().ensureActive()
+                        require(PageNames.isImage("x.$extension")) { "not a picture: $extension" }
+                        zip.putNextEntry(ZipEntry("%04d.%s".format(++count, extension)))
+                        write(KeepOpen(zip))
+                        zip.closeEntry()
+                    }
+                sink.pages()
+                if (count == 0) throw NoPagesException()
+                zip.putNextEntry(ZipEntry(INFO))
+                zip.write(ComicInfoWriter.write(chapter.info.copy(pageCount = count)))
+                zip.closeEntry()
+                zip.finish()
+            } finally {
+                zip.release()
+            }
             out.flush()
             // On the disk before the old version goes. Not every provider can do it.
             (raw as? FileOutputStream)?.let { runCatching { it.fd.sync() } }
@@ -144,6 +148,16 @@ class ChapterWriter(
         }
         Log.i(TAG, "chapter written: $count pages, ${(files[new] ?: 0) / 1024} KB, replaced ${existing != null}")
         return ExportOutcome.Done(dir.name, final, count, files[new] ?: 0, existing != null)
+    }
+
+    /**
+     * The compressor's memory is outside the Java heap and stays until it is ended (M11.fix.compressor-released). Not with close(): that
+     * would write the end of the archive also after a failure.
+     */
+    private class Archive(
+        out: OutputStream,
+    ) : ZipOutputStream(out) {
+        fun release() = def.end()
     }
 
     /** The archive must open and hold every page before it takes the place of anything. */

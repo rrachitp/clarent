@@ -85,7 +85,11 @@ object QueueFixture {
     fun job(): QueueJob? = runBlocking { entry.queue().jobs.first().firstOrNull { it.chapterTitle == "Chapter 1" } }
 
     /** As the user does it: Library, the series, long press, Translate. */
-    fun ComposeTestRule.translateOnScreen(chapter: LibraryChapter) {
+    fun ComposeTestRule.translateOnScreen(
+        chapter: LibraryChapter,
+        /** Without the button, as on a phone where the app may not show notifications yet. */
+        withoutButton: Boolean = false,
+    ) {
         waitForTag("nav_library")
         onNodeWithTag("nav_library").performClick()
         waitForTag("library_item_${chapter.seriesId}", 20_000)
@@ -98,8 +102,26 @@ object QueueFixture {
         // The button would ask for notifications in a dialog of the system's; that answer belongs to the user.
         if (EMULATOR && Build.VERSION.SDK_INT >= 33) inst.uiAutomation.grantRuntimePermission(inst.targetContext.packageName, Manifest.permission.POST_NOTIFICATIONS)
         val asks = Build.VERSION.SDK_INT >= 33 && inst.targetContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (asks) runBlocking { assertThat(entry.queue().translate(listOf(chapter.id))).isNull() } else onNodeWithTag("series_translate").performClick()
+        if (asks || withoutButton) {
+            runBlocking { assertThat(entry.queue().translate(listOf(chapter.id))).isNull() }
+            onNodeWithTag("series_clear_selection").performClick()
+        } else {
+            onNodeWithTag("series_translate").performClick()
+        }
         waitUntil(10_000) { job() != null }
+    }
+
+    /**
+     * From the series to the Queue tab. While chapters are selected the bar has a cross and no back arrow, and Translate ends the
+     * selection only after the job is saved: so first wait for that (M11.fix.queue-test-back).
+     */
+    fun ComposeTestRule.openQueue() {
+        waitUntil(10_000) { onAllNodes(hasTestTag("series_clear_selection")).fetchSemanticsNodes().isEmpty() }
+        // On a phone the tabs are hidden on the series' page.
+        if (onAllNodes(hasTestTag("nav_queue")).fetchSemanticsNodes().isEmpty()) onNodeWithTag("top_bar_back").performClick()
+        waitForTag("nav_queue", 10_000)
+        onNodeWithTag("nav_queue").performClick()
+        waitForTag("screen_queue", 10_000)
     }
 
     /** The job's log lines: how much was there at the start, and the time of each pass at the end. */

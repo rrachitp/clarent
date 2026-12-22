@@ -2,6 +2,7 @@ package dev.rrachitp.mtl.translate.gemini
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -21,9 +22,9 @@ object GeminiModule {
     @Provides
     @Singleton
     fun api(
-        http: OkHttpClient,
+        http: Lazy<OkHttpClient>,
         offline: OfflineMode,
-    ): GeminiApi = GeminiApi(http, isOffline = offline::isOn)
+    ): GeminiApi = GeminiApi(http::get, isOffline = offline::isOn)
 
     @Provides
     @Singleton

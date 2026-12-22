@@ -1,7 +1,7 @@
 {
   "milestone": "M11",
   "chatDate": "2026-12-22",
-  "commit": "made on the PC by apply_M11.ps1, apply_M11fix1.ps1 and apply_M11fix2.ps1",
+  "commit": "made on the PC by apply_M11.ps1 and apply_M11fix1.ps1 to apply_M11fix3.ps1",
   "claims": [
     {
       "id": "M11.fix.inpaint-order",
@@ -22,6 +22,26 @@
       "id": "M11.fix.service-type",
       "story": "Fix 2: the foreground service starts on Android 15 and later; its type no longer gets lost on the way",
       "check": "ci:QueueWorkTest#theServiceTypeReachesAndroid + QueueDeviceTest on API 36"
+    },
+    {
+      "id": "M11.fix.queue-test-back",
+      "story": "Fix 3: the 20-page test finds the way from the series to the queue also while chapters are selected",
+      "check": "ci:QueueDeviceTest#dTheQueueOpensAfterTranslateIsPressed + eTheQueueOpensWithoutThePermissionForNotifications"
+    },
+    {
+      "id": "M11.fix.http-off-main",
+      "story": "Fix 3: opening the app no longer builds the network client on the main thread",
+      "check": "ci:GeminiProviderTest#theHttpClientIsNotBuiltBeforeTheFirstRequest + ModelDownloaderTest#theHttpClientIsNotBuiltBeforeTheFirstDownload"
+    },
+    {
+      "id": "M11.fix.compressor-released",
+      "story": "Fix 3: the memory of the archive writer is given back after every chapter",
+      "check": "ci:check-logcats.ps1 on the emulator logs (LeakedClosableViolation)"
+    },
+    {
+      "id": "M11.fix.ci-strictmode",
+      "story": "Fix 3: CI fails on slow main-thread calls and unclosed resources from app code",
+      "check": "ci:FakeDevice.Tests.ps1 + emulator jobs"
     },
     {
       "id": "M11.db",

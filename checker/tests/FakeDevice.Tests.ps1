@@ -277,6 +277,22 @@ try {
     Assert ($r3.Text -notmatch 'ResolveMutableCachingStateStep') 'stack frames left out'
     Assert ($r3.Text -match 'no green CI run exists yet') 'says why nothing was installed'
     Assert (Test-Path (Join-Path $r3.Dir '*evidence*.zip')) 'evidence zip written'
+
+    # 4) The emulator logs of a CI run (M11.fix.ci-strictmode): a violation from app code fails, one of a library does not.
+    $ps = (Get-Process -Id $PID).Path
+    $script = Join-Path (Split-Path -Parent $here) 'check-logcats.ps1'
+    $logs = Join-Path $out 'logcats'
+    [void](New-Item -ItemType Directory -Force -Path $logs)
+    $none = (& $ps -NoProfile -File $script -Folder $logs 2>&1 | Out-String)
+    Assert ($LASTEXITCODE -eq 1 -and $none -match 'no logcat files') 'missing emulator logs are not taken for good ones'
+    $head = '12-20 10:00:01.000  1  1 D StrictMode: StrictMode policy violation; ~duration=5 ms: android.os.strictmode.DiskReadViolation'
+    $at = '12-20 10:00:01.000  1  1 D StrictMode: ' + "`tat "
+    Set-Content -LiteralPath (Join-Path $logs 'logcat-A-one.txt') -Value @($head, ($at + 'java.io.File.exists(File.java:829)'), ($at + 'androidx.lib.Thing.run(Thing.java:5)'))
+    $good = (& $ps -NoProfile -File $script -Folder $logs 2>&1 | Out-String)
+    Assert ($LASTEXITCODE -eq 0 -and $good -match '0 violation') 'a library''s violation does not fail the emulator job'
+    Set-Content -LiteralPath (Join-Path $logs 'logcat-B-two.txt') -Value @($head, ($at + 'java.io.File.exists(File.java:829)'), ($at + 'dev.rrachitp.mtl.core.Thing.run(Thing.kt:7)'))
+    $bad = (& $ps -NoProfile -File $script -Folder $logs 2>&1 | Out-String)
+    Assert ($LASTEXITCODE -eq 1 -and $bad -match 'TEST FAILED: StrictMode in B-two') 'a violation from app code fails the emulator job and names the test'
 } finally {
     $gen = Join-Path $here '..\baselines'
     if (Test-Path $gen) { Remove-Item -Recurse -Force $gen }

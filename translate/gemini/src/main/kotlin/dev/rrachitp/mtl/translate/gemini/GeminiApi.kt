@@ -5,7 +5,9 @@ import dev.rrachitp.mtl.translate.ModelPrompt
 import dev.rrachitp.mtl.translate.ProviderFailure
 import dev.rrachitp.mtl.translate.ProviderFailure.Reason
 import dev.rrachitp.mtl.translate.TokenUsage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -58,12 +60,13 @@ data class GeminiReply(
  * carried to another host. `store=false` keeps Google from storing the pages as a retrievable interaction.
  */
 class GeminiApi(
-    http: OkHttpClient,
+    /** Asked for with the first request, never on the main thread: building a client loads the phone's certificates (M11.fix.http-off-main). */
+    private val http: () -> OkHttpClient,
     private val base: HttpUrl = "https://generativelanguage.googleapis.com/".toHttpUrl(),
     private val isOffline: () -> Boolean,
 ) {
-    private val client =
-        http
+    private val client by lazy {
+        http()
             .newBuilder()
             .followRedirects(false)
             .followSslRedirects(false)
@@ -71,6 +74,7 @@ class GeminiApi(
             .readTimeout(120, TimeUnit.SECONDS)
             .callTimeout(180, TimeUnit.SECONDS)
             .build()
+    }
 
     suspend fun models(key: Secret): ApiResult<List<GeminiModel>> {
         val out = ArrayList<GeminiModel>()
@@ -172,8 +176,12 @@ class GeminiApi(
     ) = Request.Builder().url(url).header("x-goog-api-key", key.reveal())
 
     /** Runs the call on OkHttp's threads and reads the whole (bounded) body there. Cancelling the coroutine cancels the call. */
-    private suspend fun send(request: Request): ApiResult<JsonElement> = suspendCancellableCoroutine { cont ->
-        val call = client.newCall(request)
+    private suspend fun send(request: Request): ApiResult<JsonElement> {
+        val client = withContext(Dispatchers.IO) { client }
+        return answer(client.newCall(request))
+    }
+
+    private suspend fun answer(call: Call): ApiResult<JsonElement> = suspendCancellableCoroutine { cont ->
         cont.invokeOnCancellation { call.cancel() }
         call.enqueue(
             object : Callback {

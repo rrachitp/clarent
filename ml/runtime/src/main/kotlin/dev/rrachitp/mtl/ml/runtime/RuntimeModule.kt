@@ -2,6 +2,7 @@ package dev.rrachitp.mtl.ml.runtime
 
 import android.content.Context
 import dagger.Binds
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -65,10 +66,10 @@ abstract class RuntimeModule {
         @Provides
         @Singleton
         fun downloader(
-            http: OkHttpClient,
+            http: Lazy<OkHttpClient>,
             store: ModelStore,
             offline: OfflineMode,
-        ): ModelDownloader = ModelDownloader(http, store, isOffline = offline::isOn)
+        ): ModelDownloader = ModelDownloader(http::get, store, isOffline = offline::isOn)
 
         @Provides
         @Singleton

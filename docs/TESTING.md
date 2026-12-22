@@ -39,6 +39,7 @@ then builds the next milestone and delivers its own manifest. Repeat.
   violation caused by app code fails `M02.fix.strictmode` (with its stack in the response file). A read inside
   Android's own `Application.onCreate`, reached through Hilt's generated `super.onCreate()` hand-off, is listed
   under WARNINGS but is not the app's (checker 1.2.0). All StrictMode stacks are saved as `strictmode.txt`.
+  Since checker 1.11.3 CI applies the same rule to the emulator logs (`checker/check-logcats.ps1`).
 - **Your real Mihon folder (M03):** `MihonFolderDeviceTest` scans it through SAF only after you picked it in the
   app. If you haven't, the checker opens the app and asks once in the console ("pick the folder, then press Enter";
   type `s` to skip). `-NoPrompt` (used by CI and the fake-phone tests) never asks; the claim is then SKIP and the

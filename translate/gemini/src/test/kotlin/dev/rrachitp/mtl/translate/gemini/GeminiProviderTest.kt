@@ -80,10 +80,12 @@ class GeminiProviderTest {
     private lateinit var model: GeminiTextModel
     private val key = "test-key-of-an-unknown-format-42"
 
+    private val http = OkHttpClient()
+
     @Before
     fun setUp() {
         server.start()
-        api = GeminiApi(OkHttpClient(), server.url("/")) { offline }
+        api = GeminiApi({ http }, server.url("/")) { offline }
         account = DefaultGeminiAccount(api, secrets, prefs, { offline }, Clock { now })
         model = GeminiTextModel(api, account, record = { used += it }, pause = { waits += it })
     }
@@ -133,6 +135,23 @@ class GeminiProviderTest {
     private fun failure() = (check() as CheckOutcome.Fails).failure
 
     private fun body(r: RecordedRequest) = Json.parseToJsonElement(r.body!!.utf8()).jsonObject
+
+    /** M11.fix.http-off-main: the app's first screen creates the queue and with it this, on the main thread. */
+    @Test
+    fun theHttpClientIsNotBuiltBeforeTheFirstRequest() = runBlocking {
+        var built = 0
+        val api =
+            GeminiApi({
+                built++
+                http
+            }, server.url("/")) { offline }
+        assertThat(built).isEqualTo(0)
+        repeat(2) {
+            server.enqueue(MockResponse.Builder().body("""{"models":[]}""").build())
+            api.models(Secret("k"))
+        }
+        assertThat(built).isEqualTo(1)
+    }
 
     @Test
     fun aTranslationSendsTheDocumentedRequest() {

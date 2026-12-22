@@ -68,9 +68,15 @@ class ModelDownloaderTest {
         .body(Buffer().write(bytes))
         .build()
 
-    private fun downloader(free: Long = Long.MAX_VALUE) = ModelDownloader(client, store, freeSpace = { free })
+    private fun downloader(free: Long = Long.MAX_VALUE) = ModelDownloader({ client }, store, freeSpace = { free })
 
     private fun corrupted() = model.copyOf().also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() }
+
+    /** M11.fix.http-off-main: the app's first screen creates this on the main thread. */
+    @Test
+    fun theHttpClientIsNotBuiltBeforeTheFirstDownload() {
+        ModelDownloader({ error("built too early") }, store)
+    }
 
     @Test
     fun downloadsVerifiesAndInstalls() = runBlocking {
@@ -91,7 +97,7 @@ class ModelDownloaderTest {
     @Test
     fun offlineModeIsNamedAsTheReason() = runBlocking {
         val blocked = client.newBuilder().addInterceptor { throw java.io.IOException("offline mode is on") }.build()
-        val r = ModelDownloader(blocked, store, freeSpace = { Long.MAX_VALUE }, isOffline = { true }).download(spec(model, url()))
+        val r = ModelDownloader({ blocked }, store, freeSpace = { Long.MAX_VALUE }, isOffline = { true }).download(spec(model, url()))
         assertThat(r).isEqualTo(DownloadResult.Failed(DownloadFailure.Offline))
         assertThat(DownloadFailure.Offline.retryable).isFalse()
         assertThat(server.requestCount).isEqualTo(0)

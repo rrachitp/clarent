@@ -3,11 +3,7 @@ package dev.rrachitp.mtl
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Debug
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.OneTimeWorkRequestBuilder
@@ -18,6 +14,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import dagger.hilt.android.EntryPointAccessors
 import dev.rrachitp.mtl.DeviceTestSupport.keepScreenOn
 import dev.rrachitp.mtl.DeviceTestSupport.saveScreenshot
+import dev.rrachitp.mtl.QueueFixture.openQueue
 import dev.rrachitp.mtl.QueueFixture.translateOnScreen
 import dev.rrachitp.mtl.core.model.JobOrigin
 import dev.rrachitp.mtl.core.model.JobStage
@@ -169,13 +166,7 @@ class QueueDeviceTest {
             }
             val t0 = System.nanoTime()
             compose.translateOnScreen(chapter)
-            compose.onNodeWithTag("nav_queue").runCatching { performClick() }
-            if (compose.onAllNodesWithTag("screen_queue").fetchSemanticsNodes().isEmpty()) {
-                // On a phone the bar is hidden on the series' page.
-                compose.onNodeWithTag("top_bar_back").runCatching { performClick() }
-                compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("nav_queue")).fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithTag("nav_queue").performClick()
-            }
+            compose.openQueue()
             var pictured = false
             waitUntilDone(1_200_000) {
                 if (!pictured && QueueFixture.job()?.stage == JobStage.TRANSLATE) {
@@ -207,6 +198,29 @@ class QueueDeviceTest {
                 translation.setRoute(route)
                 entry.pipelineSettings().setTextRemoval(removal)
             }
+        }
+    }
+
+    /** M11.fix.queue-test-back: the way from the series to the queue that the 20-page chapter takes; the emulators have no model for that one. */
+    @Test
+    fun dTheQueueOpensAfterTranslateIsPressed() = opensTheQueue(withoutButton = false)
+
+    /** The same on a phone where the app may not show notifications yet. */
+    @Test
+    fun eTheQueueOpensWithoutThePermissionForNotifications() = opensTheQueue(withoutButton = true)
+
+    private fun opensTheQueue(withoutButton: Boolean) {
+        val translation = entry.translationSettings()
+        val route = runBlocking { translation.route.first() }
+        val chapter = QueueFixture.chapter()
+        QueueFixture.seedTranslation(chapter)
+        try {
+            // It must not use the user's Gemini key.
+            runBlocking { translation.setRoute(TranslationRoute.DEVICE_ONLY) }
+            compose.translateOnScreen(chapter, withoutButton)
+            compose.openQueue()
+        } finally {
+            runBlocking { translation.setRoute(route) }
         }
     }
 

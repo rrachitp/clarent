@@ -79,7 +79,7 @@ class ModelDownloadDeviceTest {
         server.enqueue(body(model))
         val s = spec(model)
         val t0 = System.nanoTime()
-        val r = ModelDownloader(client, store).download(s)
+        val r = ModelDownloader({ client }, store).download(s)
         val ms = (System.nanoTime() - t0) / 1_000_000
         assertThat(r).isInstanceOf(DownloadResult.Installed::class.java)
         r as DownloadResult.Installed
@@ -100,7 +100,7 @@ class ModelDownloadDeviceTest {
         server.enqueue(MockResponse.Builder().code(200).body(Buffer().write(model)).throttleBody(64 * 1024, 100, TimeUnit.MILLISECONDS).build())
         val started = CompletableDeferred<Unit>()
         withContext(Dispatchers.IO) {
-            val job = async { ModelDownloader(client, store).download(s) { b, _ -> if (b > 0) started.complete(Unit) } }
+            val job = async { ModelDownloader({ client }, store).download(s) { b, _ -> if (b > 0) started.complete(Unit) } }
             withTimeout(15_000) { started.await() }
             job.cancel()
             job.join()
@@ -117,7 +117,7 @@ class ModelDownloadDeviceTest {
                 .body(Buffer().write(model.copyOfRange(kept.toInt(), model.size)))
                 .build(),
         )
-        val r = ModelDownloader(client, store).download(s) as DownloadResult.Installed
+        val r = ModelDownloader({ client }, store).download(s) as DownloadResult.Installed
         assertThat(r.resumedFromBytes).isEqualTo(kept)
         assertThat(server.takeRequest().headers["Range"]).isEqualTo("bytes=$kept-")
         assertThat(ModelDownloader.sha256(r.model.file)).isEqualTo(s.sha256)

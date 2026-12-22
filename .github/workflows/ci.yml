@@ -212,6 +212,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           # -Pmtl.testModelDir: the detection device tests install the detector from the test APK (no network).
           script: bash ./gradlew connectedDebugAndroidTest -Pmtl.testModelDir=.models --stacktrace
+      # Slow calls on the main thread and resources never closed fail here, not only on the phone (M11.fix.ci-strictmode).
+      - name: No StrictMode violation from app code
+        shell: pwsh
+        run: ./checker/check-logcats.ps1 -Folder app/build/outputs/androidTest-results
       # Prints "TEST FAILED: Class#method: message" lines so the failed-job log (and the checker's response
       # file) names the failing tests; Gradle itself only points at the HTML report.
       - name: Print failed tests

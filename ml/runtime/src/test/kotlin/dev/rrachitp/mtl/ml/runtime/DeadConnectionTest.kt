@@ -116,7 +116,7 @@ class DeadConnectionTest {
         ModelSpec("m", "M", ModelPurpose.SELFTEST, "1", "onnx", "https://localhost:${proxy.localPort}/m.onnx", file.size.toLong(), ModelDownloader.sha256(f), "MIT", null, 256, 8, null)
     }
 
-    private fun downloader(stallMs: Long = 15_000) = ModelDownloader(client, store, freeSpace = { Long.MAX_VALUE }, stallTimeoutMs = stallMs)
+    private fun downloader(stallMs: Long = 15_000) = ModelDownloader({ client }, store, freeSpace = { Long.MAX_VALUE }, stallTimeoutMs = stallMs)
 
     private fun assertInstalled(r: DownloadResult?) {
         assertThat(r).isInstanceOf(DownloadResult.Installed::class.java)
