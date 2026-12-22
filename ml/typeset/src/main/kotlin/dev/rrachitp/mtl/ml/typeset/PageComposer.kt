@@ -128,7 +128,8 @@ class PageComposer(
                 inSampleSize = sample
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
-        return BitmapFactory.decodeFile(file.absolutePath, options) ?: throw IOException("the page could not be decoded")
+        // Not decodeFile: the file has to be closed now, not some time later, because the caller deletes it (M11.fix.page-closed).
+        return file.inputStream().use { BitmapFactory.decodeStream(it, null, options) } ?: throw IOException("the page could not be decoded")
     }
 
     private fun part(

@@ -30,6 +30,21 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-22 19:40] Note: M11 follow-up fix 1 (CI red on Windows)
+  - CI run 51064966760 on a801e8a (M11, applied on the PC; tree identical to the sandbox build): Ubuntu build, checker jobs and the real
+    language model green; the Windows build failed twice on one test, RealChapterTest: a page file of 37 KB was left in the job's folder.
+    The emulator jobs wait for both builds, so the phone tests of M11 have NOT run anywhere yet.
+  - Cause, reproduced on Linux: PageComposer read pages with BitmapFactory.decodeFile, which in the test runtime (Robolectric) leaves the
+    file open until the garbage collector runs. Windows deletes no open file. Android's own decodeFile closes it as far as known, so
+    this was most likely never a problem on a phone.
+  - Fix (M11.fix.page-closed): PageComposer opens and closes the file itself. PageFinisherTest#thePageFileIsClosedAfterwards failed
+    before the fix and passes with it.
+  - Checker 1.11.1, M11 manifest now 25 claims (19 CI-proven, 6 phone). Delivered as apply_M11fix1.ps1 on top of a801e8a.
+  - GitHub: Claude can read this repo's CI logs in a session (add_repo), but not push.
+  - Next step and user action: as in the entry below, with apply_M11fix1.ps1.
+
+------------------------------------------------------------
+
 [2026-12-22 18:20] Chat: M11 Background jobs, queue and auto-translate (continue Clarent)
 Milestone: M11 (built and delivered; waiting for CI green + checker 1.11.0 ALL GOOD on the S25)
 Verified previous chat: yes (clarent-response-M10-2026-12-22_1634.txt, commit bc9f9a0, CI run 51037836424, checker 1.10.1): all 33 M10

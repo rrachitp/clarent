@@ -15,8 +15,11 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - Auto-translate for new downloads, for all series or single ones. Only chapters downloaded after you switched it on.
 - A page that nobody can translate keeps its original text instead of stopping the chapter.
 - A message before anything starts if the app may not write to the Mihon folder or the models are missing.
-- Checker 1.11.0: `milestones/M11.ps1`, `manifests/M11.json` (24 claims). It translates a 20-page chapter on the phone, kills the app in the
+- Checker 1.11.1: `milestones/M11.ps1`, `manifests/M11.json` (25 claims). It translates a 20-page chapter on the phone, kills the app in the
   middle of another one, and puts your own library and queue back afterwards.
+
+### Fixed (M11)
+- A page file is closed as soon as its picture is made, so the chapter's temporary files can be removed (the Windows build failed on it).
 
 ### Changed (M11)
 - The text removal model uses six processor threads (4.2 s instead of 5.3 s for each piece of artwork on the S25).

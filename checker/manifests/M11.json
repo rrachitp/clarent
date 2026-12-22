@@ -1,7 +1,7 @@
 {
   "milestone": "M11",
   "chatDate": "2026-12-22",
-  "commit": "made on the PC by apply_M11.ps1",
+  "commit": "made on the PC by apply_M11.ps1 and apply_M11fix1.ps1",
   "claims": [
     {
       "id": "M11.fix.inpaint-order",
@@ -12,6 +12,11 @@
       "id": "M11.fix.inpaint-threads",
       "story": "M10 follow-up: the text removal model uses six threads",
       "check": "ci:ModelRuntimeTest + ModelManifestTest"
+    },
+    {
+      "id": "M11.fix.page-closed",
+      "story": "Fix 1: a finished page file is closed at once, so the job can delete it (the Windows build failed on it)",
+      "check": "ci:PageFinisherTest#thePageFileIsClosedAfterwards + RealChapterTest"
     },
     {
       "id": "M11.db",

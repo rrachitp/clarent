@@ -14,6 +14,7 @@ function Invoke-MilestoneM11 {
     $ciProven = [ordered]@{
         'M11.fix.inpaint-order'   = 'InpaintDeviceTest runs in a fixed order, the memory test first'
         'M11.fix.inpaint-threads' = 'ModelRuntimeTest + ModelManifestTest: six threads for lama-manga only, two processors always stay free'
+        'M11.fix.page-closed'     = 'PageFinisherTest#thePageFileIsClosedAfterwards + RealChapterTest on Windows: no page file stays open or behind'
         'M11.db'                  = 'DatabaseMigrationTest + LibraryDaoTest + SchemaGuardTest: version 1 and 2 databases keep their rows; order of the queue'
         'M11.store'               = 'QueueStoreTest: order, waiting jobs, saved pages, cancelled stays cancelled, a job that kills the app three times is given up'
         'M11.job.kill-anywhere'   = 'ChapterJobTest#killedAnywhereItGoesOnWithTheNextPage: killed at each of 13 points of a chapter, every page read, translated and finished exactly once'

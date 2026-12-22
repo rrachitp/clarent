@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import dev.rrachitp.mtl.core.data.DataStorePipelineSettings
 import dev.rrachitp.mtl.core.data.LetteringFonts
 import dev.rrachitp.mtl.core.fixtures.MemoryPreferences
@@ -111,6 +112,18 @@ class PageFinisherTest {
             assertThat(r.page.composed.copied).isTrue()
             assertThat(sink.out.single().first).isEqualTo(p.file.substringAfterLast('.'))
             assertThat(sink.out.single().second).isEqualTo(file(p).readBytes())
+        }
+    }
+
+    /** M11.fix.page-closed: the job deletes the page's file next, and Windows deletes no file that is still open (CI run 51064966760). */
+    @Test
+    fun thePageFileIsClosedAfterwards() {
+        for (p in FixturePage.inpaint) {
+            val file = file(p)
+            finish(p, p.english, Pictures())
+            val open = File("/proc/self/fd").listFiles().orEmpty().count { runCatching { it.canonicalPath }.getOrNull() == file.canonicalPath }
+            assertWithMessage("${p.file} is still open").that(open).isEqualTo(0)
+            assertWithMessage("${p.file} can be deleted").that(file.delete()).isTrue()
         }
     }
 
