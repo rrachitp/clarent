@@ -38,12 +38,17 @@ configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configu
 }
 
 tasks.withType<Test>().configureEach {
-    for ((name, env) in listOf("mtl.ocrModel" to "MTL_OCR_MODEL", "mtl.detectorModel" to "MTL_DETECTOR_MODEL")) {
+    for ((name, env) in listOf(
+        "mtl.ocrModel" to "MTL_OCR_MODEL",
+        "mtl.inpaintModel" to "MTL_INPAINT_MODEL",
+        "mtl.detectorModel" to "MTL_DETECTOR_MODEL",
+    )) {
         val model = (findProperty(name) as String?) ?: System.getenv(env)
         if (model != null) systemProperty(name, rootProject.file(model).absolutePath)
     }
     // QualityPagesTest on pages it was not tuned on: -Pmtl.qualityDir=<folder made by tools/fixtures/quality_pages.py>.
     (findProperty("mtl.qualityDir") as String?)?.let { systemProperty("mtl.qualityDir", it) }
+    (findProperty("mtl.best") as String?)?.let { systemProperty("mtl.best", it) }
     System.getenv("MTL_REQUIRE_OCR")?.let { systemProperty("mtl.requireOcr", it) }
     maxHeapSize = "2g"
 }

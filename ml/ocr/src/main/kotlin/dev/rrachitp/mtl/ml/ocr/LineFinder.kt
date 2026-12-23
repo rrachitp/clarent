@@ -174,6 +174,8 @@ object LineFinder {
         return PixelRect(l, t, x1.coerceIn(l + 1, w) - l, y1.coerceIn(t + 1, h) - t)
     }
 
+    fun isDark(g: GrayImage): Boolean = isDark(g, g.otsu())
+
     /** Lettering plus its margin is mostly paper, so a mostly dark crop is light text on black. */
     private fun isDark(
         g: GrayImage,

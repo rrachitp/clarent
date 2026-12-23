@@ -56,7 +56,7 @@
       "regressPct": 5,
       "higherIsBetter": true
     },
-    "detectMsPerPage": {
+    "detectFiveLooksMsPerPage": {
       "max": 5000,
       "regressPct": 50,
       "higherIsBetter": false

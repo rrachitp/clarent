@@ -49,8 +49,8 @@ data class PageRecord(
     fun toJson(): String = JSON.encodeToString(copy(reader = READER))
 
     companion object {
-        /** Counted up when pages are found or read clearly better than before, so that a chapter translated again profits (1: M11.fix.skipped-text). */
-        private const val READER = 1
+        /** Counted up when pages are found or read clearly better than before, so that a chapter translated again profits (1: M11.fix.skipped-text, 2: M11.fix.closer-look). */
+        private const val READER = 2
 
         private val JSON =
             Json {

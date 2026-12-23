@@ -61,7 +61,7 @@ try {
     Assert ($r1.Text -match '\[PASS\] M05\.device\.model\s+downloaded the detector from huggingface\.co in 3870 ms') 'M05 model download reported (checker passed -e mtlNetwork true)'
     Assert ($r1.Text -match '\[PASS\] M05\.device\.metrics\s+9 fixture pages on XNNPACK: bubbles P=0[.,]971 R=0[.,]986.*all P=0[.,]986 R=0[.,]946; median 180 ms/page') 'M05 phone metrics reported with every class'
     Assert ($r1.Text -match '\[PASS\] M05\.device\.tall-strip\s+1080 x 20000 strip in 19 tiles, 3420 ms on XNNPACK: peak tile 6[.,]2 MB, PSS 160[.,]4 -> peak 412[.,]6 MB') 'M05 tall strip AC reported with its memory numbers'
-    Assert ($r1.Text -match 'detectRecall = 0[.,]9' -and $r1.Text -match 'tallStripPssGrowthMb = 252[.,]2' -and $r1.Text -match 'detectMsPerPage = 180') 'M05 numbers recorded'
+    Assert ($r1.Text -match 'detectRecall = 0[.,]9' -and $r1.Text -match 'tallStripPssGrowthMb = 252[.,]2' -and $r1.Text -match 'detectFiveLooksMsPerPage = 180') 'M05 numbers recorded'
     Assert ($r1.Text -match '\[PASS\] M05\.device\.overlay') 'M05 overlay on the phone'
     Assert ($r1.Text -match '\[PASS\] M05\.app\.screens\s+1 screenshot') 'M05 overlay screenshot pulled'
     Assert ($r1.Text -match '\[SKIP\] M05\.metrics\.ci\s+CI status not available') 'M05 CI-proven claims follow the CI status (none in the fake run)'

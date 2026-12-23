@@ -70,7 +70,8 @@ data class PageDetection(
     val texts: List<TextRegion>,
     val stats: DetectionStats,
     /**
-     * Places that may hold text: what the model gave a low score, and bubbles it found no text in. Not part of [texts] or the
+     * Places that may hold text: what only the closer look found (with its score), what the model gave a low score, and bubbles
+     * it found no text in. Not part of [texts] or the
      * metrics; the reader looks at them and keeps what reads clearly (ADR 0016).
      */
     val unsure: List<TextRegion> = emptyList(),

@@ -8,7 +8,8 @@ import kotlin.random.Random
 /**
  * Repaints artwork without a model (the "Fast" setting). Manga artwork is full of repetition: screentone, hatching,
  * straight lines. For every connected hole the offset is searched at which the page, laid over itself, agrees best with
- * the rim of the hole, and the hole is filled from there. Soft shades, and places where nothing agrees, get a smooth transition.
+ * the rim of the hole, and the hole is filled from there. Soft shades get a smooth transition, and a drawing that repeats nowhere is
+ * put together from small pieces ([PatchFill]).
  */
 internal object PatternFill {
     /** How far to look for the same pattern, in pixels. */
@@ -20,17 +21,18 @@ internal object PatternFill {
     /** An offset that leaves less than this share of the rim's contrast unexplained may be a true repeat. */
     private const val REPEATS = 0.12
 
-    private const val CLOSE = 0.35
-
-    /** Ground is plain if this share of the rim has the same colour, give or take [PAPER_STEP] (of 765). */
-    private const val PAPER_SHARE = 0.75
+    /** Nothing reaches a hole if this share of the pixels right beside it has the same colour, give or take [PAPER_STEP] (of 765). */
+    private const val UNTOUCHED = 0.96
+    private const val TOUCHING = 2
     private const val PAPER_STEP = 40
 
-    /** The same with a frame close around the hole. */
-    private const val FRAMED = 0.5
+    /** Nearly a repeat, such as screentone that slowly gets darker, or with a line across it. */
+    private const val CLOSE = 0.35
 
-    /** Longer than any dot of a screentone. */
+    /** Longer than any dot of a screentone; of the ink around a hole, this share belonging to such marks makes it a line drawing. */
     private const val LINE = 40
+    private const val LINES = 0.5
+    private const val INK = 40
 
     /** Rim pixels that differ by this much (of 765) belong to something else, such as a line crossing the pattern. */
     private const val FOREIGN = 240
@@ -64,21 +66,20 @@ internal object PatternFill {
             val rim = rim(hole, mask, p)
             if (rim.size < 20 || isSoft(argb, mask, rim)) continue
             val found = offset(argb, mask, rim)
-            val paper = if (found?.repeats == true) null else paper(argb, rim, if (found?.close == true) FRAMED else PAPER_SHARE)
-            val marks = paper?.let { c -> Mask(w, h, BooleanArray(w * h) { !mask.on[it] && difference(argb[it], c) > PAPER_STEP }) }
-
-            fun even() {
-                // The plain ground alone goes on.
-                val ground = smooth(argb, mask, checkNotNull(marks).dilate(1))
-                for (i in hole.on.indices) if (hole.on[i]) out[i] = ground[i]
+            if (found?.repeats != true) {
+                val paper = paper(argb, rim(hole, mask, p, TOUCHING), UNTOUCHED)
+                if (paper != null) {
+                    // No line reaches the hole, so there is none to continue: the plain ground alone goes on.
+                    val ground = smooth(argb, mask, Mask(w, h, BooleanArray(w * h) { !mask.on[it] && difference(argb[it], paper) > PAPER_STEP }).dilate(1))
+                    for (i in hole.on.indices) if (hole.on[i]) out[i] = ground[i]
+                    continue
+                }
+                PatchFill.fill(out, hole, mask, Mask(w, h, BooleanArray(w * h) { text.on[it] || staying.on[it] }))
+                // Screentone with a line here and there goes on best in one piece; lines would come out as a comb.
+                if (found?.close != true || areLines(argb, mask, rim)) continue
             }
-            if (marks != null && found?.close != true) {
-                even()
-                continue
-            }
-            val (dx, dy, repeats, close) = found ?: continue
+            val (dx, dy) = found
             var copied = 0
-            val source = if (repeats || close) mask else text
             val made = HashMap<Int, Int>()
             // The found offset first, then its multiples for the parts whose source lies in a hole itself.
             for (y in p.y0 until p.y1) {
@@ -88,43 +89,31 @@ internal object PatternFill {
                         if (abs(m) * max(abs(dx), abs(dy)) > FURTHEST) break
                         val sx = x + m * dx
                         val sy = y + m * dy
-                        if (sx !in 0 until w || sy !in 0 until h || source.on[sy * w + sx] || staying.on[sy * w + sx]) continue
+                        if (sx !in 0 until w || sy !in 0 until h || mask.on[sy * w + sx] || staying.on[sy * w + sx]) continue
                         made[y * w + x] = argb[sy * w + sx]
                         copied++
                         break
                     }
                 }
             }
-            // A hole that can only be patched together stays a smooth transition.
-            if (repeats || close || copied >= hole.on.count { it } * WHOLE) for ((i, c) in made) out[i] = c
-            // A line may be continued, but a line copied sideways is a comb.
-            if (marks != null && areLines(marks, rim) && isComb(marks, hole, out, paper)) even()
-            if (repeats && copied == hole.on.count { it }) for (i in hole.on.indices) if (hole.on[i]) certain.on[i] = true
+            for ((i, c) in made) out[i] = c
+            if (found.repeats && copied == hole.on.count { it }) for (i in hole.on.indices) if (hole.on[i]) certain.on[i] = true
         }
         return Filled(out, certain)
     }
 
-    /** Whether most of the ink around a hole belongs to long lines or outlines rather than to dots. */
+    /** Whether a good part of the ink around a hole belongs to long lines or outlines rather than to dots. */
     private fun areLines(
-        marks: Mask,
+        argb: IntArray,
+        mask: Mask,
         rim: IntArray,
     ): Boolean {
+        val lights = rim.map { light(argb[it]) }.sorted()
+        val ground = lights[lights.size / 2]
+        val marks = Mask(mask.width, mask.height, BooleanArray(argb.size) { !mask.on[it] && abs(light(argb[it]) - ground) > INK })
         val parts = Parts(marks)
         val ink = rim.filter { marks.on[it] }
-        return ink.isNotEmpty() && ink.count { parts.parts[parts.label[it] - 1].size > LINE } > ink.size / 2
-    }
-
-    /** Whether the filled [hole] holds several pieces of ink that belong to nothing outside it. */
-    private fun isComb(
-        marks: Mask,
-        hole: Mask,
-        out: IntArray,
-        paper: Int,
-    ): Boolean {
-        val all = Parts(Mask(marks.width, marks.height, BooleanArray(marks.on.size) { marks.on[it] || (hole.on[it] && difference(out[it], paper) > PAPER_STEP) }))
-        val outside = BooleanArray(all.parts.size + 1)
-        for (i in marks.on.indices) if (marks.on[i]) outside[all.label[i]] = true
-        return all.parts.withIndex().count { (k, p) -> !outside[k + 1] && p.pixels >= 4 } >= 3
+        return ink.count { parts.parts[parts.label[it] - 1].size > LINE } > ink.size * LINES
     }
 
     /** The one colour most of the [rim] has, or null. */
@@ -140,7 +129,6 @@ internal object PatternFill {
     /** Repeats of the offset, nearest first; none further than [FURTHEST] pixels. */
     private val MULTIPLES = (1..16).flatMap { listOf(it, -it) }.toIntArray()
     private const val FURTHEST = 2 * REACH
-    private const val WHOLE = 0.98
 
     /** Marks smaller than this differ from their surroundings by more than [SPECK_STEP] (of 255): splatter, stars. */
     private const val SPECK_SIZE = 14
@@ -190,8 +178,9 @@ internal object PatternFill {
         hole: Mask,
         mask: Mask,
         p: Parts.Part,
+        width: Int = RIM,
     ): IntArray {
-        val grown = hole.dilate(RIM)
+        val grown = hole.dilate(width)
         val all = ArrayList<Int>()
         for (y in max(0, p.y0 - RIM) until min(mask.height, p.y1 + RIM)) {
             for (x in max(0, p.x0 - RIM) until min(mask.width, p.x1 + RIM)) {
@@ -206,7 +195,6 @@ internal object PatternFill {
         val dx: Int,
         val dy: Int,
         val repeats: Boolean,
-        /** Nearly a repeat, such as screentone that slowly gets darker. A missed letter beside the hole would spoil the agreement. */
         val close: Boolean,
     )
 

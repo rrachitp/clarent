@@ -26,6 +26,8 @@ data class DetectorConfig(
     val cutEdgeFraction: Float = 0.004f,
     /** Join every piece of text the model found inside one bubble into one region. */
     val mergeTextPerBubble: Boolean = true,
+    /** Look at the four corners of an ordinary page enlarged as well: small or ragged texts are missed on the whole page (ADR 0017). */
+    val closerLook: Boolean = true,
 ) {
     init {
         require(inputSize in 64..4096) { "inputSize $inputSize" }
@@ -87,6 +89,18 @@ object TilePlanner {
             }
         return TilePlan(width, height, tiles, sample)
     }
+
+    /** Four overlapping parts of a page that is one tile; none for strips, whose tiles are large already. */
+    fun closer(
+        width: Int,
+        height: Int,
+    ): List<PixelRect> {
+        val w = (width * CLOSER).roundToInt()
+        val h = (height * CLOSER).roundToInt()
+        return listOf(0, height - h).flatMap { y -> listOf(0, width - w).map { x -> PixelRect(x, y, w, h) } }
+    }
+
+    private const val CLOSER = 0.6
 
     /** The largest power of two that keeps [shortSide] / sample at or above [inputSize]. */
     fun sampleSize(

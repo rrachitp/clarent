@@ -120,8 +120,20 @@ class PageReaderTest {
                 region(5, 600, 1200, 1, 6, TextKind.FREE),
                 region(6, 800, 700, 1, 6, TextKind.FREE),
             )
-        val texts = Array(6) { t("の") }
-        val r = PageReader(scripted(*texts, t("ト", 0.55f), t("十十十十十十十十十十", 0.8f), t("…!", 0.9f))).read(p, d)
+        // A doubtful region is read several times, so the answer goes by the place.
+        val reader =
+            PageReader(
+                LineRecognizer {
+                    val at = p.decoded.last()
+                    when {
+                        at.x < 150 && at.y > 600 -> t("ト", 0.55f)
+                        at.x < 250 && at.y > 1000 -> t("十十十十十十十十十十", 0.8f)
+                        at.x > 750 && at.y > 600 -> t("…!", 0.9f)
+                        else -> t("の")
+                    }
+                },
+            )
+        val r = reader.read(p, d)
         assertThat(r.blocks.map { it.regionId }).containsExactly(0, 1, 2)
         assertThat(r.stats.dropped).isEqualTo(4)
         assertThat(r.stats.regions).isEqualTo(7)
@@ -145,10 +157,42 @@ class PageReaderTest {
     @Test
     fun unsureRegionsMustReadClearly() = runBlocking<Unit> {
         val p = Page().columns(100, 100, 1, 6).columns(400, 100, 1, 6).columns(700, 100, 1, 6)
-        val d = PageDetection(1000, 1400, emptyList(), emptyList(), stats, unsure = listOf(region(0, 100, 100, 1, 6), region(1, 400, 100, 1, 6), region(2, 700, 100, 1, 6)))
+        val d = PageDetection(1000, 1400, emptyList(), emptyList(), stats, unsure = listOf(region(0, 100, 100, 1, 6), region(1, 400, 100, 1, 6), region(2, 700, 100, 1, 6)).map { it.copy(score = 0.3f) })
         // Each is read once to see whether it looks like text at all, and then properly.
         val r = PageReader(scripted(t("これで終わり", 0.97f), t("これで終わり", 0.97f), t("これで終わり", 0.8f), t("これで終わり", 0.8f), t("十", 0.99f))).read(p, d)
         assertThat(r.blocks.map { it.regionId }).containsExactly(0)
+    }
+
+    /** M11.fix.text-on-drawings: what the closer look is sure of need not read quite as clearly as a mere guess. */
+    @Test
+    fun whatTheCloserLookFoundMayReadALittleWorse() = runBlocking<Unit> {
+        fun read(score: Float) = runBlocking {
+            val found = PageDetection(1000, 1400, emptyList(), emptyList(), stats, unsure = listOf(region(0, 100, 100, 1, 6).copy(score = score)))
+            PageReader(LineRecognizer { t("これで終わり", 0.8f) }).read(Page().columns(100, 100, 1, 6), found).blocks.size
+        }
+        assertThat(read(0.7f)).isEqualTo(1)
+        assertThat(read(0.3f)).isEqualTo(0)
+    }
+
+    /** M11.fix.text-on-drawings: lines drawn right through the text leave no gaps between its columns. */
+    @Test
+    fun textOnADrawingIsDividedEvenly() = runBlocking<Unit> {
+        val p = Page().columns(300, 300, 3, 8)
+        for (y in 280..480 step 9) for (x in 250..420) p.argb[y * 1000 + x] = 0xFF shl 24
+        val asked = ArrayList<Pair<Int, Int>>()
+        // Only a crop about one letter wide reads as text.
+        val reader =
+            PageReader(
+                LineRecognizer { line ->
+                    asked += line.width to line.height
+                    if (line.height in 24..32 && line.width > 150) t("縦書きの列") else t("ノ", 0.3f)
+                },
+            )
+        val block = reader.read(p, PageDetection(1000, 1400, emptyList(), listOf(region(0, 300, 300, 3, 8, TextKind.FREE)), stats)).blocks.single()
+        assertThat(block.vertical).isTrue()
+        assertThat(block.lines).hasSize(3)
+        assertThat(block.lines.map { it.box.left }).isInOrder(reverseOrder<Float>())
+        assertThat(asked.size).isAtMost(60)
     }
 
     @Test

@@ -30,6 +30,54 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-23 23:30] Chat: Quality pass, continued: the blur the user saw (M11 fix 7)
+Milestone: M11 (fix 7, built and delivered; waiting for CI green + checker 1.11.7 ALL GOOD on the S25, and the user's eye)
+Verified previous chat: yes (see the note below).
+Regressions found/fixed: ONE THE CHECKER DID NOT SEE. The user, 17:11: the same chapter came out worse than before; a blur over texts without a
+  bubble; some text in black bubbles still not translated. The blur was made by fix 5, which put a smooth transition wherever artwork
+  does not repeat. Reproduced on new self-drawn pages. The user's pages were not looked at.
+Done (ADR 0017):
+  - tools/fixtures/drawing_pages.py (leaves, hair, folds, bricks, rain) -> core/fixtures resources/drawing (2 pages, 12 texts); measure drawnPct
+    (a blur has little line work left); QualityPagesTest#textStraightOnDrawings; -Pmtl.best=1 measures Best.
+  - PatchFill (new): drawings are continued with small copies. TextMasker measures the edge of the letters instead of assuming one.
+  - TextDetector: a second look at four enlarged parts of a page. PageReader: lines divided evenly where no gaps are seen; the page's writing
+    direction counts more. PageRecord.READER = 2, so the same chapter is read anew.
+Versions added/updated: none.
+Tests: sandbox, in stages (memory): verify, assembleDebug, assembleDebugAndroidTest BUILD SUCCESSFUL, 1550 JVM/Robolectric tests, 0 failures, 1
+  skipped. FakeDevice all asserts pass; PSScriptAnalyzer 0 issues. Device tests compile; NOT run here. apply_M11fix7.ps1 rehearsed.
+Checker: not run on this build yet.
+Manifest delivered: checker/manifests/M11.json (39 claims: 33 CI-proven, 6 phone)
+Last delivered commit: made on the PC by apply_M11fix7.ps1 on top of ed51fa4 (the checker reads it from CI).
+Numbers measured (sandbox JVM, NOT the phone), before fix 5 -> fix 6 -> now:
+  held-out drawing pages, seed 6000 (24 texts): read 6 -> 7 -> 14, read correctly 6 -> 7 -> 13, drawing left under the texts (Fast) 48 -> 41 -> 98%.
+  repo drawing pages (tuned on, 12 texts): read 3 -> 3 -> 8, drawing left 57 -> 45 -> 96%.
+  quality pages: 42 of 42 as before; held-out 5000 41 -> 42, 6000 41 -> 41; average error on the repo's 2.6 -> 2.9.
+  M09 pages, average error: Fast 6.3 -> 7.0, Best 6.1 -> 7.1.
+  time: detection five looks instead of one, about 1.1 s more a page on the S25 (calculated, not measured).
+Decisions: ADR 0017. Fast stays the default; Best (57 MB, about 11 s a page) is clearly better on busy drawings.
+Open issues / risks:
+  - NOT KNOWN: whether this was all the user saw, why his black bubbles were skipped, which engine translated each time, Fast or Best.
+  - Fast leaves broken strokes on busy drawings. Text without a white edge on dense leaves or bricks is still not found (10 of 24 not read).
+  - Lesson: a measure of average error rewards blur. Look at pictures with real line work before calling text removal good.
+Next step: next chat reads the response file and asks how the chapter looks now, in Fast and in Best. Only then M12.
+User action needed:
+  1. Extract clarent-M11fix7.zip anywhere, then run: powershell -ExecutionPolicy Bypass -File .\apply_M11fix7.ps1
+  2. Wait for green CI, then, phone connected and unlocked, in D:\111111111111111111111\clarent:
+     powershell -ExecutionPolicy Bypass -File .\checker\check.ps1
+  3. Translate the same chapter again; also once with Settings > Pipeline > Best.
+  4. Upload clarent-response-M11-*.txt and say how it looks.
+
+------------------------------------------------------------
+
+[2026-12-23 17:00] Note: QUALITY PASS VERIFIED (clarent-response-M11-2026-12-23_1629.txt, in the Project)
+  - Commit ed51fa4 (made on the PC by apply_M11fix6.ps1 on top of 51f51e6; tree identical to the sandbox build), CI run 51266048409 success,
+    checker 1.11.6.
+  - RESULT: ALL GOOD. PASS 275 | FAIL 0 | SKIP 2 (optional Gemini calls) | REGRESSIONS 0. All 36 M11 claims PASS.
+  - Slower, below the checker's limits: reading 1191 ms a page (prev 877), text removal 421 ms (prev 295), 20-page chapter 318 s (prev 262).
+    The Project copy of this log has the full note.
+
+------------------------------------------------------------
+
 [2026-12-23 12:00] Note: M11 follow-up fix 6 (CI red on both emulators)
   - CI run 51258522161 on 51f51e6 (fix 5; tree identical to the sandbox build): both builds, the checker jobs and the real language model green.
     Both emulator jobs failed on ONE test, TypesetDeviceTest#fixturePagesAreFinished: "HMPH. / RIDICULOUS." is SMALL (14.2 px).

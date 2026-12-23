@@ -60,6 +60,12 @@ internal class FixturePage(
             }
         }
 
+        val drawings: List<FixturePage> by lazy {
+            QualityFixtures.drawings.map { p ->
+                page(p.file, p.width, p.height, p.objects.map { Triple(it.kind, it.bubble, block(it.text, it.box, it.vertical, it.lineBoxes)) }) { QualityFixtures.drawing(p.file) }
+            }
+        }
+
         val ocr: List<FixturePage> by lazy {
             OcrFixtures.pages.map { p ->
                 page(p.file, p.width, p.height, p.objects.map { Triple(it.kind, it.bubble, block(it.text, it.box, p.vertical, it.lineBoxes)) }) { OcrFixtures.stream(p.file) }

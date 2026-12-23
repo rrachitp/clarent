@@ -19,7 +19,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M11 verified including fix 4 (`b9509e7`, checker run 23 Dec 2026 00:42: ALL GOOD, 271 PASS).** **Quality pass delivered as M11 fix 5 (`51f51e6`) and fix 6 (a phone test with the old rule; checker 1.11.6), waiting for CI and the phone.** M10 verified (`bc9f9a0`), M09 (`059fd28`), M08 (`6b62437`), M07 (`c1bea5c`), M06 (`dff190d`), M05 (`6e94c92`), M04 (`ae38623`), M03 (`3630c2b`), M02 (`5a3b3e3`), M01 (`4ee0680`). Next: read the response file, then **M12** |
+| Status | **M11 and the quality pass verified (`ed51fa4`, checker 1.11.6, 23 Dec 2026 16:29: ALL GOOD, 275 PASS), but on a real chapter the user found it worse than before (blur over drawings, some black bubbles still skipped).** **Fixed in M11 fix 7 (checker 1.11.7), waiting for CI, the phone and the user's eye.** M10 verified (`bc9f9a0`), M09 (`059fd28`), M08 (`6b62437`), M07 (`c1bea5c`), M06 (`dff190d`), M05 (`6e94c92`), M04 (`ae38623`), M03 (`3630c2b`), M02 (`5a3b3e3`), M01 (`4ee0680`). Next: read the response file and ask how the chapter looks, then **M12** |
 | Version | none yet. `v0.1.0` was planned after M03, but no release workflow exists until M15, so no tag was made; tag `3630c2b` or later by hand if wanted |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -104,7 +104,7 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | M08 | On-device LLM provider | ✅ verified 2026-12-22 |
 | M09 | Text removal (inpainting) | ✅ verified 2026-12-22 (2 follow-ups in M10) |
 | M10 | Typesetting and CBZ export to Mihon | ✅ verified 2026-12-22 |
-| M11 | Background jobs, queue and auto-translate | ✅ verified 2026-12-23 (fixes 5 and 6, the quality pass, to confirm) |
+| M11 | Background jobs, queue and auto-translate | ✅ verified 2026-12-23 (fix 7, the blur, to confirm) |
 | M12 | Review editor | ⏳ |
 | M13 | Glossary and story context | ⏳ |
 | M14 | Quick translate, accessibility and performance | ⏳ |
@@ -244,7 +244,10 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 ### Quality pass (before M12)
 - [x] Self-drawn test pages (`tools/fixtures/quality_pages.py`, 7 pages, 42 texts): ragged and hazy black bubbles, light text on dark ground, text without a bubble on speckled and shaded ground, thin bubbles.
 - [x] Skipped text found and read; Japanese erased, nothing copied from text; smooth fill where nothing repeats; words divided only as the last resort, where a dictionary would (ADR 0016). Claims `M11.fix.skipped-text`, `M11.fix.smears`, `M11.fix.whole-words`.
-- [ ] CI green, checker 1.11.6 ALL GOOD on the S25, and a real chapter looked at.
+- [x] Verified on the S25: CI run 51266048409 green; `clarent-response-M11-2026-12-23_1629.txt` says ALL GOOD (PASS 275, 0 FAIL, 2 SKIP = the optional Gemini calls, checker 1.11.6, commit `ed51fa4`). Took 1 follow-up fix. Reading 1191 ms a page (before 877), text removal 421 ms (before 295); no accuracy lost.
+- [x] A real chapter looked at by the user (23 Dec, 17:11): worse than before. A blur where text stood on the drawing, and some black bubbles still not translated.
+- [x] Fix 7 (checker 1.11.7, manifest 39 claims, ADR 0017): drawings are continued instead of blurred (`M11.fix.blur`), a second look at enlarged parts of the page (`M11.fix.closer-look`), text on drawings is read (`M11.fix.text-on-drawings`). Held-out drawing pages (24 texts), before the quality pass → with it → now: read 6 → 7 → 14, drawing left 48% → 41% → 98%.
+- [ ] CI green, checker 1.11.7 ALL GOOD on the S25, and the same chapter looked at again by the user (Fast and Best).
 - AC: before and after measured on the new pages and a held-out set (met: 84 held-out texts, read 73 → 82, lettering left about 15.6% → 2.6%, texts with a divided word 19 → 7); no old fixture gets worse (met: detection, reading, text removal and lettering scores as before; three texts in narrow bubbles are now smaller instead of divided, as asked).
 
 ### M12 · Review editor
@@ -310,3 +313,4 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | 2026-12-22 | M10: own line breaking and size search (no library), fonts Comic Neue, Comic Relief, Balsamiq Sans, Patrick Hand and Bangers (SIL OFL), ComicInfo.xml instead of details.json (what Mihon reads), pages as JPEG 92, sound effects as a small note by default, text removal Fast by default (ADR 0014). New modules `:ml:typeset`, `:pipeline`; `:feature:devtools` uses `:pipeline`. |
 | 2026-12-22 | M11: foreground service started directly instead of a long-running WorkManager worker (quota since Android 16); three passes over a chapter with a checkpoint per page; page results kept for M12; auto-translate takes only what is downloaded later (ADR 0015). New module `:feature:queue`; database version 3; no new libraries. |
 | 2026-12-23 | Quality pass: the reader looks at places the detector was unsure of; text removal copies nothing from text; whole words before divided ones, TeX hyphenation patterns (ADR 0016). No new models or libraries. |
+| 2026-12-23 | After the real chapter: drawings under text are continued with small copies, never blurred; every ordinary page gets a second, enlarged look (about 1.1 s); Fast stays the default, Best is recommended for busy drawings (ADR 0017). |

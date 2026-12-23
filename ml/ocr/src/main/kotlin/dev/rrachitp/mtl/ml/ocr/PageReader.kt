@@ -15,6 +15,7 @@ import dev.rrachitp.mtl.ml.detect.TextKind
 import dev.rrachitp.mtl.ml.detect.TextRegion
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -27,6 +28,9 @@ data class OcrConfig(
     val minFreeConfidence: Float = 0.6f,
     /** Regions the detector was unsure of ([PageDetection.unsure]) count only if they read as clearly as this. */
     val minUnsureConfidence: Float = 0.9f,
+    /** The same for those the detector was sure of in the closer look: their score is at least [sureScore]. */
+    val minCloserConfidence: Float = 0.75f,
+    val sureScore: Float = 0.5f,
     /** Regions larger than this many pixels are decoded subsampled. */
     val maxRegionPixels: Int = 4_000_000,
 )
@@ -72,7 +76,8 @@ class PageReader(
         var peak = 0L
         val reads = ArrayList<Read>()
         val regions = detection.texts + detection.unsure
-        val unsure = detection.unsure.map { it.id }.toSet()
+        val unsure = detection.unsure.filter { it.score < config.sureScore }.map { it.id }.toSet()
+        val closer = detection.unsure.map { it.id }.toSet() - unsure
         regions.forEachIndexed { i, region ->
             currentCoroutineContext().ensureActive()
             val bubble = detection.bubbles.firstOrNull { it.id == region.bubbleId }?.box
@@ -103,7 +108,7 @@ class PageReader(
         }
         val inferMs = clock() - start - decodeMs
         val settled = settleDirection(reads)
-        val kept = settled.filter { (region, r) -> readable(region.kind, r) && (region.id !in unsure || isClear(r)) }
+        val kept = settled.filter { (region, r) -> readable(region.kind, r) && (region.id !in unsure || isClear(r, config.minUnsureConfidence, 3)) && (region.id !in closer || isClear(r, config.minCloserConfidence, 2)) }
 
         val scripts = kept.fold(ScriptCounts()) { a, (_, r) -> a + LanguageDetector.count(r.lines.joinToString("") { it.text }) }
         val language = LanguageDetector.detect(scripts, hints.source)
@@ -148,7 +153,11 @@ class PageReader(
     }
 
     /** Artwork now and then reads as a character or two, but not as several different ones, and surely. */
-    private fun isClear(r: Reading): Boolean = r.confidence >= config.minUnsureConfidence && r.lines.joinToString("") { it.text }.filter { it.isLetter() }.toSet().size >= 3
+    private fun isClear(
+        r: Reading,
+        confidence: Float,
+        letters: Int,
+    ): Boolean = r.confidence >= confidence && r.lines.joinToString("") { it.text }.filter { it.isLetter() }.toSet().size >= letters
 
     /**
      * Regions whose shape did not settle vertical or horizontal were read both ways. Chinese characters read well in
@@ -156,15 +165,18 @@ class PageReader(
      */
     private fun settleDirection(reads: List<Read>): List<Pair<TextRegion, Reading>> {
         val page = reads.filter { it.region.kind == TextKind.DIALOGUE }.sumOf { it.lean.toDouble() }
+        val bonus = if (abs(page) >= CLEAR_PAGE) CLEAR_PAGE_BONUS else PAGE_BONUS
         return reads.map { r ->
             val o = r.other ?: return@map r.region to r.best
             // Read the wrong way, kana make no sense to the recogniser.
             val sure = listOf(r.best, o).maxBy { it.confidence }
-            if (sure.confidence > min(r.best.confidence, o.confidence) + SURER) return@map r.region to sure
+            // On a page that is otherwise written the other way it takes more: splatter lowers the right reading's confidence too.
+            val against = abs(page) >= CLEAR_PAGE && sure.vertical != page > 0
+            if (sure.confidence > min(r.best.confidence, o.confidence) + if (against) MUCH_SURER else SURER) return@map r.region to sure
             val pick =
                 listOf(r.best, o).maxBy {
                     val sign = if (it.vertical) 1 else -1
-                    it.confidence + sign * (r.lean + if (page > 0) PAGE_BONUS else -PAGE_BONUS)
+                    it.confidence + sign * (r.lean + if (page > 0) bonus else -bonus)
                 }
             r.region to pick
         }
@@ -203,9 +215,68 @@ class PageReader(
             // Most places the detector was unsure of are artwork, and a line or two are enough to tell.
             if (isUnsure && tries == 0 && layout != null && !looksLikeText(image, layout, doubt = cut)) return null
             val last = layout?.let { readRegion(region, image, rect, it, doubt = cut) }
+            if (region.kind == TextKind.FREE && !isUnsure) {
+                val usual = listOfNotNull(first?.invoke(), last).maxByOrNull { it.worth }
+                return if (usual != null && usual.best.lines.sumOf { it.box.area.toDouble() } >= box.area * COVERED && usual.best.lines.all { it.confidence >= SURE }) usual else listOfNotNull(usual, readEvenly(region, box, page, crop)).maxByOrNull { it.worth }
+            }
             // Around a torn bubble a larger crop may only have brought in artwork: the better reading counts.
             return if (last == null || cut || last.best.lines.any { it.confidence < SURE }) listOfNotNull(first?.invoke(), last).maxByOrNull { it.worth } else last
         }
+    }
+
+    /**
+     * Text straight on a drawing leaves no gaps to find lines by. But its lines are evenly wide and evenly spaced, and the detector's
+     * box is tight, so the box is divided into one, two, three... lines, and the recogniser tells which division is right.
+     */
+    private fun readEvenly(
+        region: TextRegion,
+        box: Box,
+        page: PageSource,
+        crop: (PixelRect) -> GrayImage,
+    ): Read? {
+        val rect = cropRect(box, page)
+        val image = crop(rect)
+        if (image.data.maxOf { it.toInt() and 0xFF } - image.data.minOf { it.toInt() and 0xFF } < MIN_CONTRAST) return null
+        val ink = if (LineFinder.isDark(image)) image.inverted() else image
+        val sx = rect.width.toFloat() / image.width
+        val sy = rect.height.toFloat() / image.height
+
+        fun line(
+            vertical: Boolean,
+            count: Int,
+            i: Int,
+        ): TextLine? {
+            val across = if (vertical) box.width else box.height
+            val size = across / (count + (count - 1) * SPACING)
+            val at = if (count == 1) 0f else i * (across - size) / (count - 1)
+            val more = size * 0.08f
+            val b = if (vertical) Box(box.right - at - size - more, box.top - more, box.right - at + more, box.bottom + more) else Box(box.left - more, box.top + at - more, box.right + more, box.top + at + size + more)
+            val x0 = ((b.left - rect.x) / sx).toInt().coerceIn(0, image.width - 1)
+            val y0 = ((b.top - rect.y) / sy).toInt().coerceIn(0, image.height - 1)
+            val r = PixelRect(x0, y0, ceil((b.right - rect.x) / sx).toInt().coerceIn(x0 + 1, image.width) - x0, ceil((b.bottom - rect.y) / sy).toInt().coerceIn(y0 + 1, image.height) - y0)
+            if (min(r.width, r.height) < MIN_LINE) return null
+            val t = recognizer.read(ink.crop(r).let { if (vertical) it.rotateLeft() else it })
+            return TextLine(Box(rect.x + r.x * sx, rect.y + r.y * sy, rect.x + r.right * sx, rect.y + r.bottom * sy), t.text.trim(), t.confidence)
+        }
+
+        fun worth(l: TextLine) = (l.confidence - DOUBTFUL) * l.text.length
+
+        // The first line alone tells most wrong divisions. A line is at least two letters long.
+        val divisions =
+            listOf(true, false).flatMap { vertical ->
+                val across = if (vertical) box.width else box.height
+                val along = if (vertical) box.height else box.width
+                (1..MAX_EVEN).filter { n -> along >= 1.6f * across / (n + (n - 1) * SPACING) }.mapNotNull { n -> line(vertical, n, 0)?.let { Triple(vertical, n, it) } }
+            }
+        return divisions
+            .filter { worth(it.third) > 0 }
+            .sortedByDescending { worth(it.third) }
+            .take(3)
+            .map { (vertical, n, first) ->
+                val lines = (listOf(first) + (1 until n).mapNotNull { line(vertical, n, it) }).filter { it.text.isNotEmpty() && !isTexture(it.text) && it.confidence >= config.minFreeConfidence }
+                val chars = lines.sumOf { it.text.length }
+                Read(region, Reading(vertical, lines, if (chars == 0) 0f else (lines.sumOf { (it.confidence * it.text.length).toDouble() } / chars).toFloat()), null, 0f)
+            }.maxByOrNull { it.worth }
     }
 
     private fun looksLikeText(
@@ -360,13 +431,29 @@ class PageReader(
     private companion object {
         const val TAG = "Ocr"
         const val PAGE_BONUS = 0.08f
+        const val CLEAR_PAGE_BONUS = 0.25f
         const val PANEL_SIDE = 400
 
         /** A line read this surely on splattered ground is not read again without the splatter. */
         const val SURE = 0.92f
         const val MAX_GROWTH = 6
+
+        /** [readEvenly]: the usual gap between lines in line widths, the most lines tried, and the thinnest line in pixels. */
+        const val SPACING = 0.42f
+
+        /** Lines that cover less of the detector's box than this are not the whole text. */
+        const val COVERED = 0.45f
+        const val MAX_EVEN = 6
+        const val MIN_LINE = 10
+
+        /** Between the darkest and the lightest pixel; with less there is nothing drawn here. */
+        const val MIN_CONTRAST = 60
         const val DOUBTFUL = 0.7f
         const val SURER = 0.12f
+        const val MUCH_SURER = 0.3f
+
+        /** Sum of [RegionLayout.lean] over a page's dialogue from which its writing direction is clear. */
+        const val CLEAR_PAGE = 0.5
 
         /** A text usually takes a third of its bubble or more. */
         const val PART = 0.25f

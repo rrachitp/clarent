@@ -15,13 +15,18 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - Auto-translate for new downloads, for all series or single ones. Only chapters downloaded after you switched it on.
 - A page that nobody can translate keeps its original text instead of stopping the chapter.
 - A message before anything starts if the app may not write to the Mihon folder or the models are missing.
-- Checker 1.11.6: `milestones/M11.ps1`, `manifests/M11.json` (36 claims). It translates a 20-page chapter on the phone, kills the app in the
+- Checker 1.11.7: `milestones/M11.ps1`, `manifests/M11.json` (39 claims). It translates a 20-page chapter on the phone, kills the app in the
   middle of another one, and puts your own library and queue back afterwards.
+
+### Fixed (M11, after a real chapter with the quality pass)
+- No more blur where text stood on a drawing (Text removal: Fast). The drawing is continued with small copies of the strokes around it, and only
+  the letters are erased, not the whole column. On busy drawings Best (Settings > Pipeline) still looks clearly better.
+- More text is found: the app also looks at four enlarged parts of every page. This helps burst-shaped black bubbles and text on drawings.
+- Text on a drawing is no longer found and then dropped because its lines could not be told apart.
 
 ### Fixed (M11, quality pass)
 - Text in black bubbles with a ragged or hazy edge, light text on dark artwork, and text on speckled ground is no longer skipped or half read.
-- Text without a bubble is fully removed, without repeated patches around it. Where the artwork does not truly repeat, the gap gets a smooth
-  transition, and nothing is copied from other text.
+- Text without a bubble is fully removed, without repeated patches around it. Nothing is copied from other text.
 - Translating a chapter again reads its pages anew if an earlier version of the app had read them.
 - Thin bubbles: words stay whole and get a little smaller. Only when that is not enough is a word divided, where a dictionary would ("be-sides").
 

@@ -1,7 +1,7 @@
 {
   "milestone": "M11",
   "chatDate": "2026-12-22",
-  "commit": "made on the PC by apply_M11.ps1 and apply_M11fix1.ps1 to apply_M11fix6.ps1",
+  "commit": "made on the PC by apply_M11.ps1 and apply_M11fix1.ps1 to apply_M11fix7.ps1",
   "claims": [
     {
       "id": "M11.fix.inpaint-order",
@@ -72,6 +72,21 @@
       "id": "M11.fix.typeset-phone-test",
       "story": "The phone test of M10 still had the old rule that a whole word may not get smaller",
       "check": "ci:TypesetDeviceTest on emulators API 31 + 36"
+    },
+    {
+      "id": "M11.fix.blur",
+      "story": "Seen on a real chapter: Fast put a blur over the drawing where text without a bubble had been",
+      "check": "ci:QualityPagesTest#textStraightOnDrawings (at least 75% of the drawing left under the texts), PatchFillTest, TextMaskerTest"
+    },
+    {
+      "id": "M11.fix.closer-look",
+      "story": "Some text in black bubbles was still not translated: the detector now also looks at four enlarged parts of the page",
+      "check": "ci:TextDetectorTest#theCloserLookFindsWhatTheWholePageHides, QualityPagesTest"
+    },
+    {
+      "id": "M11.fix.text-on-drawings",
+      "story": "Text straight on a drawing was found but thrown away, because no gaps between its lines can be seen",
+      "check": "ci:PageReaderTest#textOnADrawingIsDividedEvenly, QualityPagesTest#textStraightOnDrawings (at least 8 of 12 texts)"
     },
     {
       "id": "M11.db",

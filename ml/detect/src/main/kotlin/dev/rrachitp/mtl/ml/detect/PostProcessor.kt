@@ -48,6 +48,41 @@ class PostProcessor(
         return group(kept)
     }
 
+    /**
+     * What only the closer look at the [parts] of the page found: texts, and the bubbles around them. Ids go on from the lists given.
+     * Boxes at the inner edge of a part may be cut and do not count.
+     */
+    fun closer(
+        pageWidth: Int,
+        pageHeight: Int,
+        parts: List<Pair<PixelRect, List<RawDetection>>>,
+        bubbles: List<Bubble>,
+        texts: List<TextRegion>,
+    ): Pair<List<Bubble>, List<TextRegion>> {
+        val found =
+            parts.flatMap { (r, all) ->
+                val margin = max(3f, max(r.width, r.height) * config.cutEdgeFraction)
+                all.filter {
+                    val b = it.box
+                    it.score >= config.scoreThreshold && b.area > 0f && (r.x == 0 || b.left > r.x + margin) && (r.y == 0 || b.top > r.y + margin) &&
+                        (r.right >= pageWidth || b.right < r.right - margin) && (r.bottom >= pageHeight || b.bottom < r.bottom - margin)
+                }.map { it.copy(box = it.box.clampTo(pageWidth.toFloat(), pageHeight.toFloat())) }
+            }.filter { it.box.area > 0f }
+
+        fun isNew(
+            b: Box,
+            known: List<Box>,
+        ) = known.none { it.intersection(b) > 0.1f * min(it.area, b.area) }
+        val newTexts = suppress(found.filter { it.cls != RegionClass.BUBBLE && isNew(it.box, texts.map(TextRegion::box)) })
+        val newBubbles = suppress(found.filter { it.cls == RegionClass.BUBBLE && isNew(it.box, bubbles.map(Bubble::box)) }).filter { b -> newTexts.any { it.box.fractionInside(b.box) >= FREE_IN_BUBBLE } }
+        val (_, grouped) = group(newTexts + bubbles.map { RawDetection(it.box, RegionClass.BUBBLE, it.score) } + newBubbles)
+        val added = newBubbles.mapIndexed { i, d -> Bubble(bubbles.size + i, d.box, d.score) }
+        val all = bubbles + added
+        // [group] numbers the bubbles itself, so they are found again by their boxes.
+        val order = all.sortedWith(compareBy({ it.box.top }, { it.box.left }))
+        return added to grouped.mapIndexed { i, t -> t.copy(id = texts.size + i, bubbleId = t.bubbleId?.let { order[it].id }) }
+    }
+
     /** See [PageDetection.unsure]. At most [MAX_UNSURE], the likeliest first: each one costs the reader time. */
     fun unsure(
         pageWidth: Int,
@@ -66,7 +101,7 @@ class PostProcessor(
             val dx = b.box.width * BUBBLE_EDGE
             val dy = b.box.height * BUBBLE_EDGE
             val inner = Box(b.box.left + dx, b.box.top + dy, b.box.right - dx, b.box.bottom - dy)
-            if (isNew(inner)) out += TextRegion(texts.size + out.size, inner, b.score, TextKind.DIALOGUE, b.id)
+            if (isNew(inner)) out += TextRegion(texts.size + out.size, inner, min(b.score, config.scoreThreshold / 2), TextKind.DIALOGUE, b.id)
         }
         val weak =
             tiles.flatMap { td ->

@@ -120,6 +120,9 @@ then builds the next milestone and delivers its own manifest. Repeat.
   thin bubbles) through the whole path with the real models: `QualityPagesTest`, artifact `quality-pages` (every page before and after,
   `quality.txt` with a line per text). Other pages of the same kind: `python3 tools/fixtures/quality_pages.py <folder> <seed>`, then
   `./gradlew :pipeline:testDebugUnitTest --tests '*QualityPagesTest*' -Pmtl.qualityDir=<folder>`.
+  Since checker 1.11.7 (ADR 0017) also 2 pages with text straight on dense drawings (`tools/fixtures/drawing_pages.py`, `drawing.txt`), with a measure for
+  blur: `drawn` = how much line work is left under the texts, 100 = as in the clean page. `-Pmtl.best=1` measures the Best setting.
+  Detection time is now `detectFiveLooksMsPerPage` (before: `detectMsPerPage`, one look).
 - **Whole failure message (checker 1.8.1):** every line of a failed test's message and stack is in the response file.
 - **Questions first (checker 1.8.0):** a milestone script may define `Invoke-PrepareMxx`; it runs before the first test.
 - **Live progress and downloads (checker 1.7.1):** the console shows each running test with its time and download progress, so a

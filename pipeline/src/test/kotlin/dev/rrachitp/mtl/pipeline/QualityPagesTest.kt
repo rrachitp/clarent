@@ -24,6 +24,7 @@ import dev.rrachitp.mtl.ml.detect.RtDetrDetector
 import dev.rrachitp.mtl.ml.detect.TextDetector
 import dev.rrachitp.mtl.ml.inpaint.CleanPage
 import dev.rrachitp.mtl.ml.inpaint.InpaintMetrics
+import dev.rrachitp.mtl.ml.inpaint.LamaInpainter
 import dev.rrachitp.mtl.ml.inpaint.PageCleaner
 import dev.rrachitp.mtl.ml.ocr.CtcRecognizer
 import dev.rrachitp.mtl.ml.ocr.PageReader
@@ -46,6 +47,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.util.Locale
 
 /**
@@ -80,7 +82,7 @@ class QualityPagesTest {
         return file
     }
 
-    private fun pixels(file: String): IntArray = QualityFixtures.stream(file).use { BitmapFactory.decodeStream(it) }.let { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) } }
+    private fun pixels(open: InputStream): IntArray = open.use { BitmapFactory.decodeStream(it) }.let { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) } }
 
     private fun f(v: Double) = "%.1f".format(Locale.ROOT, v)
 
@@ -101,8 +103,45 @@ class QualityPagesTest {
         return InpaintMetrics.score(cut(page), cut(truth), cut(out), w)
     }
 
+    private class Totals(
+        val log: String,
+        val read: Int,
+        val divided: Int,
+        val lost: Int,
+        /** As the app does it, with what it found and read. */
+        val path: InpaintMetrics.Score,
+        /** Text removal by itself, with the true boxes. */
+        val masks: InpaintMetrics.Score,
+    )
+
     @Test
     fun foundReadCleanedAndLettered() {
+        val t = run("quality", FixturePage.quality, QualityFixtures.pages, QualityFixtures::stream)
+        if (System.getProperty("mtl.qualityDir") != null) return
+        assertWithMessage("texts read\n${t.log}").that(t.read).isAtLeast(41)
+        assertWithMessage("lettering left, percent\n${t.log}").that(t.path.leftPct).isAtMost(1.5)
+        assertWithMessage("average error\n${t.log}").that(t.path.error).isAtMost(4.0)
+        assertWithMessage("texts with a divided word\n${t.log}").that(t.divided).isAtMost(6)
+        assertWithMessage("words lost\n${t.log}").that(t.lost).isEqualTo(0)
+    }
+
+    /** M11.fix.blur and M11.fix.text-on-drawings: before, 45% of the drawing was left under the texts, and 3 of 12 were read (ADR 0017). */
+    @Test
+    fun textStraightOnDrawings() {
+        assumeTrue("measuring other pages", System.getProperty("mtl.qualityDir") == null)
+        val t = run("drawing", FixturePage.drawings, QualityFixtures.drawings, QualityFixtures::drawing)
+        assertWithMessage("texts read\n${t.log}").that(t.read).isAtLeast(8)
+        // The model draws finer lines than there were, and is measured for comparison only.
+        if (System.getProperty("mtl.best") == null) assertWithMessage("drawing left, percent\n${t.log}").that(t.masks.drawnPct).isAtLeast(75.0)
+        assertWithMessage("words lost\n${t.log}").that(t.lost).isEqualTo(0)
+    }
+
+    private fun run(
+        name: String,
+        fixtures: List<FixturePage>,
+        truths: List<InpaintFixtures.Page>,
+        open: (String) -> InputStream,
+    ): Totals {
         val detector = model("mtl.detectorModel")
         val ocr = model("mtl.ocrModel")
         assumeTrue("no model files", detector != null && ocr != null)
@@ -110,6 +149,9 @@ class QualityPagesTest {
         val dialogue = fonts.typeface(style.font)
         val effects = fonts.soundEffects()
         val engine = OrtInferenceEngine()
+        // -Pmtl.best=1: the text removal model as well.
+        val lama = if (System.getProperty("mtl.best") == "1") engine.open(checkNotNull(model("mtl.inpaintModel")), Accelerator.CPU, 2) else null
+        val painter = lama?.let { s -> LamaInpainter { s.run(mapOf(s.inputNames.single() to it)).getValue(s.outputNames.single()) } }
         val log = StringBuilder()
         var texts = 0
         var detected = 0
@@ -121,10 +163,10 @@ class QualityPagesTest {
         engine.open(detector!!, Accelerator.CPU, 2).use { det ->
             engine.open(ocr!!, Accelerator.CPU, 2).use { rec ->
                 val reader = PageReader(CtcRecognizer { rec.run(mapOf(rec.inputNames.single() to it)).getValue(rec.outputNames.single()) })
-                for ((p, truthPage) in FixturePage.quality.zip(QualityFixtures.pages)) {
+                for ((p, truthPage) in fixtures.zip(truths)) {
                     val file = File(tmp.root, p.file).also { f -> p.open().use { i -> f.outputStream().use { i.copyTo(it) } } }
-                    val page = pixels(truthPage.file)
-                    val truth = pixels(truthPage.clean)
+                    val page = pixels(open(truthPage.file))
+                    val truth = pixels(open(truthPage.clean))
                     BitmapPageSource.open(file).use { src ->
                         runBlocking {
                             val raw = Detector(det).detect(src.decode(PixelRect(0, 0, src.width, src.height), 1))
@@ -135,11 +177,16 @@ class QualityPagesTest {
                                     val o = p.blocks.maxBy { it.box.intersection(b.box) }
                                     if (o.box.fractionInside(b.box) >= 0.5f) b.order to p.english.getValue(o.order) else null
                                 }.toMap()
-                            val clean = PageCleaner().clean(src, text.blocks.filter { it.order in english && PageScript.isRemoved(it, style.soundEffects) })
+                            val clean = PageCleaner().clean(src, text.blocks.filter { it.order in english && PageScript.isRemoved(it, style.soundEffects) }) { painter }
                             // The same with the true boxes: what text removal does by itself.
-                            val trueClean = PageCleaner().clean(src, p.blocks)
+                            val trueClean = PageCleaner().clean(src, p.blocks) { painter }
                             val lettering = PageLetterer(PaintMeasurer(dialogue, true), PaintMeasurer(effects, true), style).letter(src, found.bubbles, text.blocks, english, clean)
+                            log.appendLine("${p.file}: detect ${found.stats.totalMs} ms, read ${text.stats.totalMs} ms, removal ${trueClean.stats.flatMs + trueClean.stats.artworkMs} ms")
                             save(p, file, clean, lettering, dialogue, effects)
+                            File(report, "${p.file.substringBeforeLast('.')}-clean.png").outputStream().use { o ->
+                                val b = Bitmap.createBitmap(page.copyOf().also { a -> trueClean.applyTo(Pixels(p.width, p.height, a), PixelRect(0, 0, p.width, p.height)) }, p.width, p.height, Bitmap.Config.ARGB_8888)
+                                b.compress(Bitmap.CompressFormat.PNG, 100, o)
+                            }
                             for ((i, o) in truthPage.objects.withIndex()) {
                                 val box = Box(o.box[0], o.box[1], o.box[2], o.box[3])
                                 texts++
@@ -162,7 +209,7 @@ class QualityPagesTest {
                                         "NOT READ"
                                     } else {
                                         "ok"
-                                    }} raw $best | path left ${f(a.leftPct)} err ${f(a.error)} | true boxes ${trueClean.stats.methods[i]} left ${f(b.leftPct)} err ${f(b.error)} | " +
+                                    }} raw $best | path left ${f(a.leftPct)} err ${f(a.error)} | true boxes ${trueClean.stats.methods[i]} left ${f(b.leftPct)} err ${f(b.error)} drawn ${f(b.drawnPct)} | " +
                                         "${o.text} -> ${block?.text} (${block?.confidence}) | ${item?.status} ${item?.size} ${item?.lines?.joinToString(" / ") { it.text }}",
                                 )
                             }
@@ -171,15 +218,10 @@ class QualityPagesTest {
                 }
             }
         }
-        log.appendLine("texts $texts detected $detected read $read divided $divided | path left ${f(path.leftPct)} err ${f(path.error)} damage ${f(path.damagePct)} | true boxes left ${f(masks.leftPct)} err ${f(masks.error)} damage ${f(masks.damagePct)}")
-        File(report, "quality.txt").writeText(log.toString())
+        log.appendLine("texts $texts detected $detected read $read divided $divided | path left ${f(path.leftPct)} err ${f(path.error)} damage ${f(path.damagePct)} | true boxes left ${f(masks.leftPct)} err ${f(masks.error)} damage ${f(masks.damagePct)} drawn ${f(masks.drawnPct)}")
+        File(report, "$name.txt").writeText(log.toString())
         println(log)
-        if (System.getProperty("mtl.qualityDir") != null) return
-        assertWithMessage("texts read\n$log").that(read).isAtLeast(41)
-        assertWithMessage("lettering left, percent\n$log").that(path.leftPct).isAtMost(1.5)
-        assertWithMessage("average error\n$log").that(path.error).isAtMost(4.0)
-        assertWithMessage("texts with a divided word\n$log").that(divided).isAtMost(6)
-        assertWithMessage("words lost\n$log").that(lost).isEqualTo(0)
+        return Totals(log.toString(), read, divided, lost, path, masks)
     }
 
     private fun letters(s: String) = s.filter { it.isLetterOrDigit() }.uppercase()

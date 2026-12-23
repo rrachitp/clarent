@@ -69,7 +69,8 @@ function Invoke-MilestoneM05 {
     if ($det) {
         Add-Number $Ctx 'detectPrecision' ([double]$det.metrics.all.precision) ''
         Add-Number $Ctx 'detectRecall' ([double]$det.metrics.all.recall) ''
-        Add-Number $Ctx 'detectMsPerPage' ([double]$det.medianMsPerPage) 'ms'
+        # Five looks at a page instead of one since 1.11.7 (ADR 0017): a new name, so that it is not compared with the old numbers.
+        Add-Number $Ctx 'detectFiveLooksMsPerPage' ([double]$det.medianMsPerPage) 'ms'
         $detail = ('{0} fixture pages on {1}: {2}; median {3} ms/page (max {4})' -f $det.pages, $det.accelerator, (Format-M05Metrics $det.metrics), $det.medianMsPerPage, $det.maxMsPerPage)
         $okNumbers = [double]$det.metrics.all.precision -ge 0.9 -and [double]$det.metrics.all.recall -ge 0.9 -and [double]$det.metrics.bubble.recall -ge 0.95
         if ($detOk -and $okNumbers) { Add-Result $Ctx 'M05.device.metrics' 'PASS' $detail }

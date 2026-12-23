@@ -77,6 +77,15 @@ internal object TextMasker {
     /** An outline that crosses the end of a line box covers no more of it than this. */
     private const val MAX_OUTLINE_SHARE = 0.08f
 
+    /** An edge has one shade, give or take this much, in at least this share of the pixels at the same distance from the letters. */
+    private const val EDGE_STEP = 30
+    private const val EDGE_SHARE = 0.8
+
+    /** Ground with steps of that size at fewer of its pixels is soft. */
+    private const val BUSY = 0.05
+    private const val CORNER = 4
+    private const val MOST_CORNERS = 0.35
+
     /** More than this is artwork, even in a bubble. */
     private const val MAX_TOUCHING = 0.3
 
@@ -375,10 +384,76 @@ internal object TextMasker {
             val r = PixelRect(x0, y0, (ceil(l.right).toInt() - rect.x + pad).coerceIn(x0 + 1, rect.width) - x0, (ceil(l.bottom).toInt() - rect.y + pad).coerceIn(y0 + 1, rect.height) - y0)
             val line = gray.crop(r)
             val t = line.otsu()
-            val best = listOf(true, false).map { dark -> letters(line, t, dark, em) }.minBy { rim(it) }
-            for (y in 0 until r.height) for (x in 0 until r.width) if (best.on[y * r.width + x]) out.on[(y + r.y) * rect.width + x + r.x] = true
+            val dark = listOf(true, false).minBy { rim(letters(line, t, it, em)) }
+            val widest = max(3, (em * 0.14f).roundToInt())
+            val best = withCores(line, t, dark, letters(line, t, dark, em), widest)
+            val letters = Mask(rect.width, rect.height)
+            for (y in 0 until r.height) for (x in 0 until r.width) if (best.on[y * r.width + x]) letters.on[(y + r.y) * rect.width + x + r.x] = true
+            val grown = edged(gray, letters, widest)
+            for (i in out.on.indices) if (grown.on[i]) out.on[i] = true
         }
-        return out.dilate(max(3, (em * 0.14f).roundToInt()))
+        return out.dilate(1)
+    }
+
+    /** Light letters with a dark edge may be found by their edge (or the other way round): what lies within close reach all over belongs to them. */
+    private fun withCores(
+        line: GrayImage,
+        threshold: Int,
+        dark: Boolean,
+        letters: Mask,
+        reach: Int,
+    ): Mask {
+        val near = letters.dilate(reach)
+        val parts = Parts(Mask(line.width, line.height, BooleanArray(line.data.size) { ((line.data[it].toInt() and 0xFF) <= threshold) != dark }))
+        val outside = IntArray(parts.parts.size + 1)
+        for (i in near.on.indices) if (!near.on[i]) outside[parts.label[i]]++
+        return Mask(line.width, line.height, BooleanArray(near.on.size) { i -> letters.on[i] || parts.label[i].let { it > 0 && outside[it] == 0 } })
+    }
+
+    /**
+     * The [letters] with the edge drawn around them, up to [widest] pixels: it reaches as far as nearly every pixel at that distance
+     * has one and the same shade. Without an edge the artwork begins right beside the letters, and is left alone.
+     */
+    private fun edged(
+        gray: GrayImage,
+        letters: Mask,
+        widest: Int,
+    ): Mask {
+        // The first pixels are the letters' own soft rim, which the model would otherwise continue.
+        var grown = letters.dilate(3)
+        if (letters.on.none { it }) return grown
+
+        fun at(i: Int) = gray.data[i].toInt() and 0xFF
+        val all = letters.dilate(widest)
+        val beyond = letters.dilate(widest + 6)
+        val near = letters.dilate(widest + 2)
+        val around = near.on.indices.filter { beyond.on[it] && !near.on[it] && it % gray.width < gray.width - 1 && it / gray.width < gray.height - 1 }
+        // On a soft ground there is nothing to spare, and a rest of the edge would only smudge it.
+        val soft = around.count { max(abs(at(it) - at(it + 1)), abs(at(it) - at(it + gray.width))) > EDGE_STEP } < around.size * BUSY
+        var shade = -1
+        var hasEdge = false
+        for (d in 4..widest) {
+            val next = letters.dilate(d)
+            val counts = IntArray(256)
+            for (i in next.on.indices) if (next.on[i] && !grown.on[i]) counts[at(i)]++
+            val ring = counts.sum()
+            if (ring == 0) break
+            if (shade < 0) shade = counts.indices.maxBy { c -> (max(0, c - EDGE_STEP)..min(255, c + EDGE_STEP)).sumOf { counts[it] } }
+            if ((max(0, shade - EDGE_STEP)..min(255, shade + EDGE_STEP)).sumOf { counts[it] } < ring * EDGE_SHARE) break
+            grown = next
+            hasEdge = true
+        }
+        if (soft) grown = all
+        // The pointed corners of an edge reach further than its sides.
+        if (hasEdge || soft) {
+            val mean = around.sumOf { at(it) } / max(1, around.size)
+            val corners = letters.dilate(widest + CORNER)
+            val rest = corners.on.indices.filter { corners.on[it] && !grown.on[it] }
+            val pointed = rest.filter { if (soft) abs(at(it) - mean) > 2 * EDGE_STEP else abs(at(it) - shade) <= EDGE_STEP }
+            // More of it than corners is the ground itself.
+            if (pointed.size < rest.size * MOST_CORNERS) for (i in pointed) grown.on[i] = true
+        }
+        return grown
     }
 
     private fun letters(

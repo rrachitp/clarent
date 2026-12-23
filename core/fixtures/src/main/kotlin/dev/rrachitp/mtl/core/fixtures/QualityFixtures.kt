@@ -14,6 +14,13 @@ object QualityFixtures {
 
     val pages: List<InpaintFixtures.Page> by lazy { InpaintFixtures.parse(stream("annotations.json")) }
 
+    /** Text straight on dense drawings (resources/drawing, tools/fixtures/drawing_pages.py), where a blur is seen at once (ADR 0017). */
+    val drawings: List<InpaintFixtures.Page> by lazy { InpaintFixtures.parse(resource("drawing/annotations.json")) }
+
+    fun drawing(file: String): InputStream = resource("drawing/$file")
+
     fun stream(file: String): InputStream = folder?.let { File(it, file).inputStream() }
-        ?: requireNotNull(QualityFixtures::class.java.getResourceAsStream("/quality/$file")) { "fixture quality/$file missing" }
+        ?: resource("quality/$file")
+
+    private fun resource(path: String): InputStream = requireNotNull(QualityFixtures::class.java.getResourceAsStream("/$path")) { "fixture $path missing" }
 }

@@ -85,6 +85,33 @@ class TextDetectorTest {
         assertThat(result.dialogue.all { it.bubbleId != null }).isTrue()
     }
 
+    /** M11.fix.closer-look: a burst bubble that is overlooked on the whole page is found when a part of the page fills the model's view. */
+    @Test
+    fun theCloserLookFindsWhatTheWholePageHides() = runTest {
+        val page = SyntheticPage(1080, 1528)
+        val seen = FakeModel(listOf(RawDetection(Box(700f, 100f, 1000f, 500f), RegionClass.BUBBLE, 0.9f), RawDetection(Box(750f, 150f, 950f, 450f), RegionClass.TEXT_IN_BUBBLE, 0.9f)))
+        // The second bubble is cut by the parts beginning at the right and at the bottom, and whole in the first one.
+        val hidden = FakeModel(listOf(RawDetection(Box(300f, 500f, 600f, 850f), RegionClass.BUBBLE, 0.8f), RawDetection(Box(350f, 550f, 550f, 800f), RegionClass.TEXT_IN_BUBBLE, 0.7f)))
+        val model =
+            object : DetectorModel {
+                override val inputSize = 640
+
+                override fun detect(pixels: Pixels) = seen.detect(pixels) + if (pixels.width < 1080) hidden.detect(pixels) else emptyList()
+            }
+        val result = TextDetector().detect(page, model)
+        assertThat(page.decoded).hasSize(5)
+        assertThat(result.stats.tiles).isEqualTo(1)
+        // Nothing twice, and the find is left to the reader to confirm.
+        assertThat(result.bubbles.map { it.box }).containsExactly(Box(700f, 100f, 1000f, 500f), Box(300f, 500f, 600f, 850f))
+        assertThat(result.texts).hasSize(1)
+        val found = result.unsure.single()
+        assertThat(found.box).isEqualTo(Box(350f, 550f, 550f, 800f))
+        assertThat(found.score).isEqualTo(0.7f)
+        assertThat(result.bubbles.single { it.id == found.bubbleId }.box).isEqualTo(Box(300f, 500f, 600f, 850f))
+        assertThat(found.id).isNotEqualTo(result.texts.single().id)
+        assertThat(TextDetector(DetectorConfig(closerLook = false)).detect(page, model).unsure).isEmpty()
+    }
+
     @Test
     fun aSubsampledPageIsScaledBack() = runTest {
         val objects = listOf(RawDetection(Box(400f, 600f, 1200f, 1600f), RegionClass.BUBBLE, 0.9f))

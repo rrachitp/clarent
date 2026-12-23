@@ -209,6 +209,8 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
   between tiles.
 - **Unsure places (ADR 0016):** `PageDetection.unsure` = bubbles without a text and weakly scored texts (at most 8). They are in no metric; the
   reader keeps what reads clearly.
+- **Closer look (ADR 0017):** a page that is one tile is also looked at in four overlapping parts (60% of each side). Texts only found there go
+  into `unsure` with their score, and their bubbles into `bubbles`; the reader asks a confidence of 0.75 of them. Strips are left as they are.
 - **Metrics:** `DetectionMetrics` (bubbles IoU ≥ 0.5; text: covers ≥ 90% of the true ink box and ≤ 4× its area), used
   by the JVM accuracy test, the device test and later by the eval harness (M15).
 - **Overlay (developer tool):** Settings > Advanced > Detection overlay (`:feature:devtools`) copies a sample or picked
@@ -243,7 +245,9 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
   context, neighbours share a window, later windows see earlier results, half size from about 1800 px width) (`MODEL`), or to
   `PatternFill` too when there is no model. Regions above 6 MP are left alone (`SKIPPED`).
 - **Never from text (ADR 0016):** `PatternFill` copies from near text only where the artwork (nearly) repeats and never from `staying` text;
-  otherwise the hole gets a smooth transition. Uneven plain ground gets one too. In a bubble, letters touching the outline are taken off it.
+  soft shades and uneven plain ground get a smooth transition. In a bubble, letters touching the outline are taken off it.
+- **Drawings (ADR 0017):** where nothing repeats and lines reach the hole, `PatchFill` continues them with small squares copied from nearby, never a
+  blur. `TextMasker` measures how far a letter's edge reaches instead of assuming one, so that little of the drawing is erased.
 - **Result:** `CleanPage` = patches (ARGB, alpha 0 = keep), applied region by region with `applyTo`; never a whole strip in memory.
 - `InpaintService.clean(page, texts, quality)` loads the model only if a page needs it and closes it after the page. It answers
   `Done` also without a model and says why (`WithoutModel`). The setting is `PipelineSettingsRepository.textRemoval` (`:core:data`).

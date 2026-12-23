@@ -3,6 +3,7 @@ package dev.rrachitp.mtl.ml.detect
 import dev.rrachitp.mtl.core.logging.Log
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlin.math.min
 
 /**
  * A page image the detector can read part by part. The Android one ([BitmapPageSource]) decodes regions with
@@ -63,9 +64,13 @@ class TextDetector(
         var peak = 0L
         var raw = 0
         val results = ArrayList<TileDetections>(plan.tiles.size)
-        for (tile in plan.tiles) {
+        val parts = if (config.closerLook && plan.tiles.size == 1) TilePlanner.closer(page.width, page.height) else emptyList()
+
+        suspend fun look(
+            r: PixelRect,
+            s: Int,
+        ): List<RawDetection> {
             currentCoroutineContext().ensureActive()
-            val r = tile.rect
             val bytes = 4L * ((r.width + s - 1) / s) * ((r.height + s - 1) / s)
             budget.refuse(bytes)?.let { throw DetectionRefusedException(it) }
             val t0 = clock()
@@ -84,15 +89,27 @@ class TextDetector(
             decodeMs += t1 - t0
             inferMs += t2 - t1
             raw += found.size
-            results += TileDetections(tile, found)
-            onProgress(TileProgress(tile.index + 1, plan.tiles.size))
+            return found
         }
+        val looks = plan.tiles.size + parts.size
+        for (tile in plan.tiles) {
+            results += TileDetections(tile, look(tile.rect, s))
+            onProgress(TileProgress(tile.index + 1, looks))
+        }
+        val closer =
+            parts.mapIndexed { i, r ->
+                val found = look(r, TilePlanner.sampleSize(min(r.width, r.height), model.inputSize))
+                onProgress(TileProgress(plan.tiles.size + i + 1, looks))
+                r to found
+            }
         val t3 = clock()
         val (bubbles, texts) = post.process(page.width, page.height, results)
+        val (moreBubbles, moreTexts) = post.closer(page.width, page.height, closer, bubbles, texts)
+        val unsure = moreTexts + post.unsure(page.width, page.height, results, bubbles + moreBubbles, texts + moreTexts)
         val end = clock()
         val stats = DetectionStats(plan.tiles.size, s, decodeMs, inferMs, end - t3, end - start, peak, raw)
         Log.d(TAG) { "page ${page.width}x${page.height}: ${bubbles.size} bubbles, ${texts.size} texts; $stats" }
-        return PageDetection(page.width, page.height, bubbles, texts, stats, post.unsure(page.width, page.height, results, bubbles, texts))
+        return PageDetection(page.width, page.height, bubbles + moreBubbles, texts, stats, unsure)
     }
 
     private companion object {

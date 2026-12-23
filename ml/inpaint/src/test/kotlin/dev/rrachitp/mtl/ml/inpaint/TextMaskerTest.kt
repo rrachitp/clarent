@@ -2,6 +2,7 @@ package dev.rrachitp.mtl.ml.inpaint
 
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import dev.rrachitp.mtl.ml.detect.Box
 import dev.rrachitp.mtl.ml.ocr.TextBlock
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -120,6 +121,27 @@ class TextMaskerTest {
     fun aLineOfArtworkThroughTheTextIsNotErasedAsText() {
         val page = Canvas(300, 200).rect(0, 90, 300, 4).letters(60, 80, 5)
         assertThat(clean(page, text(0, line(60, 80, 5))).stats.methods[0]).isEqualTo(FillMethod.PATTERN)
+    }
+
+    /** M11.fix.blur: an edge was assumed around every letter, so the artwork between the letters went too. */
+    @Test
+    fun onlyLettersWithAnEdgeAreErasedWithIt() {
+        val ground: (Int, Int) -> Int = { x, y -> if ((x * 5 + y * 3 + (x / 17) * (x / 17) * 7) % 23 < 9) rgb(180, 180, 180) else WHITE }
+
+        /** How far beside the last letter the mask reaches. */
+        fun reach(edge: Int): Int {
+            val page = Canvas(320, 200, ground)
+            for (k in 0 until 4) {
+                if (edge > 0) page.rect(60 + k * 50 - edge, 70 - edge, 34 + 2 * edge, 44 + 2 * edge, rgb(250, 250, 250))
+                page.rect(60 + k * 50, 70, 34, 44, BLACK)
+            }
+            val b = Box(58f, 68f, 246f, 116f)
+            val r = TextMasker.rectOf(b, listOf(b), 320, 200)
+            val mask = runBlocking { TextMasker.find(page.decode(r, 1), r, b, listOf(b), 320, 200) }.mask
+            return (0 until 40).last { mask.on[(92 - r.y) * r.width + 243 - r.x + it] }
+        }
+        assertThat(reach(edge = 0)).isAtMost(4)
+        assertThat(reach(edge = 6)).isAtLeast(6)
     }
 
     @Test
