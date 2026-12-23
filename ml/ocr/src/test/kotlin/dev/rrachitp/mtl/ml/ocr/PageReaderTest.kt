@@ -127,6 +127,30 @@ class PageReaderTest {
         assertThat(r.stats.regions).isEqualTo(7)
     }
 
+    /** M11.fix.skipped-text: the detector's box ended in the first column, and the other one stayed on the page unread. */
+    @Test
+    fun aBoxThatCutsTheTextIsLookedBeyond() = runBlocking<Unit> {
+        val p = Page().columns(300, 300, 2, 6)
+        // Every column answers with its position; only the whole text has both.
+        val reader = PageReader(LineRecognizer { line -> if (line.height > line.width) t("横") else t("縦書きの列") })
+        val part = TextRegion(0, Box(296f, 296f, 338f, 400f), 0.9f, TextKind.DIALOGUE, 0)
+        val r = reader.read(p, PageDetection(1000, 1400, listOf(Bubble(0, Box(270f, 270f, 380f, 470f), 0.9f)), listOf(part), stats))
+        val block = r.blocks.single()
+        assertThat(block.lines).hasSize(2)
+        assertThat(block.box.right).isAtLeast(350f)
+        assertThat(block.box.bottom).isAtLeast(430f)
+    }
+
+    /** What the detector was unsure of counts only if it reads clearly; artwork must stay artwork. */
+    @Test
+    fun unsureRegionsMustReadClearly() = runBlocking<Unit> {
+        val p = Page().columns(100, 100, 1, 6).columns(400, 100, 1, 6).columns(700, 100, 1, 6)
+        val d = PageDetection(1000, 1400, emptyList(), emptyList(), stats, unsure = listOf(region(0, 100, 100, 1, 6), region(1, 400, 100, 1, 6), region(2, 700, 100, 1, 6)))
+        // Each is read once to see whether it looks like text at all, and then properly.
+        val r = PageReader(scripted(t("これで終わり", 0.97f), t("これで終わり", 0.97f), t("これで終わり", 0.8f), t("これで終わり", 0.8f), t("十", 0.99f))).read(p, d)
+        assertThat(r.blocks.map { it.regionId }).containsExactly(0)
+    }
+
     @Test
     fun memoryRefusalAndCancellationStopThePage() {
         assertThrows(DetectionRefusedException::class.java) { runBlocking { PageReader(scripted()).read(page(), detection(), budget = DecodeBudget { "full" }) } }

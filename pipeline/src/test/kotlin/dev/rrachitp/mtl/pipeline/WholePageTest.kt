@@ -26,7 +26,6 @@ import dev.rrachitp.mtl.ml.runtime.session.EngineSession
 import dev.rrachitp.mtl.ml.runtime.session.OrtInferenceEngine
 import dev.rrachitp.mtl.ml.runtime.session.Tensor
 import dev.rrachitp.mtl.ml.typeset.LetteringRenderer
-import dev.rrachitp.mtl.ml.typeset.LetteringStatus
 import dev.rrachitp.mtl.ml.typeset.PageComposer
 import dev.rrachitp.mtl.ml.typeset.PageLetterer
 import dev.rrachitp.mtl.ml.typeset.PaintMeasurer
@@ -115,7 +114,7 @@ class WholePageTest {
                                 val spill = if (truth.bubbleId == null || item.role != TextRole.DIALOGUE) 0 else spill(p.bubbleOf(truth.order)!!.box, item.bounds, before, after)
                                 // Text removal must leave the bubble's outline alone.
                                 val hurt = if (truth.bubbleId == null) 0 else outlineDamage(p.bubbleOf(truth.order)!!.box, truth.box, item.bounds, before, after)
-                                val ok = spill == 0 && hurt <= 12 && item.status in setOf(LetteringStatus.FITS, LetteringStatus.DIVIDED)
+                                val ok = spill == 0 && hurt <= 12 && item.isReadable(p)
                                 if (!ok) bad++
                                 log.appendLine("${if (ok) "ok " else "BAD"} ${p.file} ${item.role} ${item.status} ${"%.1f".format(item.size)} px spill $spill outline $hurt: ${item.lines.joinToString(" / ") { it.text }}")
                             }

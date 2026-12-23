@@ -73,6 +73,8 @@ constructor(
         page: PageSource,
         texts: List<TextBlock>,
         quality: TextRemovalQuality,
+        /** Other text of the page, which stays: its letters must not be used as artwork. */
+        staying: List<TextBlock> = emptyList(),
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ): InpaintOutcome = withContext(Dispatchers.Default) {
         var session: ModelSession? = null
@@ -82,7 +84,7 @@ constructor(
         try {
             val result =
                 try {
-                    cleaner.clean(page, texts, decodeBudget(), onProgress) {
+                    cleaner.clean(page, texts, decodeBudget(), onProgress, staying.map { it.box }) {
                         if (quality == TextRemovalQuality.FAST) return@clean null
                         val spec = manager.entries.first().firstOrNull { it.spec.purpose == ModelPurpose.INPAINTING && it.installed != null }?.spec
                         when (val opened = spec?.let { manager.open(it.id) }) {
@@ -105,7 +107,7 @@ constructor(
                     session?.close()
                     session = null
                     modelId = null
-                    cleaner.clean(page, texts, decodeBudget(), onProgress)
+                    cleaner.clean(page, texts, decodeBudget(), onProgress, staying.map { it.box })
                 }
             InpaintOutcome.Done(result, modelId, session?.accelerator, session?.loadMs ?: 0, without)
         } catch (e: DetectionRefusedException) {

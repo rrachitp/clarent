@@ -1,6 +1,6 @@
 # ADR 0014: Lettering, comic fonts and the export into Mihon's Local source
 
-Date: 2026-12-22 · Status: accepted · Milestone: M10
+Date: 2026-12-22 · Status: accepted, decision 2 (dividing words) replaced by ADR 0016 · Milestone: M10
 
 ## Context
 After text removal (ADR 0013) the English has to go into bubbles made for vertical Japanese, and the pages into Mihon as a chapter.

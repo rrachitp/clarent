@@ -40,22 +40,16 @@ class TextFitter(
     private val hyphenWidth = measurer.width("-")
 
     /**
-     * The largest layout between [min] and [max], or null if the text does not even fit at [min]. Words are divided only if the text
-     * would be smaller than [comfortable] otherwise, and then no more than it takes to get there.
+     * The largest layout between [min] and [max], or null if the text does not even fit at [min]. Words stay whole unless the caller
+     * says [divide], and then they are divided where a dictionary would, and as seldom as possible.
      */
     fun fit(
         text: String,
         shape: Shape,
         min: Float,
         max: Float,
-        comfortable: Float = min,
-    ): Fitted? {
-        val whole = search(pieces(text, divide = false), shape, min, max, false)
-        if (whole != null && whole.size >= min(comfortable, max)) return whole
-        val divided = search(pieces(text, divide = true), shape, min, min(max, max(min, comfortable * 1.1f)), true) ?: return whole
-        if (whole == null) return divided
-        return if (divided.hyphenated && divided.size >= whole.size * WORTH_DIVIDING) divided else whole
-    }
+        divide: Boolean = false,
+    ): Fitted? = search(pieces(text, divide), shape, min, max, divide)
 
     private fun search(
         pieces: List<Piece>,
@@ -240,49 +234,9 @@ class TextFitter(
     }
 
     private companion object {
-        const val WORTH_DIVIDING = 1.2f
-        const val DIVIDED_WORD = 0.35f
+        const val DIVIDED_WORD = 1.2f
         const val LINE = 0.004f
         const val EVEN_LINES = 0.86f
         const val UGLY = 3f
-    }
-}
-
-/** Where a long English word can be divided when there is no other way. Approximate: between consonants or before one. */
-object Hyphenator {
-    private const val SHORTEST = 7
-    private const val EDGE = 3
-    private val vowels = "aeiouy".toSet()
-    private val together = setOf("th", "sh", "ch", "ph", "wh", "ck", "gh", "qu", "ng", "bl", "br", "cl", "cr", "dr", "fl", "fr", "gl", "gr", "pl", "pr", "sl", "sp", "st", "tr", "tw", "sc", "sk", "sm", "sn", "sw")
-
-    fun divide(word: String): List<String> {
-        val a = word.indexOfFirst { it.isLetter() }
-        val b = word.indexOfLast { it.isLetter() }
-        if (a < 0 || b - a + 1 < SHORTEST || (a..b).any { !word[it].isLetter() }) return listOf(word)
-        val s = word.lowercase()
-        val out = ArrayList<String>()
-        var start = 0
-        for (i in a + EDGE..b + 1 - EDGE) {
-            if (i - max(start, a) < EDGE) continue
-            val prev = s[i - 1]
-            val here = s[i]
-            val nextVowel = i + 1 <= b && s[i + 1] in vowels
-            val split =
-                when {
-                    here in vowels -> false
-
-                    // let-ter, win-dow, but not fa-ther -> fat-her
-                    prev !in vowels -> (nextVowel || s.substring(i, min(i + 2, b + 1)) in together) && "$prev$here" !in together
-
-                    // pro-mise, de-tective: a consonant (or a pair that belongs together) starts the next part
-                    else -> nextVowel || (s.substring(i, min(i + 2, b + 1)) in together && i + 2 <= b && s[i + 2] in vowels)
-                }
-            if (split) {
-                out += word.substring(start, i)
-                start = i
-            }
-        }
-        out += word.substring(start)
-        return out
     }
 }

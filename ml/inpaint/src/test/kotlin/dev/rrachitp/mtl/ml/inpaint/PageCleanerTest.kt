@@ -53,6 +53,43 @@ class PageCleanerTest {
         }
     }
 
+    /** M11.fix.smears: text that stays, or that nobody read, was copied into the holes as if it were artwork. */
+    @Test
+    fun nothingIsCopiedFromOtherText() {
+        val red = rgb(200, 0, 0)
+        // A motif that comes again every 40 px, so what fills the hole lies there, unseen by the comparison of the rims.
+        val page = Canvas(200, 200) { x, y -> art(x % 40, y % 40) }
+        val hole = Mask(200, 200).apply { fill(80, 80, 104, 104) }
+        val marks = (-1..1).flatMap { dx -> (-1..1).map { dy -> 90 + 40 * dx to 90 + 40 * dy } } - (90 to 90)
+        for ((x, y) in marks) page.rect(x, y, 4, 4, red)
+        val staying = Mask(200, 200).apply { for ((x, y) in marks) fill(x - 1, y - 1, x + 5, y + 5) }
+
+        fun reds(out: IntArray) = hole.on.indices.count { hole.on[it] && out[it] == red }
+        assertThat(reds(PatternFill.fill(page.argb, hole).argb)).isGreaterThan(0)
+        assertThat(reds(PatternFill.fill(page.argb, hole, staying = staying).argb)).isEqualTo(0)
+    }
+
+    /** Found on a caption in a box on screentone: the side of the box was copied along the hole, over and over. */
+    @Test
+    fun aFrameAroundAHoleDoesNotBecomeAComb() {
+        val page = Canvas(300, 120).frame(40, 30, 200, 50)
+        for (y in 6 until 114 step 9) for (x in 6 until 120 step 8) if (x !in 36..244 || y !in 26..84) page.rect(x, y, 2, 2, rgb(70, 70, 70))
+        val mask = Mask(300, 120).apply { fill(46, 36, 232, 72) }
+        val out = PatternFill.fill(page.argb, mask).argb
+        assertThat(mask.on.indices.count { mask.on[it] && (out[it] and 0xFF) < 200 }).isEqualTo(0)
+    }
+
+    @Test
+    fun starsDoNotSmudgeASmoothTransition() {
+        val stars = (0 until 40).map { (it * 37 % 190 + 5) to (it * 53 % 90 + 5) }.filterNot { (x, y) -> x in 56..144 && y in 26..74 }
+        val page = Canvas(200, 100) { x, y -> if (stars.any { (sx, sy) -> x in sx..sx + 2 && y in sy..sy + 2 }) WHITE else rgb(40, 40, 40) }
+        for ((x, y) in listOf(57 to 40, 100 to 22, 140 to 60, 80 to 72)) page.rect(x, y, 3, 3, WHITE)
+        val mask = Mask(200, 100).apply { fill(60, 25, 140, 72) }
+        val out = PatternFill.fill(page.argb, mask).argb
+        // The night sky or a whole star, but nothing in between.
+        for (i in out.indices) if (mask.on[i] && out[i] != WHITE) assertThat(out[i] and 0xFF).isAtMost(48)
+    }
+
     /** M09.best: a true repeat is not sent to the model; everything else is. */
     @Test
     fun exactRepeatsNeedNoModel() = runBlocking<Unit> {

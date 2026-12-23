@@ -1,6 +1,7 @@
 package dev.rrachitp.mtl.ml.inpaint
 
 import dev.rrachitp.mtl.core.logging.Log
+import dev.rrachitp.mtl.ml.detect.Box
 import dev.rrachitp.mtl.ml.detect.DecodeBudget
 import dev.rrachitp.mtl.ml.detect.DetectionRefusedException
 import dev.rrachitp.mtl.ml.detect.PageSource
@@ -37,6 +38,8 @@ class PageCleaner(
         texts: List<TextBlock>,
         budget: DecodeBudget = DecodeBudget.Unlimited,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+        /** Text that stays on the page: nothing is copied from it. */
+        staying: List<Box> = emptyList(),
         model: suspend () -> Inpainter? = { null },
     ): CleanPage {
         val start = clock()
@@ -52,13 +55,14 @@ class PageCleaner(
                 continue
             }
             val pixels = decode(page, rect, 1, budget)
-            val found = TextMasker.find(pixels, rect, t.box, lines, page.width, page.height)
+            val found = TextMasker.find(pixels, rect, t.box, lines, page.width, page.height, inBubble = t.bubbleId != null)
             val ground = found.ground
             if (ground == null) {
                 artwork += t to found
                 continue
             }
-            patches += Patch(rect, IntArray(rect.width * rect.height) { if (found.mask.on[it]) ground.argb(it % rect.width, it / rect.width) else 0 })
+            val soft = found.foreign?.let { PatternFill.smooth(pixels.argb, found.mask, it.dilate(2)) }
+            patches += Patch(rect, IntArray(rect.width * rect.height) { if (found.mask.on[it]) soft?.get(it) ?: ground.argb(it % rect.width, it / rect.width) else 0 })
             methods[t.order] = FillMethod.FLAT
             onProgress(methods.size, texts.size)
         }
@@ -71,7 +75,7 @@ class PageCleaner(
             val unsure = ArrayList<Pair<TextBlock, Pattern>>()
             for ((text, found) in artwork) {
                 currentCoroutineContext().ensureActive()
-                val p = pattern(page, found, holes, budget, patches)
+                val p = pattern(page, found, holes, texts.map { it.box }, staying, budget, patches)
                 if (!p.certain) {
                     unsure += text to p
                     continue
@@ -130,6 +134,8 @@ class PageCleaner(
         page: PageSource,
         found: Lettering,
         all: List<Lettering>,
+        texts: List<Box>,
+        staying: List<Box>,
         budget: DecodeBudget,
         done: List<Patch>,
     ): Pattern {
@@ -140,7 +146,20 @@ class PageCleaner(
         val around = PixelRect(x, y, min(page.width, r.right + m) - x, min(page.height, r.bottom + m) - y)
         val argb = decode(page, around, 1, budget).argb
         CleanPage.overlay(done, argb, around)
-        val filled = PatternFill.fill(argb, holesIn(around, all))
+        val holes = holesIn(around, all)
+        val text = holes.dilate(4)
+        val kept = Mask(holes.width, holes.height)
+
+        fun mark(
+            on: Mask,
+            b: Box,
+        ) {
+            val near = (min(b.width, b.height) * 0.1f).coerceIn(4f, 12f).toInt()
+            on.fill(b.left.toInt() - near - around.x, b.top.toInt() - near - around.y, b.right.toInt() + near - around.x, b.bottom.toInt() + near - around.y)
+        }
+        texts.forEach { mark(text, it) }
+        staying.forEach { mark(kept, it) }
+        val filled = PatternFill.fill(argb, holes, text, kept)
         val certain = found.mask.on.indices.all { !found.mask.on[it] || filled.certain.on[(it / r.width + r.y - around.y) * around.width + it % r.width + r.x - around.x] }
         return Pattern(found, patch(r, found.mask) { px, py -> filled.argb[(py - around.y) * around.width + px - around.x] }, certain)
     }

@@ -1,7 +1,7 @@
 {
   "milestone": "M11",
   "chatDate": "2026-12-22",
-  "commit": "made on the PC by apply_M11.ps1 and apply_M11fix1.ps1 to apply_M11fix4.ps1",
+  "commit": "made on the PC by apply_M11.ps1 and apply_M11fix1.ps1 to apply_M11fix5.ps1",
   "claims": [
     {
       "id": "M11.fix.inpaint-order",
@@ -52,6 +52,21 @@
       "id": "M11.fix.bad-page",
       "story": "Fix 4: one page the app cannot cope with keeps its original instead of stopping the chapter",
       "check": "ci:ChapterJobTest#aPageThatBreaksTheAppKeepsItsOriginal + ifMostPagesBreakTheJobFails, PageLettererTest#aPageNarrowerThanAHundredPixels"
+    },
+    {
+      "id": "M11.fix.skipped-text",
+      "story": "Quality pass: ragged and hazy black bubbles, light text on dark, text on speckled and shaded ground were skipped or half read",
+      "check": "ci:QualityPagesTest (at least 41 of 42 texts), LineFinderTest, PageReaderTest, PostProcessorTest"
+    },
+    {
+      "id": "M11.fix.smears",
+      "story": "Quality pass: Japanese left on the page and repeated patches around text on artwork (Fast)",
+      "check": "ci:QualityPagesTest (at most 1.5% of the lettering left), TextMaskerTest, PageCleanerTest"
+    },
+    {
+      "id": "M11.fix.whole-words",
+      "story": "Quality pass: besi-des in thin bubbles; whole words first, a hyphenation dictionary as the last resort",
+      "check": "ci:TextFitterTest, FixtureLetteringTest, QualityPagesTest"
     },
     {
       "id": "M11.db",

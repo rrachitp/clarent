@@ -116,6 +116,10 @@ then builds the next milestone and delivers its own manifest. Repeat.
   finished page is made twice. It runs only with `mtlKill=true`, which the phone checker passes: in CI it would end the whole run.
 - **Your library during the tests (M11):** tests with a folder of their own copy your library, queue and saved pages into a file first and put
   them back afterwards (`UserState`), also after a kill or a run that was stopped: then the next test does it.
+- **Quality pages (checker 1.11.5, ADR 0016):** CI sends 7 hard pages (42 texts: ragged black bubbles, light text on dark, speckled and shaded ground,
+  thin bubbles) through the whole path with the real models: `QualityPagesTest`, artifact `quality-pages` (every page before and after,
+  `quality.txt` with a line per text). Other pages of the same kind: `python3 tools/fixtures/quality_pages.py <folder> <seed>`, then
+  `./gradlew :pipeline:testDebugUnitTest --tests '*QualityPagesTest*' -Pmtl.qualityDir=<folder>`.
 - **Whole failure message (checker 1.8.1):** every line of a failed test's message and stack is in the response file.
 - **Questions first (checker 1.8.0):** a milestone script may define `Invoke-PrepareMxx`; it runs before the first test.
 - **Live progress and downloads (checker 1.7.1):** the console shows each running test with its time and download progress, so a

@@ -90,7 +90,7 @@ constructor(
                     is DetectOutcome.Refused -> return StageResult.Problem(JobProblem.NOT_ENOUGH_MEMORY, d.reason)
                     is DetectOutcome.Failed -> return StageResult.Problem(JobProblem.INTERNAL, d.errors.firstOrNull())
                 }
-            if (found.texts.isEmpty()) return StageResult.Done(PageRecord(it.width, it.height, hint = hints.choice.name))
+            if (found.texts.isEmpty() && found.unsure.isEmpty()) return StageResult.Done(PageRecord(it.width, it.height, hint = hints.choice.name))
             return when (val r = ocr.read(it, found, hints)) {
                 is OcrOutcome.Done -> StageResult.Done(PageRecord.of(r.page, found.bubbles, hints.choice.name))
                 OcrOutcome.ModelMissing -> StageResult.Problem(JobProblem.MODELS_MISSING, null)

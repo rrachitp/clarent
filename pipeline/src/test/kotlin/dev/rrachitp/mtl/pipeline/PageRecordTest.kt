@@ -31,7 +31,15 @@ class PageRecordTest {
     fun anUnreadableRecordIsReadAgain() {
         for (bad in listOf("", "{", "[]", "{\"w\":1}", "{\"w\":1,\"h\":1,\"bubbles\":[{\"id\":1,\"b\":[1],\"s\":1}]}")) assertThat(PageRecord.fromJson(bad)).isNull()
         // Written by a later version with more fields.
-        assertThat(PageRecord.fromJson("{\"w\":1,\"h\":2,\"new\":3}")!!.height).isEqualTo(2)
+        val saved = PageRecord(1, 2).toJson()
+        assertThat(PageRecord.fromJson(saved.replaceFirst("{", "{\"new\":3,"))!!.height).isEqualTo(2)
+    }
+
+    /** M11.fix.skipped-text: without this, a chapter translated again would keep the texts the earlier reader had missed. */
+    @Test
+    fun pagesOfAnEarlierReaderAreReadAgain() {
+        assertThat(PageRecord.fromJson("{\"w\":1,\"h\":2}")).isNull()
+        assertThat(PageRecord.fromJson(PageRecord(1, 2, hint = "AUTO").toJson())).isEqualTo(PageRecord(1, 2, hint = "AUTO"))
     }
 
     private fun verdict(vararg reasons: Reason) = TranslationVerdict.of(reasons.mapIndexed { i, r -> Attempt("p$i", ProviderFailure(r)) })

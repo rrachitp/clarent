@@ -97,6 +97,15 @@ jobs:
           path: pipeline/build/reports/lettering/
           if-no-files-found: ignore
           retention-days: 30
+      # Quality pass (ADR 0016): hard pages before and after, and a line per text (found, read, removed, set).
+      - name: Upload quality pages
+        if: matrix.os == 'ubuntu-latest' && always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-pages
+          path: pipeline/build/reports/quality/
+          if-no-files-found: ignore
+          retention-days: 30
       # M02.fix.stable-debug-key: the APK must be signed with config/debug.keystore, or the phone checker can't
       # install it over the previous build.
       - name: Check debug signing key

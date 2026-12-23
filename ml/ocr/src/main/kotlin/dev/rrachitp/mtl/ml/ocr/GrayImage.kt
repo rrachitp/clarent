@@ -2,6 +2,8 @@ package dev.rrachitp.mtl.ml.ocr
 
 import dev.rrachitp.mtl.ml.detect.PixelRect
 import dev.rrachitp.mtl.ml.detect.Pixels
+import kotlin.math.max
+import kotlin.math.min
 
 /** An 8-bit grey image (0 black, 255 white), row by row. Text recognition needs no colour. */
 class GrayImage(
@@ -33,6 +35,22 @@ class GrayImage(
     }
 
     fun inverted(): GrayImage = GrayImage(width, height, ByteArray(data.size) { (255 - (data[it].toInt() and 0xFF)).toByte() })
+
+    /** The same image with the [marked] pixels in the colour of the paper (the usual brightness of the lighter class). */
+    fun without(marked: BooleanArray): GrayImage {
+        val t = otsu()
+        val light = data.indices.filter { !marked[it] && (data[it].toInt() and 0xFF) > t }.map { data[it].toInt() and 0xFF }.sorted()
+        val paper = (if (light.isEmpty()) 255 else light[light.size / 2]).toByte()
+        val out = data.copyOf()
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                // One pixel more on every side: the soft edge of the mark.
+                val near = (max(0, y - 1)..min(height - 1, y + 1)).any { yy -> (max(0, x - 1)..min(width - 1, x + 1)).any { marked[yy * width + it] } }
+                if (near) out[y * width + x] = paper
+            }
+        }
+        return GrayImage(width, height, out)
+    }
 
     /** Otsu's threshold: values at or below it are the darker class. */
     fun otsu(): Int {

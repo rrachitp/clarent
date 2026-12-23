@@ -127,7 +127,7 @@ constructor(
             } else {
                 BitmapPageSource.open(file).use { source ->
                     val gone = page.blocks.filter { it.order in texts && PageScript.isRemoved(it, style.soundEffects) }
-                    when (val r = inpaint.clean(source, gone, removal ?: settings.textRemoval.first())) {
+                    when (val r = inpaint.clean(source, gone, removal ?: settings.textRemoval.first(), staying = page.blocks - gone.toSet())) {
                         is InpaintOutcome.Refused -> return@withContext FinishOutcome.Refused(r.reason)
                         is InpaintOutcome.Done -> removed = r
                     }

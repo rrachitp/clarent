@@ -1,6 +1,7 @@
 package dev.rrachitp.mtl.ml.ocr
 
 import dev.rrachitp.mtl.ml.detect.PixelRect
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -20,7 +21,20 @@ data class RegionLayout(
     val lean: Float,
     /** Light text on a dark background (the lines are inverted before recognition). */
     val lightOnDark: Boolean,
+    /** Pixels of dust and splatter among the letters, or null if there is no crowd of it. */
+    val specks: BooleanArray? = null,
+    /** Sides at which the crop cuts through letters: the text goes on there. */
+    val cut: Cut = Cut(),
 )
+
+data class Cut(
+    val left: Boolean = false,
+    val top: Boolean = false,
+    val right: Boolean = false,
+    val bottom: Boolean = false,
+) {
+    val any get() = left || top || right || bottom
+}
 
 /**
  * Splits a text region into lines without a second neural network (ADR 0010). In a bubble the text is ink on a plain
@@ -40,6 +54,20 @@ object LineFinder {
     private const val DOT = 0.2f
     private const val MAX_DOTS = 12
 
+    /** Splatter: compact marks up to this share of the letter size. Strokes of that size are longer than wide, or few. */
+    private const val SPECK = 0.45f
+    private const val COMPACT = 0.45f
+
+    /** Further than this from every stroke (in letter sizes), a dot is not part of a letter. */
+    private const val ALONE = 0.3f
+    private const val MIN_SPLATTER = 6
+
+    /** Compared with the typical part of a letter; whole letters are up to about twice as large as their parts. */
+    private const val LARGEST_LETTER = 2f
+
+    /** On splattered ground a gap between lines may hold this share of the fullest line's ink. */
+    private const val STRAY = 0.09f
+
     /** Difference between the two directions' gap shares above which the direction is clear. */
     private const val CLEAR = 0.10f
 
@@ -50,14 +78,19 @@ object LineFinder {
     fun find(
         region: GrayImage,
         core: PixelRect = PixelRect(0, 0, region.width, region.height),
+        /** The crop is as large as it can get, so what its edge cuts is no letter (light text on dark only). */
+        complete: Boolean = false,
     ): RegionLayout? {
         val w = region.width
         val h = region.height
         val threshold = region.otsu()
         val lightOnDark = isDark(region, threshold)
         val ink = BooleanArray(w * h) { ((region.data[it].toInt() and 0xFF) <= threshold) != lightOnDark }
-        val glyphs = clean(ink, w, h, core)
+        val specks = BooleanArray(ink.size)
+        val beyond = ArrayList<Glyph>()
+        val glyphs = clean(ink, w, h, core, specks, lightOnDark, complete, beyond)
         if (glyphs.isEmpty()) return null
+        val splattered = specks.any { it }
 
         val columns = IntArray(w)
         val rows = IntArray(h)
@@ -67,6 +100,13 @@ object LineFinder {
                     columns[x]++
                     rows[y]++
                 }
+            }
+        }
+        if (splattered) {
+            // What is left of the splatter (grown together with letters, or larger) must not close the gaps between lines.
+            for (profile in listOf(columns, rows)) {
+                val stray = (profile.max() * STRAY).toInt()
+                for (i in profile.indices) if (profile[i] <= stray) profile[i] = 0
             }
         }
         val left = columns.indexOfFirst { it > 0 }
@@ -87,6 +127,8 @@ object LineFinder {
             direction(lean, cols.lines.size, lns.lines.size, (right - left).toFloat() / (bottom - top)),
             lean,
             lightOnDark,
+            specks.takeIf { splattered },
+            cut(glyphs + beyond, glyphs, w, h),
         )
     }
 
@@ -157,6 +199,10 @@ object LineFinder {
         w: Int,
         h: Int,
         core: PixelRect,
+        specks: BooleanArray,
+        lightOnDark: Boolean,
+        dropCut: Boolean,
+        beyond: MutableList<Glyph>,
     ): List<Glyph> {
         val label = IntArray(ink.size)
         val all = ArrayList<Glyph>()
@@ -192,18 +238,24 @@ object LineFinder {
         }
         val keep = BooleanArray(all.size + 1)
         val kept = ArrayList<Glyph>()
-        val candidates =
+        val likely =
             all.withIndex().filter { (_, g) ->
-                val touches = g.x0 == 0 || g.y0 == 0 || g.x1 == w || g.y1 == h
+                val touches = touches(g, w, h)
                 val outside = g.insideCore < g.pixels / 2
                 // Outlines and panel borders: long, and mostly empty inside their own box.
                 val outline = (g.w > w * 0.8f || g.h > h * 0.8f) && g.pixels < g.w.toLong() * g.h * 0.12f
                 g.size > 2 && !(touches && (outside || outline)) && !(outline && all.size > 1)
             }
+        // What lies beyond the torn edge of a bubble reaches in from the crop's edge, and is larger than any letter.
+        val whole = likely.map { it.value }.filterNot { touches(it, w, h) }
+        val letter = if (whole.isEmpty()) Int.MAX_VALUE else weightedSize(whole)
+        val candidates = if (letter < MIN_EM) likely else likely.filterNot { (_, g) -> lightOnDark && touches(g, w, h) && (dropCut || g.size > letter * LARGEST_LETTER) }
         if (candidates.isEmpty()) {
             ink.fill(false)
             return kept
         }
+        // Outside the detector's box and cut by the crop: an outline, or the next line of the text ([cut] tells).
+        beyond += all.filter { touches(it, w, h) && it.insideCore < it.pixels / 2 && it.size >= letter * SPECK && it.size <= letter * 1.6f }
         // Letter size from the ink, not the count: a patch of screentone has far more dots than the text has strokes.
         val em = weightedSize(candidates.map { it.value })
         if (em < MIN_EM) {
@@ -213,14 +265,61 @@ object LineFinder {
         // A few dots are punctuation ("……", "!"); a crowd of them is screentone.
         val dots = candidates.count { it.value.size < em * DOT }
         val screentone = dots > max(MAX_DOTS, 2 * (candidates.size - dots))
+        // Splatter comes in all sizes, so its larger drops look like small strokes: they are told by their form and by lying alone.
+        val (round, strokes) = candidates.partition { (_, g) -> g.size < em * SPECK && g.pixels >= g.w * g.h * COMPACT && max(g.w, g.h) <= 2 * min(g.w, g.h) }
+        val loose = round.filter { (_, d) -> strokes.none { (_, g) -> distance(d, g) < em * ALONE } }
+        val crowd = round.size > max(MAX_DOTS, strokes.size)
+        val drops = (
+            if (crowd) {
+                round
+            } else if (isScattered(loose.map { it.value }, em)) {
+                loose
+            } else {
+                emptyList()
+            }
+            ).map { it.index }.toSet()
+        if (drops.isNotEmpty()) for (p in ink.indices) specks[p] = ink[p] && (label[p] - 1 in drops || all[label[p] - 1].size < em * 0.07f)
         for ((i, g) in candidates) {
-            if (g.size < em * 0.07f || (screentone && g.size < em * DOT)) continue
+            if (g.size < em * 0.07f || (screentone && g.size < em * DOT) || i in drops) continue
             keep[i + 1] = true
             kept += g
         }
         for (p in ink.indices) ink[p] = ink[p] && keep[label[p]]
         return kept
     }
+
+    /** A side cuts the text if it cuts a letter inside the detector's box, or several parts as large as letters next to it. */
+    private fun cut(
+        all: List<Glyph>,
+        kept: List<Glyph>,
+        w: Int,
+        h: Int,
+    ): Cut {
+        fun side(at: (Glyph) -> Boolean) = kept.any(at) || all.count(at) >= 2
+        return Cut(side { it.x0 == 0 }, side { it.y0 == 0 }, side { it.x1 == w }, side { it.y1 == h })
+    }
+
+    private fun touches(
+        g: Glyph,
+        w: Int,
+        h: Int,
+    ) = g.x0 == 0 || g.y0 == 0 || g.x1 == w || g.y1 == h
+
+    /** Dots all over the place, not the ones of "……", which stand in a row. */
+    private fun isScattered(
+        dots: List<Glyph>,
+        em: Int,
+    ): Boolean {
+        if (dots.size < MIN_SPLATTER) return false
+
+        fun inRow(at: (Glyph) -> Int) = dots.maxOf { d -> dots.count { abs(at(it) - at(d)) <= em / 4 } }
+        return max(inRow { it.x0 + it.x1 }, inRow { it.y0 + it.y1 }) <= dots.size * 0.6f
+    }
+
+    private fun distance(
+        a: Glyph,
+        b: Glyph,
+    ) = max(max(a.x0 - b.x1, b.x0 - a.x1), max(a.y0 - b.y1, b.y0 - a.y1))
 
     /** The component size that half of the ink belongs to. */
     private fun weightedSize(glyphs: List<Glyph>): Int {
@@ -267,6 +366,8 @@ object LineFinder {
                     val after = joined.getOrNull(i + 1)?.let { it[0] - r[1] } ?: Int.MAX_VALUE
                     val nearText = (before < main && joined[i - 1].let { it[1] - it[0] } > main * RUBY_MAX) || (after < main && joined[i + 1].let { it[1] - it[0] } > main * RUBY_MAX)
                     if (!nearText) return@filterIndexed false
+                    // One or two dots beside the text are a star or dust; "…" has three.
+                    if (glyphs.count { g -> if (vertical) g.x0 >= r[0] && g.x1 <= r[1] else g.y0 >= r[0] && g.y1 <= r[1] } < 3 && glyphs.none { g -> g.size > main * DOT && (if (vertical) g.x0 >= r[0] && g.x1 <= r[1] else g.y0 >= r[0] && g.y1 <= r[1]) }) return@filterIndexed false
                 }
                 if (size > main * RUBY_MAX || size < main * RUBY_MIN) return@filterIndexed true
                 // Vertical text has its furigana to the right of the line, horizontal text above it.

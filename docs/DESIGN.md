@@ -207,6 +207,8 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
   `PostProcessor` (score ≥ 0.5, cut boxes dropped or joined, per-class NMS, text grouped into bubbles) →
   `PageDetection` (bubbles, texts with `TextKind.DIALOGUE`/`FREE` and their bubble id, stats). Cancellation is checked
   between tiles.
+- **Unsure places (ADR 0016):** `PageDetection.unsure` = bubbles without a text and weakly scored texts (at most 8). They are in no metric; the
+  reader keeps what reads clearly.
 - **Metrics:** `DetectionMetrics` (bubbles IoU ≥ 0.5; text: covers ≥ 90% of the true ink box and ≤ 4× its area), used
   by the JVM accuracy test, the device test and later by the eval harness (M15).
 - **Overlay (developer tool):** Settings > Advanced > Detection overlay (`:feature:devtools`) copies a sample or picked
@@ -224,6 +226,8 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
   tables) → `ReadingRules` (`:core:model`: strip, language, text direction; the series choice wins) → `PanelFinder`
   (gutters on a small grey copy) and `ReadingOrder` → `PageText` (blocks in order, with lines, page-pixel boxes and
   confidence; M07 translates the text, M09 erases the line boxes).
+- **Hard ground (ADR 0016):** `LineFinder` tells splatter from strokes, leaves out what lies beyond a torn bubble's edge, and says at which sides
+  the crop cuts letters (`Cut`); `PageReader` then takes a larger crop, but never into another text.
 - **Per-series choice:** `series_settings` table (database version 2) keyed by source and series folder names, never
   written by a scan; shown and changed on the Series screen; passed to `OcrService` as `ReadingHints`.
 - **Page text is never logged**, only counts and times.
@@ -238,6 +242,8 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
   `PatternFill` continues what truly repeats (`PATTERN`) → the rest goes to the `Inpainter` in windows from `WindowPlanner` (64 px of
   context, neighbours share a window, later windows see earlier results, half size from about 1800 px width) (`MODEL`), or to
   `PatternFill` too when there is no model. Regions above 6 MP are left alone (`SKIPPED`).
+- **Never from text (ADR 0016):** `PatternFill` copies from near text only where the artwork (nearly) repeats and never from `staying` text;
+  otherwise the hole gets a smooth transition. Uneven plain ground gets one too. In a bubble, letters touching the outline are taken off it.
 - **Result:** `CleanPage` = patches (ARGB, alpha 0 = keep), applied region by region with `applyTo`; never a whole strip in memory.
 - `InpaintService.clean(page, texts, quality)` loads the model only if a page needs it and closes it after the page. It answers
   `Done` also without a model and says why (`WithoutModel`). The setting is `PipelineSettingsRepository.textRemoval` (`:core:data`).
@@ -245,7 +251,7 @@ runs in a ViewModel; it goes to WorkManager through the pipeline.
 
 ### 4.10 Typesetting (built in M10, ADR 0014)
 - **`PageLetterer`** (plain Kotlin): `ShapeFinder` reads the free room of a bubble from the cleaned page → `TextFitter` finds size and
-  lines (dynamic programming; words divided only below 75% of the usual size) → the page's sizes are evened out → captions where the
+  lines (dynamic programming; whole words down to 0.8 of the smallest comfortable size, then divided by `Hyphenator` with TeX's patterns) → the page's sizes are evened out → captions where the
   original stood (wider, or turned by a quarter), sound effects by the user's `SoundEffectMode`. Result: `PageLettering` (lines, size,
   colours, box, `LetteringStatus`), which M12 will edit.
 - Sizes are shares of the page's width: usual 2.45%, at least 1.55%, end 1.05%; a double page counts as two.

@@ -31,6 +31,8 @@ data class PageRecord(
     val hint: String = "",
     /** The picture has a valid header, but Android can't open it: it goes into the translation as it is. */
     val unreadable: Boolean = false,
+    /** Which reader wrote it, only in the saved text ([READER]). */
+    @SerialName("by") internal val reader: Int = 0,
 ) {
     fun bubbles(): List<Bubble> = bubbles.map { Bubble(it.id, box(it.box), it.score) }
 
@@ -44,9 +46,12 @@ data class PageRecord(
         OcrStats(blocks.size, 0, blocks.sumOf { it.lines.size }, 0, 0, 0, 0),
     )
 
-    fun toJson(): String = JSON.encodeToString(this)
+    fun toJson(): String = JSON.encodeToString(copy(reader = READER))
 
     companion object {
+        /** Counted up when pages are found or read clearly better than before, so that a chapter translated again profits (1: M11.fix.skipped-text). */
+        private const val READER = 1
+
         private val JSON =
             Json {
                 ignoreUnknownKeys = true
@@ -67,8 +72,8 @@ data class PageRecord(
             hint,
         )
 
-        /** Null if the text was written by a version that is not understood: the page is then read again. */
-        fun fromJson(json: String): PageRecord? = decode { JSON.decodeFromString<PageRecord>(json) }
+        /** Null if the text was written by an earlier reader or a version that is not understood: the page is then read again. */
+        fun fromJson(json: String): PageRecord? = decode { JSON.decodeFromString<PageRecord>(json) }?.takeIf { it.reader == READER }?.copy(reader = 0)
 
         internal fun texts(json: String): PageTexts? = decode { JSON.decodeFromString<PageTexts>(json) }
 

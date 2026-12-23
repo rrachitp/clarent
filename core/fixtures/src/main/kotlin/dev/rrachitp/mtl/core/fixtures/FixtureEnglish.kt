@@ -33,6 +33,15 @@ object FixtureEnglish {
             "My little brother seems to have a fever." to listOf("弟が熱を出したらしいの", "弟弟好像发烧了", "弟弟好像發燒了"),
             "Please give me one more chance." to listOf("もう一度だけチャンスをください", "请再给我一次机会", "請再給我一次機會"),
             "Boom" to listOf("ドン", "砰", "轟隆", "轰隆"),
+            // Thin bubbles with long words (tools/fixtures/quality_pages.py).
+            "Besides, that's impossible." to listOf("それに、無理だよ", "而且，这不可能"),
+            "Unbelievable!" to listOf("信じられない！", "难以置信！"),
+            "That was dangerous." to listOf("危ないところだった", "刚才真危险"),
+            "What a mysterious story." to listOf("不思議な話だね", "真是奇怪的故事"),
+            "Everything is perfectly fine." to listOf("全部大丈夫だ", "一切都没问题"),
+            "Naturally, we're going together." to listOf("もちろん一緒に行く", "当然一起去"),
+            "Nobody understands it." to listOf("誰にも分からない", "谁也不明白"),
+            "Suddenly they disappeared." to listOf("突然いなくなった", "突然就不见了"),
             "Splash" to listOf("哗啦", "嘩啦"),
         )
 

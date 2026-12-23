@@ -16,6 +16,10 @@ data class DetectorConfig(
     val singleTileMaxAspect: Float = 1.6f,
     /** Boxes below this score are dropped. */
     val scoreThreshold: Float = 0.5f,
+    /** Text boxes from here up to [scoreThreshold] are worth a look by the reader ([PageDetection.unsure]). */
+    val unsureThreshold: Float = 0.1f,
+    /** The same for text outside bubbles, where low scores are mostly artwork. */
+    val unsureFreeThreshold: Float = 0.2f,
     /** Same-class boxes overlapping more than this (IoU) are duplicates; the higher score wins. */
     val nmsIou: Float = 0.5f,
     /** A box this close (fraction of the tile length, at least 3 px) to a tile's inner edge counts as cut by it. */

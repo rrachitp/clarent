@@ -1,6 +1,7 @@
 package dev.rrachitp.mtl.ml.detect
 
 import kotlin.math.max
+import kotlin.math.min
 
 /** One tile's boxes, already moved into page pixels. */
 data class TileDetections(
@@ -45,6 +46,39 @@ class PostProcessor(
         val merged = resolveCuts(candidates)
         val kept = suppress(merged)
         return group(kept)
+    }
+
+    /** See [PageDetection.unsure]. At most [MAX_UNSURE], the likeliest first: each one costs the reader time. */
+    fun unsure(
+        pageWidth: Int,
+        pageHeight: Int,
+        tiles: List<TileDetections>,
+        bubbles: List<Bubble>,
+        texts: List<TextRegion>,
+    ): List<TextRegion> {
+        val out = ArrayList<TextRegion>()
+
+        fun isNew(b: Box) = texts.none { it.box.intersection(b) > 0.1f * min(it.box.area, b.area) } && out.none { it.box.intersection(b) > 0.1f * min(it.box.area, b.area) }
+
+        // A bubble is there for its text, whatever the text itself was scored.
+        for (b in bubbles) {
+            if (texts.any { it.box.intersection(b.box) > 0.3f * min(it.box.area, b.box.area) }) continue
+            val dx = b.box.width * BUBBLE_EDGE
+            val dy = b.box.height * BUBBLE_EDGE
+            val inner = Box(b.box.left + dx, b.box.top + dy, b.box.right - dx, b.box.bottom - dy)
+            if (isNew(inner)) out += TextRegion(texts.size + out.size, inner, b.score, TextKind.DIALOGUE, b.id)
+        }
+        val weak =
+            tiles.flatMap { td ->
+                td.detections
+                    .filter { it.cls != RegionClass.BUBBLE && it.score >= (if (it.cls == RegionClass.FREE_TEXT) config.unsureFreeThreshold else config.unsureThreshold) && it.score < config.scoreThreshold && it.box.area > 0f && !isCut(it.box, td.tile) }
+                    .map { it.copy(box = it.box.clampTo(pageWidth.toFloat(), pageHeight.toFloat())) }
+            }
+        for (d in weak.sortedByDescending { it.score }) {
+            if (out.size >= MAX_UNSURE) break
+            if (d.box.area > 0f && isNew(d.box)) out += TextRegion(texts.size + out.size, d.box, d.score, if (d.cls == RegionClass.TEXT_IN_BUBBLE) TextKind.DIALOGUE else TextKind.FREE, null)
+        }
+        return out
     }
 
     private fun isCut(
@@ -160,5 +194,9 @@ class PostProcessor(
 
         /** Free text lying this much inside a bubble is really dialogue. */
         const val FREE_IN_BUBBLE = 0.7f
+
+        /** Outline and empty rim of a bubble, on every side. */
+        const val BUBBLE_EDGE = 0.1f
+        const val MAX_UNSURE = 8
     }
 }

@@ -92,7 +92,7 @@ class TextDetector(
         val end = clock()
         val stats = DetectionStats(plan.tiles.size, s, decodeMs, inferMs, end - t3, end - start, peak, raw)
         Log.d(TAG) { "page ${page.width}x${page.height}: ${bubbles.size} bubbles, ${texts.size} texts; $stats" }
-        return PageDetection(page.width, page.height, bubbles, texts, stats)
+        return PageDetection(page.width, page.height, bubbles, texts, stats, post.unsure(page.width, page.height, results, bubbles, texts))
     }
 
     private companion object {

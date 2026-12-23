@@ -105,6 +105,38 @@ class LineFinderTest {
         assertThat(LineFinder.find(Canvas(50, 50).image())).isNull()
     }
 
+    /** M11.fix.skipped-text: dots of all sizes between the lines joined them, and a narrow line beside a joined one was taken for furigana. */
+    @Test
+    fun splatterDoesNotJoinLines() {
+        val c = Canvas(160, 220).text(30, 30, lines = 3, n = 7, vertical = true)
+        // Two in every gap (x 50..58 and 78..86), the others around the text.
+        for (k in 0 until 4) c.box(if (k % 2 == 0) 51 else 79, 40 + k * 31, 5, 5)
+        for (k in 0 until 18) c.box((if (k % 2 == 0) 6 else 124) + k * 5 % 13, 8 + k * 11, 3 + k % 5, 3 + k % 5)
+        val found = LineFinder.find(c.image())!!
+        assertThat(found.specks).isNotNull()
+        assertThat(found.vertical.lines).hasSize(3)
+        assertThat(found.isVertical).isTrue()
+    }
+
+    /** A torn black bubble: the white page beyond its edge is no lettering. */
+    @Test
+    fun artworkBeyondATornEdgeIsLeftOut() {
+        val c = Canvas(140, 220, paper = 10).text(40, 40, 2, 6, vertical = true, ink = 245)
+        c.box(0, 60, 16, 90, 245).box(124, 20, 16, 120, 245).box(60, 206, 80, 14, 245)
+        val found = LineFinder.find(c.image(), PixelRect(4, 4, 132, 212), complete = true)!!
+        assertThat(found.lightOnDark).isTrue()
+        assertThat(found.isVertical).isTrue()
+        assertThat(found.vertical.lines.map { it.x + 3 }).containsExactly(68, 40).inOrder()
+    }
+
+    @Test
+    fun aCropThatCutsLettersSaysWhere() {
+        // The third line starts just above the lower edge.
+        val cut = LineFinder.find(Canvas(200, 90).text(20, 20, lines = 2, n = 7, vertical = false).apply { for (k in 0 until 7) box(20 + k * 22, 78, 20, 12) }.image(), PixelRect(14, 14, 160, 56))!!.cut
+        assertThat(cut).isEqualTo(Cut(bottom = true))
+        assertThat(LineFinder.find(Canvas(200, 120).text(20, 20, lines = 3, n = 7, vertical = false).image())!!.cut.any).isFalse()
+    }
+
     /** "……" on its own line keeps a full line height, or it would be scaled up into something else. */
     @Test
     fun thinLinesKeepTheLineHeight() {

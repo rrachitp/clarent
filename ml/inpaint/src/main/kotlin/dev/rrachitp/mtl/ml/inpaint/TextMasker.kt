@@ -19,6 +19,8 @@ internal class Lettering(
     val mask: Mask,
     /** The ground's colour if it is plain or evenly shaded; null for artwork. */
     val ground: Ground?,
+    /** The ground is soft but not even (clouds, a wash): paint a smooth transition instead of one shade. What must not colour it. */
+    val foreign: Mask? = null,
 )
 
 /** A colour that changes evenly over the region: `c0 + cx * x + cy * y` for red, green and blue. */
@@ -65,11 +67,18 @@ internal object TextMasker {
     /** Average difference of the plain ground from its fitted colour (paper grain, JPEG); two flat colours exceed it. */
     private const val MAX_ROUGHNESS = 6.5
 
+    /** Blocks of the ground, and how far their average colours may lie from the fitted shade (root mean square) before it is uneven. */
+    private const val BLOCK = 16
+    private const val UNEVEN = 1.6
+
     /** Parts smaller than this share of the letter size are dots: punctuation, or screentone if there are many. */
     private const val DOT = 0.2f
 
     /** An outline that crosses the end of a line box covers no more of it than this. */
     private const val MAX_OUTLINE_SHARE = 0.08f
+
+    /** More than this is artwork, even in a bubble. */
+    private const val MAX_TOUCHING = 0.3
 
     fun rectOf(
         box: Box,
@@ -112,6 +121,8 @@ internal object TextMasker {
         lines: List<Box>,
         pageWidth: Int,
         pageHeight: Int,
+        /** The text stands in a bubble: on plain ground, the only thing besides letters is the bubble's outline. */
+        inBubble: Boolean = false,
     ): Lettering {
         val w = rect.width
         val h = rect.height
@@ -120,7 +131,7 @@ internal object TextMasker {
         val core = Mask(w, h).also { m -> core(box, lines, pageWidth, pageHeight).let { m.fill(it.x - rect.x, it.y - rect.y, it.right - rect.x, it.bottom - rect.y) } }
         val inLines = Mask(w, h)
         for (l in lines.ifEmpty { listOf(box) }) inLines.fill(floor(l.left).toInt() - rect.x, floor(l.top).toInt() - rect.y, ceil(l.right).toInt() - rect.x, ceil(l.bottom).toInt() - rect.y)
-        plain(pixels, rect, core, inLines, lines.ifEmpty { listOf(box) }, em)?.let { return it }
+        plain(pixels, rect, core, inLines, lines.ifEmpty { listOf(box) }, em, inBubble)?.let { return it }
         return Lettering(rect, strokes(pixels, rect, lines.ifEmpty { listOf(box) }, em), null)
     }
 
@@ -131,6 +142,7 @@ internal object TextMasker {
         inLines: Mask,
         lines: List<Box>,
         em: Float,
+        inBubble: Boolean,
     ): Lettering? {
         val w = rect.width
         val h = rect.height
@@ -165,14 +177,40 @@ internal object TextMasker {
         if (dots > max(16, 2 * letters)) return null
         // Artwork among the letters, and letters that have grown together with it, are no plain ground. Vertical lines are read with
         // boxes that all end where the longest one does, though, so an empty end may lie over a round bubble's outline.
-        val foreign = lines.sumOf { foreignInk(it, rect, ink, parts, keep, inLines) }
-        if (foreign > inLines.on.count { it } * 0.004) return null
+        val grown = Mask(w, h)
+        val foreign = lines.sumOf { foreignInk(it, rect, ink, parts, keep, inLines, grown) }
+        val share = foreign.toDouble() / max(1, inLines.on.count { it })
+        // In a bubble, letters that touch the outline are taken off it: a small gap in the outline is better than guessing at artwork.
+        val touching = inBubble && share < MAX_TOUCHING
+        if (share > 0.004 && !touching) return null
 
-        val text = Mask(w, h, BooleanArray(w * h) { ink.on[it] && keep[parts.label[it]] })
+        val text = Mask(w, h, BooleanArray(w * h) { ink.on[it] && (keep[parts.label[it]] || (touching && grown.on[it])) })
         val mask = text.dilate(max(2, (em * 0.06f).roundToInt()))
         // Never over an outline the letters nearly touch.
-        for (i in mask.on.indices) if (ink.on[i] && !keep[parts.label[i]]) mask.on[i] = false
-        return Lettering(rect, mask, ground)
+        for (i in mask.on.indices) if (ink.on[i] && !text.on[i]) mask.on[i] = false
+        return Lettering(rect, mask, ground, if (isUneven(pixels, core, ink, ground)) ink else null)
+    }
+
+    /** Whether the ground between the letters wanders from the fitted shade over larger areas, which paper grain does not. */
+    private fun isUneven(
+        pixels: Pixels,
+        core: Mask,
+        ink: Mask,
+        ground: Ground,
+    ): Boolean {
+        val w = core.width
+        val columns = w / BLOCK + 1
+        val sum = DoubleArray(columns * (core.height / BLOCK + 1))
+        val n = IntArray(sum.size)
+        val clear = ink.dilate(2)
+        for (i in core.on.indices) {
+            if (!core.on[i] || clear.on[i]) continue
+            val b = i / w / BLOCK * columns + i % w / BLOCK
+            sum[b] += ((pixels.argb[i] shr 8) and 0xFF) - ground.at(1, i % w, i / w)
+            n[b]++
+        }
+        val means = sum.indices.filter { n[it] >= BLOCK * BLOCK / 8 }.map { sum[it] / n[it] }
+        return means.size >= 4 && sqrt(means.sumOf { it * it } / means.size) > UNEVEN
     }
 
     /** Ink in the box of a [line] that is neither a letter nor an outline crossing the box's empty end. */
@@ -183,6 +221,8 @@ internal object TextMasker {
         parts: Parts,
         keep: BooleanArray,
         inLines: Mask,
+        /** Receives what is not an outline: letters grown together with it. */
+        grown: Mask,
     ): Int {
         val w = ink.width
         val x0 = max(0, floor(line.left).toInt() - rect.x)
@@ -190,31 +230,61 @@ internal object TextMasker {
         val y0 = max(0, floor(line.top).toInt() - rect.y)
         val y1 = min(ink.height, ceil(line.bottom).toInt() - rect.y)
         if (x1 <= x0 || y1 <= y0) return 0
-        val letters = Extent()
-        val others = HashMap<Int, Extent>()
+        var letters = 0
+        var total = 0
+        val other = Mask(x1 - x0, y1 - y0)
         for (y in y0 until y1) {
             for (x in x0 until x1) {
-                val label = parts.label[y * w + x]
                 if (!ink.on[y * w + x]) continue
-                if (keep[label]) letters.add(x, y) else others.getOrPut(label) { Extent() }.add(x, y)
+                if (keep[parts.label[y * w + x]]) {
+                    letters++
+                } else {
+                    total++
+                    other.on[(y - y0) * other.width + x - x0] = true
+                }
             }
         }
-        val total = others.values.sumOf { it.count }
-        val few = others.size <= 2 && total <= (x1 - x0) * (y1 - y0) * MAX_OUTLINE_SHARE
-        return if (few && letters.count > 0 && others.all { (label, inside) -> !inside.meets(letters) && isCurve(label, inside, parts, inLines) }) 0 else total
+        if (total == 0) return 0
+        // An outline may cut several corners of the box, so every piece of it is looked at by itself.
+        val pieces = Parts(other)
+        val inside = Array(pieces.parts.size) { Extent() }
+        val label = IntArray(pieces.parts.size)
+        for (i in other.on.indices) {
+            val k = pieces.label[i] - 1
+            if (k < 0) continue
+            inside[k].add(i % other.width, i / other.width)
+            label[k] = parts.label[(i / other.width + y0) * w + i % other.width + x0]
+        }
+        val outline = BooleanArray(inside.size) { isCurve(label[it], inside[it], parts, inLines) }
+        for (i in other.on.indices) {
+            val k = pieces.label[i] - 1
+            if (k >= 0 && !outline[k]) grown.on[(i / other.width + y0) * w + i % other.width + x0] = true
+        }
+        val few = letters > 0 && total <= (x1 - x0) * (y1 - y0) * MAX_OUTLINE_SHARE
+        return if (few && outline.all { it }) 0 else total
     }
 
-    /** A line has the same thickness everywhere; with letters grown to it, it has more ink for its length among them. */
+    /** A piece of an outline is as thin as the outline is elsewhere; a letter grown to it has several strokes side by side. */
     private fun isCurve(
         label: Int,
         inside: Extent,
         parts: Parts,
         inLines: Mask,
     ): Boolean {
-        val outside = Extent()
         val w = inLines.width
-        for (i in parts.label.indices) if (parts.label[i] == label && !inLines.on[i]) outside.add(i % w, i / w)
-        return outside.count >= max(8, inside.count / 4) && inside.inkPerLength <= outside.inkPerLength * 1.5f + 1
+        val h = inLines.height
+        var count = 0
+        var rim = 0
+        for (i in parts.label.indices) {
+            if (parts.label[i] != label || inLines.on[i]) continue
+            count++
+            val x = i % w
+            val y = i / w
+            // Beyond the crop the line goes on.
+            if ((x > 0 && parts.label[i - 1] != label) || (x < w - 1 && parts.label[i + 1] != label) || (y > 0 && parts.label[i - w] != label) || (y < h - 1 && parts.label[i + w] != label)) rim++
+        }
+        val thickness = 2f * count / max(1, rim)
+        return count >= max(8, inside.count / 4) && inside.inkPerLength <= thickness * 2 + 1
     }
 
     private class Extent {
@@ -235,8 +305,6 @@ internal object TextMasker {
             x1 = max(x1, x)
             y1 = max(y1, y)
         }
-
-        fun meets(o: Extent) = x0 <= o.x1 && o.x0 <= x1 && y0 <= o.y1 && o.y0 <= y1
 
         val inkPerLength: Float get() = count.toFloat() / max(1, max(x1 - x0, y1 - y0) + 1)
     }

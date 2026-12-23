@@ -88,6 +88,8 @@ class PageLetterer(
         val role: TextRole,
         val text: String,
         val shape: Shape,
+        /** [shape] with hardly any margin, for long words in thin bubbles. */
+        val tight: Shape,
         /** The room without a margin, for texts that do not fit. */
         val outer: Box,
         val fitted: Fitted?,
@@ -129,11 +131,11 @@ class PageLetterer(
             val rect = pixels(Box(bubble.left - 6, bubble.top - 6, bubble.right + 6, bubble.bottom + 6), page)
             val argb = if (rect.width.toLong() * rect.height <= MAX_REGION) page.decode(rect, 1).also { clean?.applyTo(it, rect) }.argb else null
             val found = argb?.let { ShapeFinder.find(it, rect, bubble, b.box, others) }
-            val shape = (found ?: if (b.bubbleId != null) Shape.bubble(bubble) else Shape.rectangle(bubble)).inset(margin)
+            val room = found ?: if (b.bubbleId != null) Shape.bubble(bubble) else Shape.rectangle(bubble)
             val ground = argb?.let { ground(it, rect, b.box) } ?: Ground(255, plain = false)
             // Texts that share a bubble must not run into each other when one of them is too long.
             val outer = if (others.isEmpty()) bubble else grow(b.box, 1.3f, page)
-            placed += Placed(b, TextRole.DIALOGUE, text, shape, outer, fitter.fit(text, shape, least, usual * LARGEST, usual * COMFORTABLE), ground)
+            placed += Placed(b, TextRole.DIALOGUE, text, room.inset(margin), room.inset(min(margin, edge(least))), outer, fitter.fit(text, room.inset(margin), least, usual * LARGEST), ground)
         }
         val sizes = placed.mapNotNull { it.fitted?.size }.sorted()
         val cap = if (sizes.isEmpty()) usual else max(least, min(usual * LARGEST, sizes[sizes.size / 2] * EVEN))
@@ -142,10 +144,9 @@ class PageLetterer(
             val f = p.fitted
             items +=
                 if (f != null && f.size <= cap) {
-                    lettering(p, f, if (f.hyphenated) LetteringStatus.DIVIDED else LetteringStatus.FITS)
+                    lettering(p, f, LetteringStatus.FITS)
                 } else if (f != null) {
-                    val even = fitter.fit(p.text, p.shape, least, cap, usual * COMFORTABLE) ?: f
-                    lettering(p, even, if (even.hyphenated) LetteringStatus.DIVIDED else LetteringStatus.FITS)
+                    lettering(p, fitter.fit(p.text, p.shape, least, cap) ?: f, LetteringStatus.FITS)
                 } else {
                     squeeze(p, fitter, least, floor, page)
                 }
@@ -178,7 +179,10 @@ class PageLetterer(
         status: LetteringStatus,
     ) = lettering(p.block, p.role, FontRole.DIALOGUE, f, status, p.ground)
 
-    /** Too long for its bubble at a comfortable size: first divide words and get a little smaller, then use the margin too, then run over the edge. */
+    /**
+     * Too long for its bubble at a comfortable size. Whole words come first: closer to the outline, then smaller. Only then are words
+     * divided, then the text gets smaller still, and at last it runs over the edge.
+     */
     private fun squeeze(
         p: Placed,
         fitter: TextFitter,
@@ -186,15 +190,19 @@ class PageLetterer(
         floor: Float,
         page: PageSource,
     ): Lettering {
-        val edge = max(2f, least * 0.2f)
-        // Dividing a word comes before touching the outline.
-        fitter.fit(p.text, p.shape, floor, least, least)?.takeIf { it.size >= least * 0.8f }?.let { return lettering(p, it, LetteringStatus.SMALL) }
-        for (shape in listOf(Shape.bubble(p.outer, exponent = 4f).inset(edge), Shape.rectangle(p.outer).inset(edge))) {
-            fitter.fit(p.text, shape, floor, least, least)?.let { return lettering(p, it, LetteringStatus.SMALL) }
+        fitter.fit(p.text, p.tight, least, least)?.let { return lettering(p, it, LetteringStatus.FITS) }
+        fitter.fit(p.text, p.tight, least * SMALLER, least)?.let { return lettering(p, it, LetteringStatus.SMALL) }
+        fitter.fit(p.text, p.tight, least * SMALLER, least * 1.1f, divide = true)?.let { return lettering(p, it, if (it.hyphenated) LetteringStatus.DIVIDED else LetteringStatus.SMALL) }
+        val edge = edge(least)
+        for (shape in listOf(p.tight, Shape.bubble(p.outer, exponent = 4f).inset(edge), Shape.rectangle(p.outer).inset(edge))) {
+            fitter.fit(p.text, shape, floor, least, divide = true)?.let { return lettering(p, it, LetteringStatus.SMALL) }
         }
         val f = overflow(p.text, p.outer, fitter, floor, page)
         return lettering(p.block, p.role, FontRole.DIALOGUE, f, LetteringStatus.OVERFLOWS, Ground(p.ground.luminance, plain = false))
     }
+
+    /** The least that stays free between letters and outline. */
+    private fun edge(least: Float) = max(2f, least * 0.2f)
 
     /** Grows the box around its middle, inside the page, until the text fits. The last way out, and one that always ends. */
     private fun overflow(
@@ -230,20 +238,22 @@ class PageLetterer(
     ): Lettering {
         val ground = groundAt(b.box, page, clean)
         val good = max(least, usual * GOOD)
-        val inPlace = fitter.fit(text, Shape.rectangle(b.box), least, usual, usual * COMFORTABLE)
+        val inPlace = fitter.fit(text, Shape.rectangle(b.box), least, usual)
         var best: Pair<Fitted, Boolean>? = inPlace?.let { it to false }
-        if (inPlace == null || inPlace.size < good || inPlace.hyphenated) {
-            val roomy = widened(b.box, dialogue.width(text) * usual * dialogue.lineHeight * usual, page, taken)
-            val f = fitter.fit(text, framed(b, roomy, page, clean), least, usual, usual * COMFORTABLE)
-            if (f != null && (best == null || f.size > best.first.size || best.first.hyphenated)) best = f to false
+        var roomy = Shape.rectangle(b.box)
+        if (inPlace == null || inPlace.size < good) {
+            roomy = framed(b, widened(b.box, dialogue.width(text) * usual * dialogue.lineHeight * usual, page, taken), page, clean)
+            val f = fitter.fit(text, roomy, least, usual)
+            if (f != null && (best == null || f.size > best.first.size)) best = f to false
             // Japanese captions often stand in a narrow column between two panels: turn the line instead of dividing every word.
             if (b.box.height > b.box.width * 2.5f && (best == null || best.first.size < good)) {
-                val t = fitter.fit(text, Shape.rectangle(Lettering.turn(b.box)), least, usual, usual * COMFORTABLE)
+                val t = fitter.fit(text, Shape.rectangle(Lettering.turn(b.box)), least, usual)
                 if (t != null && (best == null || t.size > best.first.size)) best = t to true
             }
         }
-        best?.let { (f, turned) -> return lettering(b, TextRole.CAPTION, FontRole.DIALOGUE, f, if (f.hyphenated) LetteringStatus.DIVIDED else LetteringStatus.FITS, ground, turned) }
-        fitter.fit(text, Shape.rectangle(b.box), floor, least)?.let { return lettering(b, TextRole.CAPTION, FontRole.DIALOGUE, it, LetteringStatus.SMALL, ground) }
+        best?.let { (f, turned) -> return lettering(b, TextRole.CAPTION, FontRole.DIALOGUE, f, LetteringStatus.FITS, ground, turned) }
+        fitter.fit(text, roomy, least * SMALLER, least)?.let { return lettering(b, TextRole.CAPTION, FontRole.DIALOGUE, it, LetteringStatus.SMALL, ground) }
+        fitter.fit(text, roomy, floor, least, divide = true)?.let { return lettering(b, TextRole.CAPTION, FontRole.DIALOGUE, it, if (it.hyphenated) LetteringStatus.DIVIDED else LetteringStatus.SMALL, ground) }
         return lettering(b, TextRole.CAPTION, FontRole.DIALOGUE, overflow(text, b.box, fitter, floor, page), LetteringStatus.OVERFLOWS, Ground(ground.luminance, plain = false))
     }
 
@@ -335,7 +345,7 @@ class PageLetterer(
         val ground = Ground(groundAt(b.box, page, clean).luminance, plain = false)
         val upright = fitter.fit(text, Shape.rectangle(b.box), least, width * LARGEST_EFFECT)
         val turned = if (b.box.height > b.box.width * 1.6f) fitter.fit(text, Shape.rectangle(Lettering.turn(b.box)), least, width * LARGEST_EFFECT) else null
-        val f = listOfNotNull(upright, turned).maxByOrNull { if (it.hyphenated) it.size / 2 else it.size }
+        val f = listOfNotNull(upright, turned).maxByOrNull { it.size } ?: fitter.fit(text, Shape.rectangle(b.box), least, width * LARGEST_EFFECT, divide = true)
         if (f != null) return lettering(b, TextRole.SOUND_EFFECT, FontRole.SOUND_EFFECT, f, if (f.hyphenated) LetteringStatus.DIVIDED else LetteringStatus.FITS, ground, f === turned)
         return lettering(b, TextRole.SOUND_EFFECT, FontRole.SOUND_EFFECT, overflow(text, b.box, fitter, floor, page), LetteringStatus.OVERFLOWS, ground)
     }
@@ -448,8 +458,8 @@ class PageLetterer(
         const val NOTE = 1f
         const val GOOD = 0.8f
 
-        /** Below this share of the usual size a long word may be divided to win room. */
-        const val COMFORTABLE = 0.75f
+        /** Whole words may get this much smaller than the smallest comfortable size before one is divided. */
+        const val SMALLER = 0.8f
         const val MARGIN = 0.07f
 
         /** Lines never fill their room completely. */

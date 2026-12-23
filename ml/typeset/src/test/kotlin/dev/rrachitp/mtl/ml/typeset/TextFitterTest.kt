@@ -1,6 +1,7 @@
 package dev.rrachitp.mtl.ml.typeset
 
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import dev.rrachitp.mtl.ml.detect.Box
 import org.junit.Test
 
@@ -69,17 +70,21 @@ class TextFitterTest {
         assertThat(f.lines[f.lines.size / 2].width).isGreaterThan(f.lines.first().width)
     }
 
+    /** M11.fix.whole-words: before, words were divided as soon as the text would have been a little small. */
     @Test
-    fun aNarrowBubbleDividesALongWordOnlyWhenItMust() {
-        // UNBELIEVABLE needs 7.2 times the size: 12.5 px in 90 px, which is less than comfortable.
-        val divided = fitter.fit("UNBELIEVABLE", rect(90f, 300f), 8f, 30f, comfortable = 20f)!!
+    fun wordsAreDividedOnlyWhenAskedTo() {
+        // UNBELIEVABLE needs 7.2 times the size: 12.5 px in 90 px.
+        val whole = fitter.fit("UNBELIEVABLE", rect(90f, 300f), 8f, 30f)!!
+        assertThat(whole.texts()).containsExactly("UNBELIEVABLE")
+        assertThat(whole.hyphenated).isFalse()
+        assertThat(fitter.fit("UNBELIEVABLE", rect(90f, 300f), 15f, 30f)).isNull()
+
+        val divided = fitter.fit("UNBELIEVABLE", rect(90f, 300f), 15f, 30f, divide = true)!!
         assertThat(divided.hyphenated).isTrue()
-        assertThat(divided.size).isGreaterThan(15f)
         assertThat(divided.texts().joinToString("") { it.removeSuffix("-") }).isEqualTo("UNBELIEVABLE")
         assertThat(divided.texts().dropLast(1).all { it.endsWith("-") }).isTrue()
-        // Comfortable enough: it stays whole although it could be larger in parts.
-        val whole = fitter.fit("UNBELIEVABLE", rect(90f, 300f), 8f, 30f, comfortable = 11f)!!
-        assertThat(whole.texts()).containsExactly("UNBELIEVABLE")
+        // Allowed is not needed: a word that fits stays whole.
+        assertThat(fitter.fit("OH NO, BESIDES", rect(120f, 300f), 8f, 15f, divide = true)!!.hyphenated).isFalse()
     }
 
     @Test
@@ -89,17 +94,18 @@ class TextFitterTest {
         assertThat(fitter.fit("3.5 U.S.A.", rect(200f, 100f), 20f, 20f)!!.texts()).containsExactly("3.5 U.S.A.")
     }
 
+    /** The patterns' divisions as a dictionary has them. The first one is the word the user saw as "besi-des". */
     @Test
-    fun syllablesKeepSoundsTogether() {
-        assertThat(Hyphenator.divide("LETTERING")).containsExactly("LET", "TERING").inOrder()
-        assertThat(Hyphenator.divide("father's")).containsExactly("father's")
-        assertThat(Hyphenator.divide("another").none { it.endsWith("t") }).isTrue()
-        assertThat(Hyphenator.divide("short")).containsExactly("short")
-        for (w in listOf("extraordinary", "\"Unbelievable!\"", "RIDICULOUS")) {
-            val parts = Hyphenator.divide(w)
-            assertThat(parts.joinToString("")).isEqualTo(w)
-            assertThat(parts.size).isGreaterThan(1)
-            assertThat(parts.all { p -> p.count { it.isLetter() } >= 3 }).isTrue()
+    fun wordsAreDividedWhereADictionaryWould() {
+        val expected =
+            mapOf(
+                "besides" to "be-sides", "impossible" to "im-pos-si-ble", "suddenly" to "sud-denly", "disappeared" to "dis-ap-peared", "together" to "to-gether",
+                "understand" to "un-der-stand", "nobody" to "no-body", "everything" to "every-thing", "important" to "im-por-tant", "another" to "an-other", "associate" to "as-so-ciate",
+            )
+        for ((word, parts) in expected) {
+            assertWithMessage(word).that(Hyphenator.divide(word).joinToString("-")).isEqualTo(parts)
+            assertWithMessage(word).that(Hyphenator.divide("\"${word.uppercase()}!\"").joinToString("-")).isEqualTo("\"${parts.uppercase()}!\"")
         }
+        for (word in listOf("father's", "short", "through", "strength", "X-RAY", "...", "", "12345678")) assertWithMessage(word).that(Hyphenator.divide(word)).containsExactly(word)
     }
 }

@@ -25,6 +25,8 @@ data class OcrConfig(
     val minConfidence: Float = 0.5f,
     /** Free text is often artwork the detector mistook for lettering, so it must be clearer. */
     val minFreeConfidence: Float = 0.6f,
+    /** Regions the detector was unsure of ([PageDetection.unsure]) count only if they read as clearly as this. */
+    val minUnsureConfidence: Float = 0.9f,
     /** Regions larger than this many pixels are decoded subsampled. */
     val maxRegionPixels: Int = 4_000_000,
 )
@@ -53,7 +55,10 @@ class PageReader(
         val other: Reading?,
         /** See [RegionLayout.lean]. */
         val lean: Float,
-    )
+    ) {
+        /** Characters read, less for those that are doubtful. */
+        val worth: Float get() = listOfNotNull(best, other).maxOf { r -> r.lines.sumOf { ((it.confidence - DOUBTFUL) * it.text.length).toDouble() }.toFloat() }
+    }
 
     suspend fun read(
         page: PageSource,
@@ -66,22 +71,39 @@ class PageReader(
         var decodeMs = 0L
         var peak = 0L
         val reads = ArrayList<Read>()
-        val regions = detection.texts
+        val regions = detection.texts + detection.unsure
+        val unsure = detection.unsure.map { it.id }.toSet()
         regions.forEachIndexed { i, region ->
             currentCoroutineContext().ensureActive()
-            val rect = cropRect(region, page)
-            val sample = sampleFor(rect)
-            budget.refuse(4L * rect.width * rect.height / (sample * sample))?.let { throw DetectionRefusedException(it) }
-            val t0 = clock()
-            val pixels = page.decode(rect, sample)
-            decodeMs += clock() - t0
-            peak = max(peak, pixels.bytes)
-            readRegion(region, GrayImage.of(pixels), rect)?.let { reads += it }
+            val bubble = detection.bubbles.firstOrNull { it.id == region.bubbleId }?.box
+
+            // A text never grows into its neighbours.
+            val others = regions.filter { it.id != region.id && it.id !in unsure }.map { it.box } + detection.bubbles.filter { it.id != region.bubbleId }.map { it.box }
+
+            fun crop(rect: PixelRect): GrayImage {
+                val sample = sampleFor(rect)
+                budget.refuse(4L * rect.width * rect.height / (sample * sample))?.let { throw DetectionRefusedException(it) }
+                val t0 = clock()
+                val pixels = page.decode(rect, sample)
+                decodeMs += clock() - t0
+                peak = max(peak, pixels.bytes)
+                return GrayImage.of(pixels)
+            }
+            readAround(region, region.box, bubble, page, others, isUnsure = region.id in unsure, ::crop)?.let { read ->
+                // A box much smaller than its bubble may hold only a part of the text.
+                val whole = bubble?.takeIf { b -> region.box.area < b.area * PART && regions.count { it.bubbleId == region.bubbleId } == 1 }?.let { b ->
+                    val box = inner(b).union(region.box)
+                    // Finding lines is quick, reading them is not: only if there is clearly more than was read.
+                    val more = inkedArea(box, page, ::crop) > read.best.lines.sumOf { it.box.area.toDouble() } * 1.15
+                    if (more) readAround(region, box, b, page, others, isUnsure = false, ::crop) else null
+                }
+                reads += if (whole != null && whole.worth > read.worth + 0.5f) whole else read
+            }
             onProgress(i + 1, regions.size)
         }
         val inferMs = clock() - start - decodeMs
         val settled = settleDirection(reads)
-        val kept = settled.filter { (region, r) -> readable(region.kind, r) }
+        val kept = settled.filter { (region, r) -> readable(region.kind, r) && (region.id !in unsure || isClear(r)) }
 
         val scripts = kept.fold(ScriptCounts()) { a, (_, r) -> a + LanguageDetector.count(r.lines.joinToString("") { it.text }) }
         val language = LanguageDetector.detect(scripts, hints.source)
@@ -93,7 +115,7 @@ class PageReader(
         val blocks =
             order.mapIndexed { position, i ->
                 val (region, r) = kept[i]
-                TextBlock(position, region.id, region.bubbleId, region.kind, region.box, r.vertical, r.lines, r.confidence)
+                TextBlock(position, region.id, region.bubbleId, region.kind, r.lines.fold(region.box) { a, l -> a.union(l.box) }.takeIf { it.area > region.box.area * GREW } ?: region.box, r.vertical, r.lines, r.confidence)
             }
         val stats = OcrStats(regions.size, regions.size - kept.size, blocks.sumOf { it.lines.size }, decodeMs, inferMs, clock() - start, peak)
         // Counts only: page text never goes into the log.
@@ -125,6 +147,9 @@ class PageReader(
         return r.confidence >= config.minFreeConfidence && r.lines.any { l -> l.text.any { it.isLetterOrDigit() } }
     }
 
+    /** Artwork now and then reads as a character or two, but not as several different ones, and surely. */
+    private fun isClear(r: Reading): Boolean = r.confidence >= config.minUnsureConfidence && r.lines.joinToString("") { it.text }.filter { it.isLetter() }.toSet().size >= 3
+
     /**
      * Regions whose shape did not settle vertical or horizontal were read both ways. Chinese characters read well in
      * either order, so confidence alone cannot decide a square block: the gaps in it and the rest of the page count too.
@@ -133,6 +158,9 @@ class PageReader(
         val page = reads.filter { it.region.kind == TextKind.DIALOGUE }.sumOf { it.lean.toDouble() }
         return reads.map { r ->
             val o = r.other ?: return@map r.region to r.best
+            // Read the wrong way, kana make no sense to the recogniser.
+            val sure = listOf(r.best, o).maxBy { it.confidence }
+            if (sure.confidence > min(r.best.confidence, o.confidence) + SURER) return@map r.region to sure
             val pick =
                 listOf(r.best, o).maxBy {
                     val sign = if (it.vertical) 1 else -1
@@ -142,47 +170,164 @@ class PageReader(
         }
     }
 
+    /** Reads the text in and around [box], looking further where the crop cuts letters. */
+    private fun readAround(
+        region: TextRegion,
+        box: Box,
+        bubble: Box?,
+        page: PageSource,
+        others: List<Box>,
+        isUnsure: Boolean,
+        crop: (PixelRect) -> GrayImage,
+    ): Read? {
+        var rect = cropRect(box, page)
+        var tries = 0
+        var first: (() -> Read?)? = null
+        while (true) {
+            val image = crop(rect)
+            val core = coreOf(box, image, rect, tries)
+            val found = LineFinder.find(image, core)
+            val larger = found?.cut?.takeIf { it.any && tries < MAX_GROWTH }?.let { grown(rect, it, box, bubble, page) }?.takeIf { r -> others.none { it.shareOf(r) > it.shareOf(rect) } }
+            if (larger != null && larger != rect) {
+                if (tries == 0) {
+                    val at = rect
+                    if (isUnsure && LineFinder.find(image, core, complete = true)?.let { looksLikeText(image, it, doubt = true) } != true) return null
+                    first = { LineFinder.find(image, core, complete = true)?.let { readRegion(region, image, at, it, doubt = true) } }
+                }
+                rect = larger
+                tries++
+                continue
+            }
+            val cut = found?.cut?.any == true
+            val layout = if (cut) LineFinder.find(image, core, complete = true) ?: found else found
+            // Most places the detector was unsure of are artwork, and a line or two are enough to tell.
+            if (isUnsure && tries == 0 && layout != null && !looksLikeText(image, layout, doubt = cut)) return null
+            val last = layout?.let { readRegion(region, image, rect, it, doubt = cut) }
+            // Around a torn bubble a larger crop may only have brought in artwork: the better reading counts.
+            return if (last == null || cut || last.best.lines.any { it.confidence < SURE }) listOfNotNull(first?.invoke(), last).maxByOrNull { it.worth } else last
+        }
+    }
+
+    private fun looksLikeText(
+        image: GrayImage,
+        layout: RegionLayout,
+        doubt: Boolean,
+    ): Boolean {
+        val ink = if (layout.lightOnDark) image.inverted() else image
+        val ways = if (layout.isVertical == null || doubt) listOf(layout.vertical, layout.horizontal) else listOf(if (layout.isVertical) layout.vertical else layout.horizontal)
+        return ways.any { l ->
+            // The two largest: one of them may be a piece of artwork beside the text.
+            l.lines.sortedByDescending { it.width * it.height }.take(2).any { line ->
+                recognizer.read(ink.crop(line).let { if (l.vertical) it.rotateLeft() else it }).let { it.confidence >= DOUBTFUL && it.text.length >= 2 }
+            }
+        }
+    }
+
+    /** What the lines in and around [box] cover, in square pixels of the page. */
+    private fun inkedArea(
+        box: Box,
+        page: PageSource,
+        crop: (PixelRect) -> GrayImage,
+    ): Double {
+        val rect = cropRect(box, page)
+        val image = crop(rect)
+        val layout = LineFinder.find(image, coreOf(box, image, rect, 0), complete = true) ?: return 0.0
+        val lines = (if (layout.isVertical == false) layout.horizontal else layout.vertical).lines
+        return lines.sumOf { it.width.toDouble() * it.height } * rect.width / image.width * rect.height / image.height
+    }
+
     private fun readRegion(
         region: TextRegion,
         image: GrayImage,
         rect: PixelRect,
-    ): Read? {
+        layout: RegionLayout,
+        /** Artwork reaches into the crop, so its shape does not settle the writing direction. */
+        doubt: Boolean,
+    ): Read {
         val sx = rect.width.toFloat() / image.width
         val sy = rect.height.toFloat() / image.height
-        val b = region.box
-        val x = floor((b.left - rect.x) / sx).toInt().coerceIn(0, image.width - 1)
-        val y = floor((b.top - rect.y) / sy).toInt().coerceIn(0, image.height - 1)
-        val core = PixelRect(x, y, max(1, min(image.width - x, ceil(b.width / sx).toInt())), max(1, min(image.height - y, ceil(b.height / sy).toInt())))
-        val layout = LineFinder.find(image, core) ?: return null
         val ink = if (layout.lightOnDark) image.inverted() else image
+
+        // Splatter between the strokes confuses the recogniser, but without it dots of letters may be missing: the surer reading counts.
+        val swept = layout.specks?.let { ink.without(it) }
+
+        fun best(
+            r: PixelRect,
+            vertical: Boolean,
+        ): LineText {
+            fun read(from: GrayImage) = from.crop(r).let { recognizer.read(if (vertical) it.rotateLeft() else it) }
+            val asItIs = read(ink)
+            if (swept == null || asItIs.confidence >= SURE) return asItIs
+            return listOf(asItIs, read(swept)).maxBy { it.confidence }
+        }
 
         fun read(l: LineLayout): Reading {
             val lines =
                 l.lines.map { r ->
-                    val crop = ink.crop(r)
-                    val t = recognizer.read(if (l.vertical) crop.rotateLeft() else crop)
+                    val t = best(r, l.vertical)
                     TextLine(Box(rect.x + r.x * sx, rect.y + r.y * sy, rect.x + r.right * sx, rect.y + r.bottom * sy), t.text.trim(), t.confidence)
                 }.filter { it.text.isNotEmpty() && !isTexture(it.text) && (region.kind == TextKind.DIALOGUE || it.confidence >= config.minFreeConfidence) }
             val chars = lines.sumOf { it.text.length }
             return Reading(l.vertical, lines, if (chars == 0) 0f else (lines.sumOf { (it.confidence * it.text.length).toDouble() } / chars).toFloat())
         }
-        return when (layout.isVertical) {
+        return when (layout.isVertical.takeUnless { (doubt || layout.specks != null) && layout.vertical.lines.size > 1 && layout.horizontal.lines.size > 1 }) {
             true -> Read(region, read(layout.vertical), null, layout.lean)
             false -> Read(region, read(layout.horizontal), null, layout.lean)
             null -> Read(region, read(layout.vertical), read(layout.horizontal), layout.lean)
         }
     }
 
+    /** The detector's box in the crop; after the crop has [grown], what it gained on every side counts as well, but for the old margin. */
+    private fun coreOf(
+        box: Box,
+        image: GrayImage,
+        rect: PixelRect,
+        tries: Int,
+    ): PixelRect {
+        val sx = rect.width.toFloat() / image.width
+        val sy = rect.height.toFloat() / image.height
+        val pad = if (tries == 0) 0f else margin(box)
+        val b = if (tries == 0) box else Box(min(box.left, rect.x + pad), min(box.top, rect.y + pad), max(box.right, rect.right - pad), max(box.bottom, rect.bottom - pad))
+        val x = floor((b.left - rect.x) / sx).toInt().coerceIn(0, image.width - 1)
+        val y = floor((b.top - rect.y) / sy).toInt().coerceIn(0, image.height - 1)
+        return PixelRect(x, y, max(1, min(image.width - x, ceil(b.width / sx).toInt())), max(1, min(image.height - y, ceil(b.height / sy).toInt())))
+    }
+
+    /** [rect] with more room on the sides that cut letters: inside the bubble, or a little way around a text without one. */
+    private fun grown(
+        rect: PixelRect,
+        cut: Cut,
+        b: Box,
+        bubble: Box?,
+        page: PageSource,
+    ): PixelRect {
+        val step = (min(b.width, b.height) * 0.5f).coerceIn(12f, 60f).toInt()
+        val limit = bubble?.union(b) ?: Box(b.left - 2 * step, b.top - 2 * step, b.right + 2 * step, b.bottom + 2 * step)
+        val x0 = if (cut.left) max(min(rect.x, limit.left.toInt()), rect.x - step) else rect.x
+        val y0 = if (cut.top) max(min(rect.y, limit.top.toInt()), rect.y - step) else rect.y
+        val x1 = if (cut.right) min(max(rect.right, limit.right.toInt()), rect.right + step) else rect.right
+        val y1 = if (cut.bottom) min(max(rect.bottom, limit.bottom.toInt()), rect.bottom + step) else rect.bottom
+        val x = x0.coerceIn(0, page.width - 1)
+        val y = y0.coerceIn(0, page.height - 1)
+        return PixelRect(x, y, min(page.width, x1) - x, min(page.height, y1) - y)
+    }
+
+    /** A bubble without its outline and rim. */
+    private fun inner(b: Box) = Box(b.left + b.width * 0.1f, b.top + b.height * 0.1f, b.right - b.width * 0.1f, b.bottom - b.height * 0.1f)
+
+    private fun Box.shareOf(r: PixelRect) = intersection(Box(r.x.toFloat(), r.y.toFloat(), r.right.toFloat(), r.bottom.toFloat()))
+
+    private fun margin(b: Box) = (max(b.width, b.height) * 0.06f).coerceIn(6f, 24f)
+
     /** Hatching and screentone read as one or two characters over and over ("++++++", "十十十十"). */
     private fun isTexture(text: String): Boolean = text.length >= 8 && text.toSet().size <= max(2, text.length / 6)
 
     /** The region plus a margin, so letters cut by the detector's box are whole. */
     private fun cropRect(
-        region: TextRegion,
+        b: Box,
         page: PageSource,
     ): PixelRect {
-        val b = region.box
-        val pad = (max(b.width, b.height) * 0.06f).coerceIn(6f, 24f)
+        val pad = margin(b)
         val x0 = floor(b.left - pad).toInt().coerceIn(0, page.width - 1)
         val y0 = floor(b.top - pad).toInt().coerceIn(0, page.height - 1)
         val x1 = ceil(b.right + pad).toInt().coerceIn(x0 + 1, page.width)
@@ -216,5 +361,17 @@ class PageReader(
         const val TAG = "Ocr"
         const val PAGE_BONUS = 0.08f
         const val PANEL_SIDE = 400
+
+        /** A line read this surely on splattered ground is not read again without the splatter. */
+        const val SURE = 0.92f
+        const val MAX_GROWTH = 6
+        const val DOUBTFUL = 0.7f
+        const val SURER = 0.12f
+
+        /** A text usually takes a third of its bubble or more. */
+        const val PART = 0.25f
+
+        /** A text that turned out this much larger than the detector's box gets a box of its own. */
+        const val GREW = 1.15f
     }
 }

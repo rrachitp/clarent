@@ -19,7 +19,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M11 verified (`2fc0bf0`, 22 Dec 2026); fix 4 for WebP chapters delivered, waiting for CI and the phone.** M10 verified (`bc9f9a0`), M09 (`059fd28`), M08 (`6b62437`), M07 (`c1bea5c`), M06 (`dff190d`), M05 (`6e94c92`), M04 (`ae38623`), M03 (`3630c2b`), M02 (`5a3b3e3`), M01 (`4ee0680`). Next: verify M11 with its response file, then **M12** |
+| Status | **M11 verified including fix 4 (`b9509e7`, checker run 23 Dec 2026 00:42: ALL GOOD, 271 PASS).** **Quality pass delivered as M11 fix 5 (checker 1.11.5), waiting for CI and the phone.** M10 verified (`bc9f9a0`), M09 (`059fd28`), M08 (`6b62437`), M07 (`c1bea5c`), M06 (`dff190d`), M05 (`6e94c92`), M04 (`ae38623`), M03 (`3630c2b`), M02 (`5a3b3e3`), M01 (`4ee0680`). Next: read the response file, then **M12** |
 | Version | none yet. `v0.1.0` was planned after M03, but no release workflow exists until M15, so no tag was made; tag `3630c2b` or later by hand if wanted |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -104,7 +104,7 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | M08 | On-device LLM provider | ✅ verified 2026-12-22 |
 | M09 | Text removal (inpainting) | ✅ verified 2026-12-22 (2 follow-ups in M10) |
 | M10 | Typesetting and CBZ export to Mihon | ✅ verified 2026-12-22 |
-| M11 | Background jobs, queue and auto-translate | ✅ verified 2026-12-22 (fix 4 to confirm) |
+| M11 | Background jobs, queue and auto-translate | ✅ verified 2026-12-23 (fix 5, the quality pass, to confirm) |
 | M12 | Review editor | ⏳ |
 | M13 | Glossary and story context | ⏳ |
 | M14 | Quick translate, accessibility and performance | ⏳ |
@@ -238,8 +238,14 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 - [x] Fix 3 after the first phone run (checker 1.11.3, manifest 30 claims): the 20-page test pressed back while the chapter was selected (`M11.fix.queue-test-back`); the network client was built on the main thread at every start (`M11.fix.http-off-main`); the archive writer never released its compressor (`M11.fix.compressor-released`); CI now reads the emulator logs for StrictMode violations (`M11.fix.ci-strictmode`).
 - [x] Verified on the S25: CI run 51106418800 green; `clarent-response-M11-2026-12-22_2229.txt` says ALL GOOD (PASS 269, 0 FAIL, checker 1.11.3, commit `2fc0bf0`). 20 pages with 155 texts in 308 s with the on-device model, no page left untranslated, peak PSS 3212 MB.
 - [x] Fix 4 after the user's first real chapter (checker 1.11.4, manifest 32 claims): parts of WebP pages came back a pixel larger than asked for and stopped the chapter (`M11.fix.webp-region`); one page the app can't cope with now keeps its original (`M11.fix.bad-page`).
-- [ ] Fix 4 confirmed on the S25, and the user's own chapter finished.
+- [x] Fix 4 confirmed on the S25 (`clarent-response-M11-2026-12-23_0042.txt`, commit `b9509e7`: ALL GOOD, PASS 271, 0 FAIL, 2 SKIP), and the user's own chapter finished.
 - AC: killing the app mid-chapter resumes from the last finished page (met on the JVM at each of 13 points; **the real kill comes with the first checker run**); checker runs a 20-page job end to end `[device]` (**from the first checker run**).
+
+### Quality pass (before M12)
+- [x] Self-drawn test pages (`tools/fixtures/quality_pages.py`, 7 pages, 42 texts): ragged and hazy black bubbles, light text on dark ground, text without a bubble on speckled and shaded ground, thin bubbles.
+- [x] Skipped text found and read; Japanese erased, nothing copied from text; smooth fill where nothing repeats; words divided only as the last resort, where a dictionary would (ADR 0016). Claims `M11.fix.skipped-text`, `M11.fix.smears`, `M11.fix.whole-words`.
+- [ ] CI green, checker 1.11.5 ALL GOOD on the S25, and a real chapter looked at.
+- AC: before and after measured on the new pages and a held-out set (met: 84 held-out texts, read 73 → 82, lettering left about 15.6% → 2.6%, texts with a divided word 19 → 7); no old fixture gets worse (met: detection, reading, text removal and lettering scores as before; three texts in narrow bubbles are now smaller instead of divided, as asked).
 
 ### M12 · Review editor
 - [ ] Original | translated side by side on wide screens; swipe/toggle compare on phones; zoom and pan.
@@ -303,3 +309,4 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | 2026-12-22 | M09: text removal = letter masks + plain fill; artwork by LaMa manga int8 (instead of the "mobile" MI-GAN, which leaves patches on screentone) or by a pattern fill without a model; results are patches, not whole pages; quality setting under Settings > Pipeline (ADR 0013). New module `:ml:inpaint`; `:feature:devtools` may use its `InpaintService`. |
 | 2026-12-22 | M10: own line breaking and size search (no library), fonts Comic Neue, Comic Relief, Balsamiq Sans, Patrick Hand and Bangers (SIL OFL), ComicInfo.xml instead of details.json (what Mihon reads), pages as JPEG 92, sound effects as a small note by default, text removal Fast by default (ADR 0014). New modules `:ml:typeset`, `:pipeline`; `:feature:devtools` uses `:pipeline`. |
 | 2026-12-22 | M11: foreground service started directly instead of a long-running WorkManager worker (quota since Android 16); three passes over a chapter with a checkpoint per page; page results kept for M12; auto-translate takes only what is downloaded later (ADR 0015). New module `:feature:queue`; database version 3; no new libraries. |
+| 2026-12-23 | Quality pass: the reader looks at places the detector was unsure of; text removal copies nothing from text; whole words before divided ones, TeX hyphenation patterns (ADR 0016). No new models or libraries. |

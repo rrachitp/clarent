@@ -136,7 +136,7 @@ class FixtureLetteringTest {
                 log.appendLine("$name ${p.file} ${item.role} ${item.status} ${"%.1f".format(item.size)} px${if (item.turned) " turned" else ""}: ${item.lines.joinToString(" / ") { it.text }}")
                 assertWithMessage("${p.file}: every word is there").that(letters(drawn)).isEqualTo(letters(p.english.getValue(item.order)))
                 if (item.status == LetteringStatus.DIVIDED) divided++
-                assertWithMessage("${p.file} $drawn").that(item.status).isAnyOf(LetteringStatus.FITS, LetteringStatus.DIVIDED)
+                assertWithMessage("${p.file} $drawn ${item.status} ${item.size}").that(item.isReadable(p)).isTrue()
                 if (item.role == TextRole.DIALOGUE) assertWithMessage("${p.file} '$drawn' leaves its bubble").that(spill(p, m, item.order)).isEqualTo(0)
             }
         }

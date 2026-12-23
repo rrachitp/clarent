@@ -2,6 +2,7 @@ package dev.rrachitp.mtl.core.fixtures
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.InputStream
 
 /**
  * The M09 text removal fixture set (resources/inpaint): pages drawn by tools/fixtures/inpaint_pages.py with and without
@@ -43,7 +44,9 @@ object InpaintFixtures {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    val pages: List<Page> by lazy { json.decodeFromString<Index>(stream("annotations.json").use { it.readBytes().decodeToString() }).pages }
+    val pages: List<Page> by lazy { parse(stream("annotations.json")) }
+
+    internal fun parse(index: InputStream): List<Page> = json.decodeFromString<Index>(index.use { it.readBytes().decodeToString() }).pages
 
     fun stream(file: String) = requireNotNull(InpaintFixtures::class.java.getResourceAsStream("/inpaint/$file")) { "fixture inpaint/$file missing" }
 }

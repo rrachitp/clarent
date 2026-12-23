@@ -62,6 +62,37 @@ class TextMaskerTest {
         assertThat(page.cleaned(clean)).isEqualTo(outline.argb)
     }
 
+    /** M11.fix.smears: a round outline through several corners of the line boxes made a plain bubble count as artwork. */
+    @Test
+    fun anOutlineThroughTwoCornersStays() {
+        val outline = Canvas(400, 260).apply { for (i in 0 until 100) rect(i, 170 - i, 1, 4).rect(200 + i, 70 + i, 1, 4) }.rect(98, 70, 104, 4)
+        val page = Canvas(400, 260).apply { outline.argb.copyInto(argb) }.letters(75, 118, 5)
+        val clean = clean(page, text(0, line(75, 118, 5).copy(left = 44f, right = 250f, top = 100f)))
+        assertThat(clean.stats.methods[0]).isEqualTo(FillMethod.FLAT)
+        assertThat(page.cleaned(clean)).isEqualTo(outline.argb)
+    }
+
+    /** A letter that touches its bubble's outline goes; the outline stays, but for a small gap, and nothing is copied around. */
+    @Test
+    fun aLetterThatTouchesTheOutlineIsTakenOffIt() {
+        val bubble = Canvas(400, 260).frame(55, 90, 200, 80)
+        val page = Canvas(400, 260).apply { bubble.argb.copyInto(argb) }.letters(57, 118, 5)
+        val found = text(0, line(57, 118, 5)).copy(bubbleId = 0)
+        val clean = clean(page, found)
+        assertThat(clean.stats.methods[0]).isEqualTo(FillMethod.FLAT)
+        val out = page.cleaned(clean)
+        // Every letter pixel is gone, and nothing appeared that was not there.
+        for (i in out.indices) if (page.argb[i] == BLACK && bubble.argb[i] == WHITE) assertThat(out[i]).isEqualTo(WHITE)
+        assertThat(out.indices.count { out[it] != bubble.argb[it] }).isAtMost(3 * 40)
+        assertThat(out.indices.none { out[it] != WHITE && page.argb[it] == WHITE }).isTrue()
+    }
+
+    @Test
+    fun cloudsGetASmoothTransition() {
+        val cloud: (Int, Int) -> Int = { x, y -> (60 + 9 * kotlin.math.sin(x / 19.0) * kotlin.math.cos(y / 16.0)).toInt().let { rgb(it, it, it) } }
+        assertRestored("clouds", cloud, ink = WHITE, tolerance = 7)
+    }
+
     @Test
     fun furiganaBesideTheLinesGoesToo() {
         // Small marks above the line: inside the detector's box, not in the recogniser's line.

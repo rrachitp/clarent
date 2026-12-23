@@ -30,6 +30,53 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-23 04:30] Chat: Quality pass before M12 (self-drawn test pages only)
+Milestone: M11 (fix 5, built and delivered; waiting for CI green + checker 1.11.5 ALL GOOD on the S25)
+Verified previous chat: yes (clarent-response-M11-2026-12-23_0042.txt, commit b9509e7, CI run 51138156862, checker 1.11.4): ALL GOOD, PASS
+  271 | FAIL 0 | SKIP 2 (optional Gemini calls) | REGRESSIONS 0. All 32 M11 claims PASS, so fix 4 is verified.
+Regressions found/fixed: none in the checker.
+Done (ADR 0016):
+  - Fixtures: tools/fixtures/quality_pages.py -> core/fixtures resources/quality (7 pages, 42 texts, PNG/JPG/WebP); QualityFixtures; English for
+    8 new lines with long words. QualityPagesTest (:pipeline): the whole path with the real models; -Pmtl.qualityDir for other pages.
+  - The user's faults were reproduced on them first ("BESI- / DES,", Japanese under the English, black bubbles skipped).
+  - Where text got lost: mostly in the READER (dots joined lines, light artwork beyond a torn edge, crop too small), sometimes in the detector
+    (bubble 0.88, its text 0.07). Fixed: PageDetection.unsure, LineFinder (splatter, Cut), PageReader (larger crop, whole bubble).
+  - Text removal: TextMasker (outline through several corners, letters touching the outline, uneven ground), PatternFill (nothing from text, no
+    combs of copied lines, smooth fill that specks do not tint), PageCleaner/InpaintService "staying".
+  - Lettering: whole words down to 0.8 of the smallest comfortable size, then TeX's hyphenation patterns (Hyphenator, docs/THIRD_PARTY.md).
+  - Found by looking at the pictures, not the numbers: combs of copied lines in a caption's box (also in the old code).
+Changed expectations: FixtureLetteringTest and WholePageTest accept whole words a little below the comfortable size (user's wish); TextFitterTest
+  and the syllable test follow the new rule and the dictionary.
+Versions added/updated: no libraries, no models. Data: hyph-en-us patterns (2005-05-30).
+Tests: sandbox `gradlew verify assembleDebug assembleDebugAndroidTest` BUILD SUCCESSFUL, 1541 JVM/Robolectric tests, 0 failures, 1 skipped
+  (the real language model, own CI job). FakeDevice all asserts pass; PSScriptAnalyzer 0 issues. Device tests compile; NOT run here.
+Checker: not run on this build yet.
+Manifest delivered: checker/manifests/M11.json (35 claims: 29 CI-proven, 6 phone)
+Last delivered commit: made on the PC by apply_M11fix5.ps1 on top of b9509e7 (the checker reads it from CI).
+Numbers measured (sandbox JVM, Fast setting, NOT the phone), before -> after:
+  held-out, seeds 5000 + 6000 (84 texts): read 73 -> 82, lettering left 16.5/14.6% -> 3.9/1.3%, error 12.3/11.5 -> 4.5/2.8, texts with a divided
+    word 19 -> 7; no text worse than before. Seeds 3000 and 4000 do not count as held out: 4000 showed a fault that was then fixed.
+  fixture set (tuned on): read 38 -> 42 of 42, left 11.5% -> 0.4%.
+  older fixtures as before: OCR 0.30%, plain 0.0% / 1.0, Best 0.6% / 6.1, Fast 0.7% / 6.3; whole path 132 texts, 0 badly placed (before 1).
+  reading: about 15% slower on a PC (505 -> 580 ms a page).
+Decisions: ADR 0016.
+Open issues / risks:
+  - NOT RUN ON A PHONE, and no real page was looked at. Our drawings show that the faults are gone, not how good real pages look.
+  - Burst bubbles the detector does not see at all are still skipped (2 of 84 held-out texts); one more was misread.
+  - In bubbles about 45 px wide words are still divided.
+  - Saved pages now carry the reader's version (PageRecord.READER). Pages of the earlier reader are read and translated again when a chapter is
+    translated again; count READER up whenever reading gets clearly better. M12 must keep the user's own edits in that case.
+  - Translation quality (names, story memory) is M13, as planned.
+Next step: next chat reads the response file; fix anything red first; if ALL GOOD, tick the quality pass and start M12 (Review editor).
+User action needed:
+  1. Extract clarent-M11fix5.zip anywhere, then run: powershell -ExecutionPolicy Bypass -File .\apply_M11fix5.ps1
+  2. Wait for the new CI run to finish (Actions tab).
+  3. Phone connected, unlocked and online. In D:\111111111111111111111\clarent:
+     powershell -ExecutionPolicy Bypass -File .\checker\check.ps1
+  4. Upload clarent-response-M11-*.txt to the Project and say "Continue Clarent from clarent/ROADMAP.md. Next up: M12"
+
+------------------------------------------------------------
+
 [2026-12-23 00:10] Note: M11 follow-up fix 4, the open bug below is found (clarent-error.txt, in the Project)
   - "94 x 173 pixels for PixelRect(x=625, y=116, width=93, height=173)" in TextMasker.find. Android decodes parts of WebP pictures from an even
     column and row on and returns one more than asked for if the part begins at an odd one. All fixture pages were PNG or JPG, so

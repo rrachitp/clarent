@@ -25,6 +25,34 @@ class PostProcessorTest {
         assertThat(texts).isEmpty()
     }
 
+    /** M11.fix.skipped-text: a black, torn bubble was found with 0.88, the text in it with 0.07, and the text was skipped. */
+    @Test
+    fun emptyBubblesAndWeakTextAreWorthALook() {
+        val tiles =
+            listOf(
+                TileDetections(
+                    page,
+                    listOf(
+                        d(RegionClass.BUBBLE, 100, 100, 300, 300, 0.88f),
+                        d(RegionClass.TEXT_IN_BUBBLE, 140, 140, 260, 260, 0.07f),
+                        d(RegionClass.BUBBLE, 500, 100, 700, 300),
+                        d(RegionClass.TEXT_IN_BUBBLE, 540, 140, 660, 260),
+                        d(RegionClass.TEXT_IN_BUBBLE, 100, 800, 200, 900, 0.12f),
+                        d(RegionClass.FREE_TEXT, 500, 800, 600, 900, 0.3f),
+                        // mostly artwork, and a second opinion about a text that is there already
+                        d(RegionClass.FREE_TEXT, 800, 800, 900, 900, 0.15f),
+                        d(RegionClass.FREE_TEXT, 545, 145, 655, 255, 0.4f),
+                    ),
+                ),
+            )
+        val (bubbles, texts) = post.process(1000, 1400, tiles)
+        assertThat(texts).hasSize(1)
+        val unsure = post.unsure(1000, 1400, tiles, bubbles, texts)
+        assertThat(unsure.map { it.box }).containsExactly(Box(120f, 120f, 280f, 280f), Box(500f, 800f, 600f, 900f), Box(100f, 800f, 200f, 900f)).inOrder()
+        assertThat(unsure.first().bubbleId).isEqualTo(bubbles.first { it.box.left == 100f }.id)
+        assertThat((texts + unsure).map { it.id }.toSet()).hasSize(4)
+    }
+
     @Test
     fun duplicatesKeepTheStrongerBox() {
         val (bubbles, _) = one(d(RegionClass.BUBBLE, 0, 0, 100, 100, 0.7f), d(RegionClass.BUBBLE, 2, 2, 101, 99, 0.95f))
