@@ -30,6 +30,18 @@ User action needed: <e.g. run checker command, attach report>
 
 ------------------------------------------------------------
 
+[2026-12-23 12:00] Note: M11 follow-up fix 6 (CI red on both emulators)
+  - CI run 51258522161 on 51f51e6 (fix 5; tree identical to the sandbox build): both builds, the checker jobs and the real language model green.
+    Both emulator jobs failed on ONE test, TypesetDeviceTest#fixturePagesAreFinished: "HMPH. / RIDICULOUS." is SMALL (14.2 px).
+  - Not an app bug: since fix 5 whole words may get a little smaller before one is divided. The two JVM tests got the new rule, the phone test
+    was forgotten. It now has the same rule (at least 13.3 px on a page 1080 px wide, no divided word).
+  - The phone test was run once under Robolectric with a temporary copy: the old rule fails with the message of CI, the new one passes.
+  - Lesson: when an expectation changes, search app/src/androidTest for the same rule.
+  - Checker 1.11.6, M11 manifest now 36 claims (30 CI-proven, 6 phone). Delivered as apply_M11fix6.ps1 on top of 51f51e6.
+  - User action: apply_M11fix6.ps1, wait for green CI, run the checker, attach the response file in a new chat.
+
+------------------------------------------------------------
+
 [2026-12-23 04:30] Chat: Quality pass before M12 (self-drawn test pages only)
 Milestone: M11 (fix 5, built and delivered; waiting for CI green + checker 1.11.5 ALL GOOD on the S25)
 Verified previous chat: yes (clarent-response-M11-2026-12-23_0042.txt, commit b9509e7, CI run 51138156862, checker 1.11.4): ALL GOOD, PASS

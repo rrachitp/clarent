@@ -15,7 +15,7 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 - Auto-translate for new downloads, for all series or single ones. Only chapters downloaded after you switched it on.
 - A page that nobody can translate keeps its original text instead of stopping the chapter.
 - A message before anything starts if the app may not write to the Mihon folder or the models are missing.
-- Checker 1.11.5: `milestones/M11.ps1`, `manifests/M11.json` (35 claims). It translates a 20-page chapter on the phone, kills the app in the
+- Checker 1.11.6: `milestones/M11.ps1`, `manifests/M11.json` (36 claims). It translates a 20-page chapter on the phone, kills the app in the
   middle of another one, and puts your own library and queue back afterwards.
 
 ### Fixed (M11, quality pass)

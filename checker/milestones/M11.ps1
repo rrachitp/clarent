@@ -25,6 +25,7 @@ function Invoke-MilestoneM11 {
         'M11.fix.skipped-text'        = 'QualityPagesTest + LineFinderTest + PageReaderTest + PostProcessorTest: text in ragged black bubbles, on dark, speckled and shaded ground is found and read'
         'M11.fix.smears'              = 'QualityPagesTest + TextMaskerTest + PageCleanerTest: Japanese fully removed, nothing copied from text, smooth fill where nothing repeats'
         'M11.fix.whole-words'         = 'TextFitterTest + QualityPagesTest: whole words get smaller before one is divided, and then where a dictionary divides it'
+        'M11.fix.typeset-phone-test'  = 'TypesetDeviceTest#fixturePagesAreFinished on API 31 + 36: whole words a little below the comfortable size are accepted, as in the JVM tests'
         'M11.db'                      = 'DatabaseMigrationTest + LibraryDaoTest + SchemaGuardTest: version 1 and 2 databases keep their rows; order of the queue'
         'M11.store'                   = 'QueueStoreTest: order, waiting jobs, saved pages, cancelled stays cancelled, a job that kills the app three times is given up'
         'M11.job.kill-anywhere'       = 'ChapterJobTest#killedAnywhereItGoesOnWithTheNextPage: killed at each of 13 points of a chapter, every page read, translated and finished exactly once'

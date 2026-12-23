@@ -1,7 +1,7 @@
 {
   "milestone": "M11",
   "chatDate": "2026-12-22",
-  "commit": "made on the PC by apply_M11.ps1 and apply_M11fix1.ps1 to apply_M11fix5.ps1",
+  "commit": "made on the PC by apply_M11.ps1 and apply_M11fix1.ps1 to apply_M11fix6.ps1",
   "claims": [
     {
       "id": "M11.fix.inpaint-order",
@@ -67,6 +67,11 @@
       "id": "M11.fix.whole-words",
       "story": "Quality pass: besi-des in thin bubbles; whole words first, a hyphenation dictionary as the last resort",
       "check": "ci:TextFitterTest, FixtureLetteringTest, QualityPagesTest"
+    },
+    {
+      "id": "M11.fix.typeset-phone-test",
+      "story": "The phone test of M10 still had the old rule that a whole word may not get smaller",
+      "check": "ci:TypesetDeviceTest on emulators API 31 + 36"
     },
     {
       "id": "M11.db",

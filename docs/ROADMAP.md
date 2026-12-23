@@ -19,7 +19,7 @@ This is the main file for where the project stands and what comes next. It is wr
 | Repo | `https://github.com/rrachitp/clarent` (MIT, owner rrachitp), created in M01 |
 | Local copy (PC) | `D:\111111111111111111111\clarent` is the git working copy on the user's Windows PC. Every delivery script and the checker run from there. |
 | What | Android app that translates Japanese and Chinese manga/manhua chapters downloaded by **Mihon** into English, on the phone, and saves them as CBZ files in Mihon's **Local source** folder |
-| Status | **M11 verified including fix 4 (`b9509e7`, checker run 23 Dec 2026 00:42: ALL GOOD, 271 PASS).** **Quality pass delivered as M11 fix 5 (checker 1.11.5), waiting for CI and the phone.** M10 verified (`bc9f9a0`), M09 (`059fd28`), M08 (`6b62437`), M07 (`c1bea5c`), M06 (`dff190d`), M05 (`6e94c92`), M04 (`ae38623`), M03 (`3630c2b`), M02 (`5a3b3e3`), M01 (`4ee0680`). Next: read the response file, then **M12** |
+| Status | **M11 verified including fix 4 (`b9509e7`, checker run 23 Dec 2026 00:42: ALL GOOD, 271 PASS).** **Quality pass delivered as M11 fix 5 (`51f51e6`) and fix 6 (a phone test with the old rule; checker 1.11.6), waiting for CI and the phone.** M10 verified (`bc9f9a0`), M09 (`059fd28`), M08 (`6b62437`), M07 (`c1bea5c`), M06 (`dff190d`), M05 (`6e94c92`), M04 (`ae38623`), M03 (`3630c2b`), M02 (`5a3b3e3`), M01 (`4ee0680`). Next: read the response file, then **M12** |
 | Version | none yet. `v0.1.0` was planned after M03, but no release workflow exists until M15, so no tag was made; tag `3630c2b` or later by hand if wanted |
 | Target device | Galaxy S25 (primary). Supports Android 12+ (minSdk 31) phones, foldables and tablets |
 | Source languages | Japanese, Chinese (simplified + traditional). Korean is a possible later add-on |
@@ -104,7 +104,7 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 | M08 | On-device LLM provider | ✅ verified 2026-12-22 |
 | M09 | Text removal (inpainting) | ✅ verified 2026-12-22 (2 follow-ups in M10) |
 | M10 | Typesetting and CBZ export to Mihon | ✅ verified 2026-12-22 |
-| M11 | Background jobs, queue and auto-translate | ✅ verified 2026-12-23 (fix 5, the quality pass, to confirm) |
+| M11 | Background jobs, queue and auto-translate | ✅ verified 2026-12-23 (fixes 5 and 6, the quality pass, to confirm) |
 | M12 | Review editor | ⏳ |
 | M13 | Glossary and story context | ⏳ |
 | M14 | Quick translate, accessibility and performance | ⏳ |
@@ -244,7 +244,7 @@ Status: ⏳ not started · 🔨 in progress · ✅ done. Tick stories as they la
 ### Quality pass (before M12)
 - [x] Self-drawn test pages (`tools/fixtures/quality_pages.py`, 7 pages, 42 texts): ragged and hazy black bubbles, light text on dark ground, text without a bubble on speckled and shaded ground, thin bubbles.
 - [x] Skipped text found and read; Japanese erased, nothing copied from text; smooth fill where nothing repeats; words divided only as the last resort, where a dictionary would (ADR 0016). Claims `M11.fix.skipped-text`, `M11.fix.smears`, `M11.fix.whole-words`.
-- [ ] CI green, checker 1.11.5 ALL GOOD on the S25, and a real chapter looked at.
+- [ ] CI green, checker 1.11.6 ALL GOOD on the S25, and a real chapter looked at.
 - AC: before and after measured on the new pages and a held-out set (met: 84 held-out texts, read 73 → 82, lettering left about 15.6% → 2.6%, texts with a divided word 19 → 7); no old fixture gets worse (met: detection, reading, text removal and lettering scores as before; three texts in narrow bubbles are now smaller instead of divided, as asked).
 
 ### M12 · Review editor

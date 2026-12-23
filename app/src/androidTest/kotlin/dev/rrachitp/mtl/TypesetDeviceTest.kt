@@ -130,7 +130,13 @@ class TypesetDeviceTest {
             val done = (r as FinishOutcome.Done).page
             texts += done.lettering.items.size
             divided += done.lettering.count(LetteringStatus.DIVIDED)
-            for (item in done.lettering.items) assertWithMessage("${p.name}: ${item.lines.map { it.text }}").that(item.status).isAnyOf(LetteringStatus.FITS, LetteringStatus.DIVIDED)
+            // M11.fix.whole-words: whole words may be a little below the comfortable size, as in the JVM tests (Lettering.isReadable).
+            val smallest = 0.0123f * p.text.width
+            for (item in done.lettering.items) {
+                val whole = item.lines.none { it.text.endsWith("-") }
+                val readable = item.status == LetteringStatus.FITS || item.status == LetteringStatus.DIVIDED || (item.status == LetteringStatus.SMALL && item.size >= smallest && whole)
+                assertWithMessage("${p.name}: ${item.lines.map { it.text }} ${item.status} ${item.size} px").that(readable).isTrue()
+            }
             remove += done.removeMs
             letter += done.letterMs
             write += done.composeMs
